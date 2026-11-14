@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villaggio di Natale</title>
+<style>
+  :root { --oro:#ffd98a; --rosso:#c8323c; --notte:#0a1230; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--notte); color:#fff;
+    font-family: Georgia, "Times New Roman", serif; }
+  canvas#c { display:block; width:100%; height:100%; cursor:grab; }
+  canvas#c.drag { cursor:grabbing; }
+
+  #hud { position:fixed; left:16px; top:14px; pointer-events:none; text-shadow:0 2px 8px #000a; }
+  #hud h1 { margin:0 0 2px; font-size:22px; font-weight:normal; color:var(--oro); letter-spacing:.5px; }
+  #song { font-size:13px; opacity:.85; font-style:italic; min-height:16px; }
+
+  #help { position:fixed; left:16px; bottom:14px; font:13px/1.7 "Segoe UI", system-ui, sans-serif;
+    background:#0a1230b0; border:1px solid #ffffff22; border-radius:10px; padding:10px 14px; pointer-events:none; }
+  kbd { display:inline-block; min-width:22px; text-align:center; padding:0 5px; margin-right:2px;
+    border:1px solid #ffffff55; border-bottom-width:2px; border-radius:5px; background:#ffffff14;
+    font:12px/18px "Segoe UI", system-ui, sans-serif; }
+
+  #btns { position:fixed; right:16px; top:14px; display:flex; gap:8px; }
+  #btns button { font:13px "Segoe UI", system-ui, sans-serif; color:#fff; background:#0a1230b0;
+    border:1px solid #ffffff33; border-radius:999px; padding:7px 14px; cursor:pointer; }
+  #btns button:hover { background:#1b2a5cd0; }
+  #btns button.off { opacity:.5; text-decoration:line-through; }
+
+  #toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); padding:8px 18px;
+    background:#0a1230c8; border:1px solid var(--oro); border-radius:999px; color:var(--oro);
+    font-size:15px; opacity:0; transition:opacity .5s; pointer-events:none; white-space:nowrap; }
+  #toast.on { opacity:1; }
+
+  #overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at center, #0a123066 0%, #050a1ce0 80%); transition:opacity .8s; }
+  #overlay.hide { opacity:0; pointer-events:none; }
+  #card { text-align:center; padding:24px; max-width:560px; }
+  #card h2 { font-size:clamp(34px, 7vw, 60px); font-weight:normal; margin:0; color:var(--oro);
+    text-shadow:0 0 30px #ffb84a88, 0 3px 10px #000; }
+  #card p { font-size:16px; line-height:1.6; opacity:.9; margin:14px 0 26px; }
+  #start { font:20px Georgia, serif; color:#fff; background:var(--rosso); border:2px solid var(--oro);
+    border-radius:999px; padding:13px 38px; cursor:pointer; box-shadow:0 6px 30px #c8323c88; }
+  #start:hover { filter:brightness(1.15); transform:translateY(-1px); }
+  #err { color:#ffb0b0; font:14px "Segoe UI", sans-serif; margin-top:18px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <h1>✦ Villaggio di Natale ✦</h1>
+  <div id="song"></div>
+</div>
+
+<div id="btns">
+  <button id="bMusic" title="Tasto M">♪ Musica</button>
+  <button id="bSfx" title="Tasto N">🔔 Suoni</button>
+</div>
+
+<div id="help">
+  <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> cammina &nbsp;·&nbsp; <kbd>Shift</kbd> corri<br>
+  Rotella del mouse: zoom &nbsp;·&nbsp; Trascina: ruota la visuale
+</div>
+
+<div id="toast"></div>
+
+<div id="overlay">
+  <div id="card">
+    <h2>Villaggio di Natale</h2>
+    <p>Passeggia tra le casette innevate, il grande albero, il mercatino e il falò.<br>
+       Musica e suoni sono sintetizzati dal vivo nel browser.</p>
+    <button id="start">Entra nel villaggio</button>
+    <div id="err"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+if (!window.THREE) {
+  document.getElementById('err').textContent =
+    'Impossibile caricare three.js dal CDN: serve una connessione a Internet.';
+  document.getElementById('start').disabled = true;
+  throw new Error('three.js non caricato');
+}
+
+/* =====================================================================
+   AUDIO: tutto sintetizzato con Web Audio
+   ===================================================================== */
+const Audio_ = (() => {
+  let ctx = null, master, music, sfx, reverb, noiseBuf;
+  let musicOn = true, sfxOn = true, songTimer = null;
+
+  const NOTE = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+  function midi(name) {
+    const m = /^([A-G])([#b]?)(-?\d)$/.exec(name);
+    return 12 * (parseInt(m[3], 10) + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  }
+  const freq = n => 440 * Math.pow(2, (n - 69) / 12);
+  // "E5 E5 E5:2" -> [[midi, beats], ...]   (R = pausa)
+  function parseMel(s) {
+    return s.trim().split(/\s+/).map(tok => {
+      const [n, b] = tok.split(':');
+      return [n === 'R' ? null : midi(n), b ? parseFloat(b) : 1];
+    });
+  }
+  // "C:4 Am:3 D7:2 -:1" -> [[{root, iv}, beats], ...]
+  function parseCh(s) {
+    return s.trim().split(/\s+/).map(tok => {
+      const [c, b] = tok.split(':');
+      if (c === '-') return [null, parseFloat(b)];
+      const m = /^([A-G][#b]?)(m|7)?$/.exec(c);
+      const root = midi(m[1] + '3');
+      const iv = m[2] === 'm' ? [0, 3, 7] : m[2] === '7' ? [0, 4, 7, 10] : [0, 4, 7];
+      return [{ root, iv }, parseFloat(b)];
+    });
+  }
+
+  const SONGS = [
+    { title: 'Jingle Bells', bpm: 190, tr: 0,
+      mel: 'E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4 ' +
+           'F5 F5 F5:1.5 F5:.5 F5 E5 E5 E5:.5 E5:.5 E5 D5 D5 E5 D5:2 G5:2 ' +
+           'E5 E5 E5:2 E5 E5 E5:2 E5 G5 C5:1.5 D5:.5 E5:4 ' +
+           'F5 F5 F5:1.5 F5:.5 F5 E5 E5 E5:.5 E5:.5 G5 G5 F5 D5 C5:4',
+      ch: 'C:4 C:4 C:4 C:4 F:4 C:4 D7:4 G:4 C:4 C:4 C:4 C:4 F:4 C:4 G:4 C:4' },
+    { title: 'Astro del ciel (Stille Nacht)', bpm: 84, tr: 0,
+      mel: 'G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 ' +
+           'A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 ' +
+           'D5:2 D5 F5:1.5 D5:.5 B4 C5:3 E5:3 C5 G4 E4 G4:1.5 F4:.5 D4 C4:3 R:3',
+      ch: 'C:3 C:3 C:3 C:3 G:3 G:3 C:3 C:3 F:3 F:3 C:3 C:3 F:3 F:3 C:3 C:3 G:3 G:3 C:3 C:3 C:3 G:3 C:3 C:3' },
+    { title: 'We Wish You a Merry Christmas', bpm: 150, tr: 0,
+      mel: 'G4 C5 C5:.5 D5:.5 C5:.5 B4:.5 A4 A4 A4 D5 D5:.5 E5:.5 D5:.5 C5:.5 B4 G4 G4 ' +
+           'E5 E5:.5 F5:.5 E5:.5 D5:.5 C5 A4 G4:.5 G4:.5 A4 D5 B4 C5:2 ' +
+           'G4 C5 C5 C5 B4:2 B4 C5 B4 A4 G4:2 D5 E5 D5 C5 G5 G4 G4:.5 G4:.5 A4 D5 B4 C5:3',
+      ch: '-:1 C:3 F:3 D:3 G:3 E:3 Am:3 F:1 G:2 C:3 C:3 G:3 Am:3 G:3 C:3 C:3 F:1 G:2 C:3' },
+    { title: 'Deck the Halls', bpm: 170, tr: 12,
+      mel: 'G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4 B3 C4:2 ' +
+           'G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4 B3 C4:2 ' +
+           'D4:1.5 E4:.5 F4 D4 E4:1.5 F4:.5 G4 D4 E4:.5 F#4:.5 G4 A4:.5 B4:.5 C5 B4 A4 G4:2 ' +
+           'G4:1.5 F4:.5 E4 D4 C4 D4 E4 C4 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4 D4 C4:2',
+      ch: 'C:4 C:4 G:4 G:2 C:2 C:4 C:4 G:4 G:2 C:2 G:4 C:4 G:4 D7:2 G:2 C:4 C:4 F:4 G:2 C:2' },
+  ].map(s => ({ ...s, mel: parseMel(s.mel), ch: parseCh(s.ch) }));
+
+  function init() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0.8;
+    const comp = ctx.createDynamicsCompressor();
+    master.connect(comp).connect(ctx.destination);
+
+    // rumore bianco riutilizzabile
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+    // riverbero: risposta all'impulso generata
+    const len = Math.floor(ctx.sampleRate * 2.4);
+    const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    }
+    reverb = ctx.createConvolver(); reverb.buffer = ir;
+    const wet = ctx.createGain(); wet.gain.value = 0.5;
+    reverb.connect(wet).connect(master);
+
+    music = ctx.createGain(); music.gain.value = 1;
+    music.connect(master);
+    const mSend = ctx.createGain(); mSend.gain.value = 0.45;
+    music.connect(mSend).connect(reverb);
+
+    sfx = ctx.createGain(); sfx.gain.value = 1;
+    sfx.connect(master);
+    const sSend = ctx.createGain(); sSend.gain.value = 0.25;
+    sfx.connect(sSend).connect(reverb);
+
+    startWind();
+    playSong(0);
+  }
+
+  /* ---------- strumenti ---------- */
+  function bell(n, t, dur, vol) {           // campanellino / celesta
+    const f = freq(n), len = Math.max(1.1, dur * 1.6);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    g.connect(music);
+    [[1, 1, 'sine'], [2, 0.32, 'sine'], [4.02, 0.16, 'sine']].forEach(([mult, amp, type], i) => {
+      const o = ctx.createOscillator(); o.type = type; o.frequency.value = f * mult;
+      const pg = ctx.createGain();
+      pg.gain.setValueAtTime(amp, t);
+      if (i) pg.gain.exponentialRampToValueAtTime(0.001, t + len * (i === 1 ? 0.6 : 0.25));
+      o.connect(pg).connect(g); o.start(t); o.stop(t + len + 0.05);
+    });
+  }
+  function chord(c, t, dur) {               // basso + pad morbido
+    const end = t + dur;
+    const b = ctx.createOscillator(); b.type = 'triangle'; b.frequency.value = freq(c.root - 12);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.0001, t);
+    bg.gain.linearRampToValueAtTime(0.16, t + 0.02);
+    bg.gain.exponentialRampToValueAtTime(0.0001, end + 0.15);
+    b.connect(bg).connect(music); b.start(t); b.stop(end + 0.2);
+    c.iv.forEach(iv => {
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = freq(c.root + iv);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.035, t + 0.08);
+      g.gain.setValueAtTime(0.035, Math.max(t + 0.09, end - 0.1));
+      g.gain.linearRampToValueAtTime(0.0001, end + 0.12);
+      o.connect(g).connect(music); o.start(t); o.stop(end + 0.2);
+    });
+  }
+
+  function playSong(i) {
+    const s = SONGS[i], spb = 60 / s.bpm, t0 = ctx.currentTime + 0.4;
+    let t = t0;
+    for (const [n, b] of s.mel) { if (n !== null) bell(n + s.tr, t, b * spb, 0.2); t += b * spb; }
+    let tc = t0;
+    for (const [c, b] of s.ch) { if (c) chord(c, tc, b * spb); tc += b * spb; }
+    document.getElementById('song').textContent = musicOn ? '♪ ' + s.title : '';
+    document.getElementById('song').dataset.title = s.title;
+    songTimer = setTimeout(() => playSong((i + 1) % SONGS.length), (t - ctx.currentTime + 2.5) * 1000);
+  }
+
+  /* ---------- ambiente ed effetti ---------- */
+  function startWind() {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.value = 0.07;
+    const l1 = ctx.createOscillator(); l1.frequency.value = 0.07;
+    const l1g = ctx.createGain(); l1g.gain.value = 240; l1.connect(l1g).connect(bp.frequency);
+    const l2 = ctx.createOscillator(); l2.frequency.value = 0.113;
+    const l2g = ctx.createGain(); l2g.gain.value = 0.04; l2.connect(l2g).connect(g.gain);
+    src.connect(bp).connect(g).connect(sfx);
+    src.start(); l1.start(); l2.start();
+  }
+  function noiseBurst(vol, dur, type, f, q) {
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+    src.playbackRate.value = 0.6 + Math.random() * 0.6;
+    const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(fl).connect(g).connect(sfx);
+    src.start(t, Math.random() * 1.5, dur + 0.05);
+  }
+  const step = () => ctx && noiseBurst(0.3, 0.17, 'bandpass', 650 + Math.random() * 700, 0.9);   // passo nella neve
+  const crackle = v => ctx && noiseBurst(v * (0.1 + Math.random() * 0.35), 0.02 + Math.random() * 0.05,
+                                         'highpass', 1800 + Math.random() * 2500, 0.5);          // scoppiettio del fuoco
+  function jingle(vol) {                    // sonagli della slitta
+    if (!ctx || vol < 0.01) return;
+    const t = ctx.currentTime;
+    [2637, 3520, 4186, 5274].forEach(f => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.03);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol * 0.06, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      o.connect(g).connect(sfx); o.start(t); o.stop(t + 0.15);
+    });
+  }
+  function toll(delay) {                    // campana della chiesa
+    if (!ctx) return;
+    const t = ctx.currentTime + delay, f = 196;
+    [[0.5, 0.5, 5], [1, 1, 4], [1.19, 0.6, 3], [1.5, 0.4, 2.5], [2, 0.5, 2], [2.74, 0.25, 1.5], [3.76, 0.15, 1]]
+      .forEach(([m, a, d]) => {
+        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * m;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(a * 0.16, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g).connect(sfx); o.start(t); o.stop(t + d + 0.1);
+      });
+  }
+  function chime() {                        // tintinnio dei regali
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [84, 88, 91, 96].forEach((n, i) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq(n);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t + i * 0.07);
+      g.gain.linearRampToValueAtTime(0.1, t + i * 0.07 + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.07 + 0.9);
+      o.connect(g).connect(sfx); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 1);
+    });
+  }
+
+  function toggleMusic() {
+    musicOn = !musicOn;
+    if (ctx) music.gain.setTargetAtTime(musicOn ? 1 : 0, ctx.currentTime, 0.1);
+    const el = document.getElementById('song');
+    el.textContent = musicOn && el.dataset.title ? '♪ ' + el.dataset.title : '';
+    return musicOn;
+  }
+  function toggleSfx() {
+    sfxOn = !sfxOn;
+    if (ctx) sfx.gain.setTargetAtTime(sfxOn ? 1 : 0, ctx.currentTime, 0.1);
+    return sfxOn;
+  }
+  return { init, step, crackle, jingle, toll, chime, toggleMusic, toggleSfx,
+           get time() { return ctx ? ctx.currentTime : 0; } };
+})();
+
+/* =====================================================================
+   SCENA
+   ===================================================================== */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a1230);
+scene.fog = new THREE.FogExp2(0x0c1636, 0.011);
+
+const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 700);
+
+// luci
+scene.add(new THREE.HemisphereLight(0x5f78c0, 0x1c2238, 0.42));
+const moonLight = new THREE.DirectionalLight(0xa9c0ff, 0.5);
+moonLight.position.set(-60, 85, -75);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(2048, 2048);
+Object.assign(moonLight.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 260 });
+moonLight.shadow.bias = -0.0006;
+scene.add(moonLight);
+
+/* ---------- utilità ---------- */
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
+const colliders = [];                       // {x, z, r}
+const addCol = (x, z, r) => colliders.push({ x, z, r });
+
+function mesh(geo, mat, x, y, z, parent, shadow = true) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = shadow;
+  (parent || scene).add(m);
+  return m;
+}
+function gable(w, rh, d, mats) {            // tetto a due falde (prisma triangolare)
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, rh); s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false });
+  geo.translate(0, 0, -d / 2);
+  const m = new THREE.Mesh(geo, mats);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function radialTexture(stops) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  stops.forEach(([p, c]) => gr.addColorStop(p, c));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+}
+const glowTex = radialTexture([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,0)']]);
+const flakeTex = radialTexture([[0, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,255,255,.7)'], [1, 'rgba(255,255,255,0)']]);
+
+// materiali condivisi
+const M = {
+  snow: std(0xeef4ff, { roughness: 0.95 }),
+  wood: std(0x4a2f1c),
+  darkWood: std(0x2e1d12),
+  stone: std(0x7d8594),
+  green: std(0x1d6a3a, { flatShading: true }),
+  pine: std(0x1a5a36, { flatShading: true }),
+  red: std(0xc8323c),
+  white: std(0xffffff),
+  black: std(0x15151a),
+  gold: std(0xf2c14e, { metalness: 0.6, roughness: 0.35 }),
+  iron: std(0x22242c, { metalness: 0.5, roughness: 0.5 }),
+  windows: [0xffd27a, 0xffc45e, 0xffe0a0].map(c =>
+    new THREE.MeshStandardMaterial({ color: 0x1a0f00, emissive: c, emissiveIntensity: 0.95, roughness: 0.4 })),
+  lamp: new THREE.MeshStandardMaterial({ color: 0x332200, emissive: 0xffc070, emissiveIntensity: 2.2 }),
+};
+
+/* ---------- luci colorate (punti luminosi additivi) ---------- */
+const LIGHT_COLORS = [0xff3b3b, 0x3bff6a, 0xffc93b, 0x4aa3ff];
+const lightPos = LIGHT_COLORS.map(() => []);
+const warmPos = [];
+let lightIdx = 0;
+const addLight = (x, y, z) => lightPos[lightIdx++ % 4].push(x, y, z);
+
+/* ---------- terreno ---------- */
+{
+  const ground = mesh(new THREE.CircleGeometry(260, 72), M.snow, 0, 0, 0);
+  ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
+
+  const plaza = mesh(new THREE.CircleGeometry(12, 48),
+    std(0xb4bdd2, { roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 0, 0.03, 0);
+  plaza.rotation.x = -Math.PI / 2; plaza.castShadow = false;
+
+  // colline lontane
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + rnd(-0.1, 0.1), r = rnd(125, 175);
+    const h = mesh(new THREE.SphereGeometry(1, 20, 12), M.snow, Math.sin(a) * r, -4, Math.cos(a) * r, null, false);
+    h.scale.set(rnd(35, 60), rnd(18, 38), rnd(35, 60));
+  }
+}
+
+/* ---------- cielo: stelle e luna ---------- */
+{
+  const n = 1800, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, e = Math.acos(rnd(0.02, 1));
+    p[i * 3] = Math.sin(e) * Math.cos(a) * 500;
+    p[i * 3 + 1] = Math.cos(e) * 500;
+    p[i * 3 + 2] = Math.sin(e) * Math.sin(a) * 500;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({
+    color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 })));
+
+  const moon = mesh(new THREE.SphereGeometry(16, 24, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfff4d6, fog: false }), -170, 190, -330, null, false);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, color: 0xbfd0ff, fog: false, transparent: true, opacity: 0.5,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.scale.set(130, 130, 1); halo.position.copy(moon.position);
+  scene.add(halo);
+}
+
+/* ---------- grande albero centrale ---------- */
+const starMesh = (() => {
+  mesh(new THREE.CylinderGeometry(0.5, 0.65, 2.2, 10), M.wood, 0, 1.1, 0);
+  for (let i = 0; i < 5; i++) {
+    const r = 4.3 - i * 0.75, h = 3.4, y = 2.9 + i * 1.9;
+    mesh(new THREE.ConeGeometry(r, h, 12), M.green, 0, y, 0);
+    mesh(new THREE.ConeGeometry(r * 0.53, h * 0.5, 12), M.snow, 0, y + h * 0.25 + 0.04, 0).scale.set(1.05, 1, 1.05);
+  }
+  // spirale di luci
+  for (let k = 0; k < 130; k++) {
+    const u = k / 130, y = 1.9 + u * 9.6, r = (1 - u) * 4.0 + 0.35, a = k * 0.83;
+    addLight(Math.sin(a) * r, y, Math.cos(a) * r);
+  }
+  // palline
+  const ballMats = [0xd43a3a, 0xf2c14e, 0x3a7bd4, 0xe8e8f0].map(c => std(c, { metalness: 0.7, roughness: 0.25 }));
+  for (let k = 0; k < 40; k++) {
+    const u = Math.random() * 0.85, y = 2 + u * 9, r = (1 - u) * 3.9 + 0.3, a = Math.random() * Math.PI * 2;
+    mesh(new THREE.SphereGeometry(0.17, 10, 8), pick(ballMats), Math.sin(a) * r, y, Math.cos(a) * r, null, false);
+  }
+  const star = mesh(new THREE.OctahedronGeometry(0.7),
+    new THREE.MeshStandardMaterial({ color: 0x664400, emissive: 0xffd24a, emissiveIntensity: 2.5 }), 0, 12.9, 0, null, false);
+  star.scale.set(1, 1.5, 0.45);
+  const sl = new THREE.PointLight(0xffd88a, 1.3, 30, 2); sl.position.set(0, 12.5, 0); scene.add(sl);
+  warmPos.push(0, 12.9, 0);
+  addCol(0, 0, 2.6);
+
+  // regali sotto l'albero
+  const giftCols = [0xc8323c, 0x2f8f4e, 0x2b5fb8, 0xf2c14e, 0x8e44ad, 0xffffff];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + rnd(-0.15, 0.15), r = rnd(3.4, 4.6);
+    const s = rnd(0.45, 0.9), hgt = s * rnd(0.6, 1.1);
+    const g = new THREE.Group();
+    const c = pick(giftCols);
+    const rib = c === 0xf2c14e ? M.red : M.gold;
+    mesh(new THREE.BoxGeometry(s, hgt, s), std(c, { roughness: 0.6 }), 0, hgt / 2, 0, g);
+    mesh(new THREE.BoxGeometry(s * 1.02, hgt * 1.02, s * 0.16), rib, 0, hgt / 2, 0, g, false);
+    mesh(new THREE.BoxGeometry(s * 0.16, hgt * 1.02, s * 1.02), rib, 0, hgt / 2, 0, g, false);
+    mesh(new THREE.SphereGeometry(s * 0.13, 8, 6), rib, 0, hgt + s * 0.08, 0, g, false);
+    g.position.set(Math.sin(a) * r, 0, Math.cos(a) * r);
+    g.rotation.y = rnd(0, Math.PI);
+    scene.add(g);
+  }
+  return star;
+})();
+
+/* ---------- casette ---------- */
+const smokes = [];
+function addWindow(g, x, y, z, ry, w = 0.9, h = 1.0) {
+  const wg = new THREE.Group();
+  mesh(new THREE.BoxGeometry(w + 0.18, h + 0.18, 0.08), M.darkWood, 0, 0, 0, wg, false);
+  mesh(new THREE.BoxGeometry(w, h, 0.1), pick(M.windows), 0, 0, 0, wg, false);
+  mesh(new THREE.BoxGeometry(0.06, h, 0.13), M.darkWood, 0, 0, 0, wg, false);
+  mesh(new THREE.BoxGeometry(w, 0.06, 0.13), M.darkWood, 0, 0, 0, wg, false);
+  mesh(new THREE.BoxGeometry(w + 0.3, 0.1, 0.3), M.snow, 0, -h / 2 - 0.1, 0.08, wg, false);   // neve sul davanzale
+  wg.position.set(x, y, z); wg.rotation.y = ry;
+  g.add(wg);
+}
+function addSmoke(g, x, y, z) {
+  for (let i = 0; i < 4; i++) {
+    const m = mesh(new THREE.SphereGeometry(0.35, 8, 6),
+      new THREE.MeshStandardMaterial({ color: 0xcfd6e6, transparent: true, opacity: 0.4, depthWrite: false }),
+      x, y, z, g, false);
+    smokes.push({ m, x, y, z, ph: i / 4 + Math.random() * 0.2 });
+  }
+}
+function house(x, z, o) {
+  const { w, d, h } = o, g = new THREE.Group(), rh = w * 0.55;
+  mesh(new THREE.BoxGeometry(w, h, d), std(o.color, { roughness: 0.9 }), 0, h / 2, 0, g);
+  mesh(new THREE.BoxGeometry(w + 0.12, 0.5, d + 0.12), M.stone, 0, 0.25, 0, g);              // zoccolo in pietra
+  const roof = gable(w + 1.1, rh + 0.35, d + 0.9, [M.darkWood, M.snow]);
+  roof.position.y = h - 0.05; g.add(roof);
+  const front = gable(w, rh, 0.1, [std(o.color, { roughness: 0.9 }), M.darkWood]);            // timpano
+  front.position.set(0, h, d / 2 - 0.04); g.add(front);
+
+  // porta, ghirlanda
+  const fz = d / 2;
+  mesh(new THREE.BoxGeometry(1.25, 2.15, 0.1), M.darkWood, 0, 1.07, fz + 0.02, g, false);
+  mesh(new THREE.BoxGeometry(1.05, 1.95, 0.14), std(o.door), 0, 1.0, fz + 0.03, g, false);
+  mesh(new THREE.SphereGeometry(0.06, 8, 6), M.gold, 0.36, 1.0, fz + 0.13, g, false);
+  mesh(new THREE.TorusGeometry(0.27, 0.08, 8, 16), M.green, 0, 1.45, fz + 0.13, g, false);
+  mesh(new THREE.SphereGeometry(0.08, 8, 6), M.red, 0, 1.2, fz + 0.18, g, false);
+  mesh(new THREE.BoxGeometry(1.7, 0.18, 0.8), M.snow, 0, 0.09, fz + 0.4, g, false);           // gradino innevato
+
+  // finestre
+  const wy = h * 0.58;
+  addWindow(g, -w * 0.31, wy, fz + 0.02, 0);
+  addWindow(g, w * 0.31, wy, fz + 0.02, 0);
+  [-1, 1].forEach(s => {
+    addWindow(g, s * (w / 2 + 0.02), wy, d * 0.22, s * Math.PI / 2);
+    addWindow(g, s * (w / 2 + 0.02), wy, -d * 0.22, s * Math.PI / 2);
+  });
+  const attic = mesh(new THREE.CircleGeometry(0.38, 16), pick(M.windows), 0, h + rh * 0.38, fz + 0.03, g, false);
+  attic.material.side = THREE.FrontSide;
+
+  // lucine lungo la gronda
+  g.position.set(x, 0, z);
+  g.rotation.y = Math.atan2(-x, -z);
+  g.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  for (let i = 0; i <= 10; i++) {
+    const u = i / 10, lx = (u - 0.5) * (w + 1.0);
+    const ly = h - 0.1 + (1 - Math.abs(u - 0.5) * 2) * (rh + 0.3);
+    v.set(lx, ly - 0.12, (d + 0.9) / 2 + 0.06).applyMatrix4(g.matrixWorld);
+    addLight(v.x, v.y, v.z);
+  }
+
+  // camino con fumo
+  const cx = w * 0.26, cy = h + rh * 0.5;
+  mesh(new THREE.BoxGeometry(0.75, 1.9, 0.75), std(0x7a3b2e), cx, cy, -d * 0.15, g);
+  mesh(new THREE.BoxGeometry(0.92, 0.16, 0.92), M.snow, cx, cy + 1.02, -d * 0.15, g, false);
+  addSmoke(g, cx, cy + 1.2, -d * 0.15);
+
+  scene.add(g);
+  addCol(x, z, Math.max(w, d) * 0.6);
+}
+
+const HOUSE_COLORS = [0xa8443a, 0xd9c7a3, 0x7a4f32, 0x8b9a6b, 0xc27a45, 0x6d7fa3, 0xb5524a, 0xe0d2b8];
+const DOOR_COLORS = [0x7a1f1f, 0x1f4d2e, 0x26406e, 0x5a3418];
+const HOUSE_R = 24;
+for (let i = 1; i <= 8; i++) {
+  const a = i * (Math.PI * 2 / 9), r = HOUSE_R + rnd(-1, 2.5);   // sud (ingresso) libero
+  house(Math.sin(a) * r, Math.cos(a) * r, {
+    w: rnd(5.2, 6.6), d: rnd(5, 6), h: rnd(3.2, 4.1),
+    color: HOUSE_COLORS[i - 1], door: pick(DOOR_COLORS),
+  });
+}
+
+/* ---------- chiesa ---------- */
+const CHURCH = { x: 0, z: -29 };
+{
+  const g = new THREE.Group(), wall = std(0xd8d2c4, { roughness: 0.95 });
+  mesh(new THREE.BoxGeometry(7.5, 6, 11), wall, 0, 3, -2, g);
+  const roof = gable(8.6, 4.2, 11.8, [M.darkWood, M.snow]); roof.position.set(0, 5.95, -2); g.add(roof);
+  mesh(new THREE.BoxGeometry(3.4, 11, 3.4), wall, 0, 5.5, 4.4, g);                             // campanile
+  const spire = mesh(new THREE.ConeGeometry(2.9, 5, 4), M.snow, 0, 13.5, 4.4, g); spire.rotation.y = Math.PI / 4;
+  mesh(new THREE.BoxGeometry(0.14, 1.5, 0.14), M.gold, 0, 16.6, 4.4, g, false);
+  mesh(new THREE.BoxGeometry(0.8, 0.14, 0.14), M.gold, 0, 16.8, 4.4, g, false);
+  // cella campanaria illuminata + campana
+  [[0, 1.72, 0], [1.72, 0, Math.PI / 2], [-1.72, 0, -Math.PI / 2]].forEach(([dx, dz, ry]) => {
+    const wn = mesh(new THREE.BoxGeometry(1.2, 1.8, 0.08), M.windows[0], dx, 9.3, 4.4 + dz, g, false);
+    wn.rotation.y = ry;
+  });
+  // portone e rosone
+  mesh(new THREE.BoxGeometry(1.8, 3, 0.15), M.darkWood, 0, 1.5, 6.12, g, false);
+  mesh(new THREE.CircleGeometry(0.75, 20), M.windows[2], 0, 5.6, 6.12, g, false);
+  mesh(new THREE.BoxGeometry(3, 0.25, 1.4), M.snow, 0, 0.12, 6.9, g, false);
+  // vetrate laterali
+  [-1, 1].forEach(s => [-5, -2, 1].forEach(zz => {
+    const wn = mesh(new THREE.BoxGeometry(0.9, 2.6, 0.08), pick(M.windows), s * 3.77, 3.4, zz, g, false);
+    wn.rotation.y = s * Math.PI / 2;
+  }));
+  g.position.set(CHURCH.x, 0, CHURCH.z);
+  scene.add(g);
+  addCol(CHURCH.x, CHURCH.z - 2, 6.2);
+  addCol(CHURCH.x, CHURCH.z + 4.4, 2.6);
+}
+
+/* ---------- lampioni e ghirlande di luci ---------- */
+{
+  const posts = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6, x = Math.sin(a) * 12.6, z = Math.cos(a) * 12.6;
+    mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.5, 8), M.iron, x, 0.25, z);
+    mesh(new THREE.CylinderGeometry(0.07, 0.09, 4, 8), M.iron, x, 2, z);
+    mesh(new THREE.BoxGeometry(0.42, 0.5, 0.42), M.lamp, x, 4.2, z, null, false);
+    const cap = mesh(new THREE.ConeGeometry(0.42, 0.35, 4), M.snow, x, 4.62, z, null, false); cap.rotation.y = Math.PI / 4;
+    const pl = new THREE.PointLight(0xffb866, 1.25, 20, 2); pl.position.set(x, 4.1, z); scene.add(pl);
+    warmPos.push(x, 4.2, z);
+    addCol(x, z, 0.35);
+    posts.push([x, z]);
+  }
+  // fili di luci tra un lampione e l'altro (tranne l'ingresso a sud)
+  for (let i = 0; i < 6; i++) {
+    if (i === 5) continue;
+    const [x1, z1] = posts[i], [x2, z2] = posts[(i + 1) % 6];
+    for (let k = 1; k < 14; k++) {
+      const u = k / 14, sag = Math.sin(u * Math.PI) * 0.9;
+      addLight(x1 + (x2 - x1) * u, 3.95 - sag, z1 + (z2 - z1) * u);
+    }
+  }
+}
+
+/* ---------- insegna "Buon Natale" ---------- */
+{
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 224;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#5a2a1a'; c.fillRect(0, 0, 1024, 224);
+  c.strokeStyle = '#f2c14e'; c.lineWidth = 10; c.strokeRect(12, 12, 1000, 200);
+  c.fillStyle = '#fff6dc'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = 'italic bold 120px Georgia, serif';
+  c.fillText('✦ Buon Natale ✦', 512, 118);
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.55 });
+  const Z = 15.5;
+  mesh(new THREE.BoxGeometry(6.6, 1.45, 0.14), mat, 0, 4.6, Z, null);
+  mesh(new THREE.BoxGeometry(7, 0.22, 0.5), M.snow, 0, 5.42, Z, null, false);
+  [-3.5, 3.5].forEach(x => {
+    mesh(new THREE.CylinderGeometry(0.14, 0.17, 5.4, 8), M.wood, x, 2.7, Z);
+    mesh(new THREE.SphereGeometry(0.24, 10, 8), M.snow, x, 5.45, Z, null, false);
+    addCol(x, Z, 0.35);
+  });
+  for (let k = 0; k <= 16; k++) addLight(-3.3 + k * 0.4125, 3.78, Z + 0.1);
+}
+
+/* ---------- bancarelle del mercatino ---------- */
+function stall(a, r) {
+  const g = new THREE.Group();
+  [[-1.4, -0.8], [1.4, -0.8], [-1.4, 0.8], [1.4, 0.8]].forEach(([x, z]) =>
+    mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), M.wood, x, 1.3, z, g));
+  mesh(new THREE.BoxGeometry(3, 0.95, 1.2), M.wood, 0, 0.5, 0.25, g);
+  mesh(new THREE.BoxGeometry(3.15, 0.1, 1.4), M.darkWood, 0, 1.0, 0.25, g);
+  const roof = new THREE.Group();
+  for (let i = 0; i < 8; i++)
+    mesh(new THREE.BoxGeometry(0.42, 0.1, 2.4), i % 2 ? M.white : M.red, -1.47 + i * 0.42, 0, 0, roof);
+  mesh(new THREE.BoxGeometry(3.4, 0.14, 1.1), M.snow, 0, 0.1, -0.6, roof, false);
+  roof.position.set(0, 2.75, 0.15); roof.rotation.x = 0.22; g.add(roof);
+  // merce: dolci, palline, candele
+  const goods = [0xd43a3a, 0xf2c14e, 0x2f8f4e, 0xffffff, 0xc27a45, 0x8e44ad];
+  for (let i = 0; i < 9; i++) {
+    const x = -1.25 + i * 0.31, c = pick(goods);
+    if (i % 3 === 0) mesh(new THREE.BoxGeometry(0.22, 0.22, 0.22), std(c), x, 1.16, 0.45, g, false);
+    else if (i % 3 === 1) mesh(new THREE.SphereGeometry(0.12, 10, 8), std(c, { metalness: 0.6, roughness: 0.3 }), x, 1.17, 0.5, g, false);
+    else mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.3, 8), std(c), x, 1.2, 0.4, g, false);
+  }
+  const x = Math.sin(a) * r, z = Math.cos(a) * r;
+  g.position.set(x, 0, z); g.rotation.y = Math.atan2(-x, -z);
+  scene.add(g); g.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) { v.set(-1.4 + i * 0.4, 2.32, 1.3).applyMatrix4(g.matrixWorld); addLight(v.x, v.y, v.z); }
+  v.set(0, 2.2, 0.3).applyMatrix4(g.matrixWorld); warmPos.push(v.x, v.y, v.z);
+  addCol(x, z, 1.9);
+}
+stall(Math.PI * 0.5, 16.5); stall(Math.PI * 0.62, 17); stall(-Math.PI * 0.5, 16.5); stall(-Math.PI * 0.62, 17);
+
+/* ---------- falò ---------- */
+const FIRE = { x: 6.2, z: 6.2 };
+const flames = [];
+const fireLight = new THREE.PointLight(0xff8a3c, 1.6, 16, 2);
+{
+  const g = new THREE.Group();
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    mesh(new THREE.DodecahedronGeometry(0.2), M.stone, Math.sin(a) * 0.75, 0.12, Math.cos(a) * 0.75, g);
+  }
+  for (let i = 0; i < 3; i++) {
+    const l = mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6), M.darkWood, 0, 0.25, 0, g);
+    l.rotation.set(Math.PI / 2 - 0.35, (i / 3) * Math.PI * 2, 0, 'YXZ');
+  }
+  [[0xff6a1e, 0.42, 1.1], [0xffa630, 0.3, 0.85], [0xffe07a, 0.17, 0.55]].forEach(([c, r, h]) => {
+    const f = mesh(new THREE.ConeGeometry(r, h, 7),
+      new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9 }), 0, 0.2 + h / 2, 0, g, false);
+    flames.push({ f, h });
+  });
+  // tronchi per sedersi
+  [[-1.9, 0.4, 0.3], [0.5, -1.9, 1.3]].forEach(([x, z, ry]) => {
+    const l = mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.8, 10), M.wood, x, 0.28, z, g);
+    l.rotation.set(0, ry, Math.PI / 2, 'YXZ');
+    const s = mesh(new THREE.BoxGeometry(1.7, 0.08, 0.4), M.snow, x, 0.56, z, g, false); s.rotation.y = ry;
+  });
+  g.position.set(FIRE.x, 0, FIRE.z); scene.add(g);
+  fireLight.position.set(FIRE.x, 1.1, FIRE.z); scene.add(fireLight);
+  warmPos.push(FIRE.x, 0.7, FIRE.z);
+  addCol(FIRE.x, FIRE.z, 1.0);
+}
+
+/* ---------- pupazzi di neve ---------- */
+function snowman(x, z, ry) {
+  const g = new THREE.Group();
+  mesh(new THREE.SphereGeometry(0.7, 16, 12), M.snow, 0, 0.6, 0, g);
+  mesh(new THREE.SphereGeometry(0.5, 16, 12), M.snow, 0, 1.5, 0, g);
+  mesh(new THREE.SphereGeometry(0.34, 16, 12), M.snow, 0, 2.18, 0, g);
+  const nose = mesh(new THREE.ConeGeometry(0.06, 0.34, 8), std(0xff7a1e), 0, 2.18, 0.45, g, false); nose.rotation.x = Math.PI / 2;
+  [-0.12, 0.12].forEach(ex => mesh(new THREE.SphereGeometry(0.04, 6, 6), M.black, ex, 2.28, 0.3, g, false));
+  [1.35, 1.55, 1.75].forEach(by => mesh(new THREE.SphereGeometry(0.05, 6, 6), M.black, 0, by, 0.48, g, false));
+  mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 16), M.black, 0, 2.46, 0, g);
+  mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.36, 16), M.black, 0, 2.65, 0, g);
+  const sc = mesh(new THREE.TorusGeometry(0.33, 0.09, 8, 16), M.red, 0, 1.93, 0, g, false); sc.rotation.x = Math.PI / 2;
+  [-1, 1].forEach(s => {
+    const arm = mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.9, 5), M.darkWood, s * 0.8, 1.7, 0, g);
+    arm.rotation.z = s * -1.05;
+  });
+  g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  addCol(x, z, 0.8);
+}
+snowman(-7, 6.5, 0.6); snowman(-33, 26, 1.2); snowman(15, 33, -0.4);
+
+/* ---------- laghetto ghiacciato ---------- */
+const POND = { x: -40, z: 17, r: 8.5 };
+{
+  const ice = mesh(new THREE.CircleGeometry(POND.r, 40),
+    std(0x9fd3f2, { roughness: 0.12, metalness: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    POND.x, 0.04, POND.z, null, false);
+  ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true;
+  const rim = mesh(new THREE.TorusGeometry(POND.r + 0.2, 0.45, 8, 40), M.snow, POND.x, 0, POND.z, null, false);
+  rim.rotation.x = Math.PI / 2; rim.scale.z = 0.6;
+}
+
+/* ---------- bosco di abeti (instanced) ---------- */
+{
+  const N = 190, trees = [];
+  let guard = 0;
+  while (trees.length < N && guard++ < 5000) {
+    const a = Math.random() * Math.PI * 2, r = 33 + Math.pow(Math.random(), 0.8) * 95;
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 3) continue;
+    if (Math.abs(x) < 5 && z > 0 && z < 80) continue;                      // viale d'ingresso libero
+    if (Math.hypot(x - CHURCH.x, z - CHURCH.z) < 10) continue;
+    if (trees.some(t => Math.hypot(t.x - x, t.z - z) < 3)) continue;
+    trees.push({ x, z, s: rnd(0.9, 2.1) });
+  }
+  // qualche abete tra le case
+  for (let i = 0; i < 9; i++) {
+    const a = (i + 0.5) * (Math.PI * 2 / 9);
+    if (i === 4) continue;
+    trees.push({ x: Math.sin(a) * 28, z: Math.cos(a) * 28, s: rnd(1.1, 1.6) });
+  }
+  const n = trees.length;
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.3, 1.4, 6), M.wood, n);
+  const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), M.pine, n * 3);
+  const cap = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), M.snow, n * 3);
+  const d = new THREE.Object3D();
+  trees.forEach((t, i) => {
+    const s = t.s;
+    d.rotation.set(0, Math.random() * 6, 0);
+    d.position.set(t.x, 0.7 * s, t.z); d.scale.set(s, s, s); d.updateMatrix(); trunk.setMatrixAt(i, d.matrix);
+    for (let j = 0; j < 3; j++) {
+      const r = (1.75 - j * 0.42) * s, h = 2.1 * s, y = (2.2 + j * 1.15) * s;
+      d.position.set(t.x, y, t.z); d.scale.set(r, h, r); d.updateMatrix(); cone.setMatrixAt(i * 3 + j, d.matrix);
+      d.position.set(t.x, y + h * 0.25 + 0.03, t.z); d.scale.set(r * 0.55, h * 0.5, r * 0.55); d.updateMatrix();
+      cap.setMatrixAt(i * 3 + j, d.matrix);
+    }
+    addCol(t.x, t.z, 0.45 * s);
+  });
+  [trunk, cone, cap].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+}
+
+/* ---------- costruzione dei punti luminosi ---------- */
+function glowPoints(arr, color, size, opacity) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({
+    map: glowTex, color, size, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  scene.add(p);
+  return p;
+}
+const lightSets = LIGHT_COLORS.map((c, i) => glowPoints(lightPos[i], c, 1.15, 1));
+glowPoints(warmPos, 0xffb866, 6, 0.55);
+
+/* ---------- neve che cade ---------- */
+const SNOW_N = 6000, SNOW_BOX = 90, SNOW_H = 45;
+const snowPos = new Float32Array(SNOW_N * 3), snowVel = new Float32Array(SNOW_N);
+for (let i = 0; i < SNOW_N; i++) {
+  snowPos[i * 3] = rnd(-SNOW_BOX / 2, SNOW_BOX / 2);
+  snowPos[i * 3 + 1] = rnd(0, SNOW_H);
+  snowPos[i * 3 + 2] = rnd(-SNOW_BOX / 2, SNOW_BOX / 2) + 20;
+  snowVel[i] = rnd(1.2, 3.2);
+}
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({
+  map: flakeTex, color: 0xffffff, size: 0.28, transparent: true, opacity: 0.9, depthWrite: false }));
+snow.frustumCulled = false;
+scene.add(snow);
+
+/* ---------- slitta di Babbo Natale ---------- */
+const santa = new THREE.Group();
+{
+  const brown = std(0x7a5232);
+  mesh(new THREE.BoxGeometry(1.5, 0.8, 2.6), M.red, 0, 0.5, 0, santa, false);
+  mesh(new THREE.BoxGeometry(1.5, 1.3, 0.25), M.red, 0, 1.0, -1.2, santa, false);
+  mesh(new THREE.BoxGeometry(1.56, 0.12, 2.66), M.gold, 0, 0.92, 0, santa, false);
+  [-0.65, 0.65].forEach(x => mesh(new THREE.BoxGeometry(0.1, 0.1, 3.4), M.gold, x, 0, 0.2, santa, false));
+  mesh(new THREE.SphereGeometry(0.75, 10, 8), std(0x7a4a2a), 0, 1.3, -0.55, santa, false);            // sacco
+  mesh(new THREE.SphereGeometry(0.5, 12, 10), M.red, 0, 1.25, 0.35, santa, false);                     // Babbo Natale
+  mesh(new THREE.SphereGeometry(0.28, 12, 10), std(0xf1c9a5), 0, 1.9, 0.35, santa, false);
+  mesh(new THREE.SphereGeometry(0.26, 10, 8), M.white, 0, 1.76, 0.5, santa, false);
+  mesh(new THREE.ConeGeometry(0.27, 0.55, 10), M.red, 0, 2.3, 0.35, santa, false);
+  mesh(new THREE.SphereGeometry(0.09, 8, 6), M.white, 0, 2.6, 0.35, santa, false);
+  for (let row = 0; row < 3; row++) {
+    const xs = row === 2 ? [0] : [-0.55, 0.55];
+    xs.forEach(x => {
+      const z = 3.2 + row * 2.1;
+      mesh(new THREE.BoxGeometry(0.42, 0.5, 1.2), brown, x, 0.7, z, santa, false);
+      mesh(new THREE.BoxGeometry(0.3, 0.34, 0.5), brown, x, 1.2, z + 0.7, santa, false);
+      [[-0.14, -0.4], [0.14, -0.4], [-0.14, 0.4], [0.14, 0.4]].forEach(([lx, lz]) =>
+        mesh(new THREE.BoxGeometry(0.09, 0.6, 0.09), brown, x + lx, 0.2, z + lz, santa, false));
+      [-0.12, 0.12].forEach(ax => mesh(new THREE.BoxGeometry(0.04, 0.4, 0.04), M.darkWood, x + ax, 1.55, z + 0.6, santa, false));
+      if (row === 2) mesh(new THREE.SphereGeometry(0.1, 8, 6),
+        new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0xff2020, emissiveIntensity: 3 }), x, 1.2, z + 0.98, santa, false);
+    });
+  }
+  mesh(new THREE.BoxGeometry(0.04, 0.04, 6.5), M.darkWood, 0, 0.9, 4.3, santa, false);
+  santa.scale.setScalar(1.5);
+  scene.add(santa);
+}
+
+/* ---------- il personaggio: un elfo ---------- */
+const player = new THREE.Group();
+const legs = [], arms = [];
+{
+  const elfGreen = std(0x2f9e4f), skin = std(0xf1c9a5);
+  [-0.13, 0.13].forEach(x => {
+    const p = new THREE.Group(); p.position.set(x, 0.55, 0);
+    mesh(new THREE.BoxGeometry(0.17, 0.5, 0.17), std(0x1f6b3a), 0, -0.25, 0, p);
+    mesh(new THREE.BoxGeometry(0.19, 0.12, 0.32), M.red, 0, -0.5, 0.06, p);
+    player.add(p); legs.push(p);
+  });
+  mesh(new THREE.CylinderGeometry(0.24, 0.36, 0.62, 12), elfGreen, 0, 0.85, 0, player);
+  mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.07, 12), M.black, 0, 0.68, 0, player, false);
+  mesh(new THREE.BoxGeometry(0.12, 0.1, 0.05), M.gold, 0, 0.68, 0.36, player, false);
+  [-1, 1].forEach(s => {
+    const p = new THREE.Group(); p.position.set(s * 0.31, 1.1, 0);
+    mesh(new THREE.BoxGeometry(0.13, 0.46, 0.13), elfGreen, 0, -0.2, 0, p);
+    mesh(new THREE.SphereGeometry(0.08, 8, 6), M.red, 0, -0.46, 0, p, false);
+    player.add(p); arms.push(p);
+  });
+  const sc = mesh(new THREE.TorusGeometry(0.21, 0.07, 8, 14), M.red, 0, 1.16, 0, player, false); sc.rotation.x = Math.PI / 2;
+  mesh(new THREE.SphereGeometry(0.26, 16, 12), skin, 0, 1.4, 0, player);
+  [-0.09, 0.09].forEach(x => mesh(new THREE.SphereGeometry(0.03, 6, 6), M.black, x, 1.44, 0.235, player, false));
+  mesh(new THREE.SphereGeometry(0.04, 6, 6), std(0xe89a8a), 0, 1.38, 0.26, player, false);
+  [-1, 1].forEach(s => {
+    const ear = mesh(new THREE.ConeGeometry(0.06, 0.2, 6), skin, s * 0.27, 1.43, 0, player, false);
+    ear.rotation.z = s * -1.2;
+  });
+  mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.09, 14), M.white, 0, 1.58, 0, player, false);
+  const hat = mesh(new THREE.ConeGeometry(0.25, 0.6, 12), M.red, 0, 1.9, -0.04, player); hat.rotation.x = -0.2;
+  mesh(new THREE.SphereGeometry(0.08, 8, 6), M.white, 0, 2.18, -0.11, player, false);
+  player.position.set(0, 0, 21);
+  player.rotation.y = Math.PI;
+  scene.add(player);
+}
+
+/* =====================================================================
+   CONTROLLI
+   ===================================================================== */
+const keys = {};
+let started = false;
+let camYaw = 0, camPitch = 0.3, camDist = 15, camDistTarget = 15;
+const ZOOM_MIN = 3, ZOOM_MAX = 65, WORLD_R = 78;
+
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (!started) return;
+  if (e.code === 'KeyM') btn('bMusic', Audio_.toggleMusic());
+  if (e.code === 'KeyN') btn('bSfx', Audio_.toggleSfx());
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+  camDistTarget = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, camDistTarget * Math.exp(dy * 0.0012)));
+}, { passive: false });
+
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('pointerdown', e => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId); canvas.classList.add('drag');
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  camYaw -= (e.clientX - lastX) * 0.005;
+  camPitch = Math.min(1.35, Math.max(0.06, camPitch + (e.clientY - lastY) * 0.004));
+  lastX = e.clientX; lastY = e.clientY;
+});
+const endDrag = () => { dragging = false; canvas.classList.remove('drag'); };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+function btn(id, on) { document.getElementById(id).classList.toggle('off', !on); }
+document.getElementById('bMusic').onclick = e => { btn('bMusic', Audio_.toggleMusic()); e.target.blur(); };
+document.getElementById('bSfx').onclick = e => { btn('bSfx', Audio_.toggleSfx()); e.target.blur(); };
+
+document.getElementById('start').onclick = () => {
+  Audio_.init();
+  started = true;
+  camYaw = 0;
+  document.getElementById('overlay').classList.add('hide');
+  toast('Benvenuto! Usa W A S D per esplorare');
+};
+
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 3500);
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* =====================================================================
+   CICLO PRINCIPALE
+   ===================================================================== */
+const clock = new THREE.Clock();
+let walkPhase = 0, strideAcc = 0, moveAmt = 0;
+let nextJingle = 0, jingleBeat = 0, lastToll = -999;
+const visited = {};
+function visit(key, msg, fn) { if (!visited[key]) { visited[key] = true; toast(msg); if (fn) fn(); } }
+
+function update(dt, t) {
+  /* --- movimento --- */
+  let moving = false, speed = 0;
+  if (started) {
+    const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    const s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    if (f || s) {
+      moving = true;
+      const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+      let vx = fx * f + rx * s, vz = fz * f + rz * s;
+      const l = Math.hypot(vx, vz); vx /= l; vz /= l;
+      speed = keys.ShiftLeft || keys.ShiftRight ? 10.5 : 5.5;
+      const p = player.position;
+      p.x += vx * speed * dt; p.z += vz * speed * dt;
+      // collisioni
+      for (const c of colliders) {
+        const dx = p.x - c.x, dz = p.z - c.z, rr = c.r + 0.4, d2 = dx * dx + dz * dz;
+        if (d2 < rr * rr) { const d = Math.sqrt(d2) || 0.001; p.x = c.x + dx / d * rr; p.z = c.z + dz / d * rr; }
+      }
+      const pr = Math.hypot(p.x, p.z);
+      if (pr > WORLD_R) { p.x *= WORLD_R / pr; p.z *= WORLD_R / pr; }
+      // orientamento dolce
+      const target = Math.atan2(vx, vz);
+      const diff = Math.atan2(Math.sin(target - player.rotation.y), Math.cos(target - player.rotation.y));
+      player.rotation.y += diff * Math.min(1, dt * 12);
+      // passi
+      walkPhase += dt * speed * 1.9;
+      strideAcc += dt * speed;
+      if (strideAcc > 1.65) { strideAcc = 0; Audio_.step(); }
+    }
+  } else {
+    camYaw += dt * 0.08;
+  }
+  moveAmt += ((moving ? 1 : 0) - moveAmt) * Math.min(1, dt * 10);
+  const sw = Math.sin(walkPhase) * 0.75 * moveAmt;
+  legs[0].rotation.x = sw; legs[1].rotation.x = -sw;
+  arms[0].rotation.x = -sw * 0.9; arms[1].rotation.x = sw * 0.9;
+  player.position.y = Math.abs(Math.sin(walkPhase)) * 0.07 * moveAmt;
+
+  /* --- camera --- */
+  camDist += (camDistTarget - camDist) * Math.min(1, dt * 8);
+  const px = player.position.x, pz = player.position.z;
+  const cp = Math.cos(camPitch);
+  camera.position.set(px + Math.sin(camYaw) * cp * camDist, 1.3 + Math.sin(camPitch) * camDist, pz + Math.cos(camYaw) * cp * camDist);
+  camera.lookAt(px, 1.3, pz);
+
+  /* --- luci intermittenti, stella, fuoco --- */
+  lightSets.forEach((ls, i) => { ls.material.opacity = 0.55 + 0.45 * Math.sin(t * 2.2 + i * Math.PI / 2); });
+  starMesh.rotation.y = t * 0.8;
+  starMesh.material.emissiveIntensity = 2.2 + Math.sin(t * 3) * 0.6;
+  const flick = 0.85 + Math.sin(t * 17) * 0.08 + Math.sin(t * 31.7) * 0.07 + Math.random() * 0.06;
+  fireLight.intensity = 1.7 * flick;
+  flames.forEach(({ f, h }, i) => {
+    const s = 0.85 + Math.sin(t * (9 + i * 4) + i) * 0.18 + Math.random() * 0.08;
+    f.scale.set(1, s, 1); f.position.y = 0.2 + h * s / 2; f.rotation.y = t * (1 + i);
+  });
+
+  /* --- fumo dei camini --- */
+  for (const s of smokes) {
+    const u = (t * 0.22 + s.ph) % 1;
+    s.m.position.set(s.x + Math.sin(u * 5 + s.ph * 9) * 0.3 + u * 0.9, s.y + u * 4.2, s.z);
+    s.m.scale.setScalar(0.5 + u * 1.9);
+    s.m.material.opacity = 0.42 * (1 - u) * Math.min(1, u * 6);
+  }
+
+  /* --- neve --- */
+  for (let i = 0; i < SNOW_N; i++) {
+    const k = i * 3;
+    snowPos[k] += Math.sin(t * 0.6 + i) * 0.35 * dt + 0.5 * dt;
+    snowPos[k + 1] -= snowVel[i] * dt;
+    if (snowPos[k + 1] < 0) snowPos[k + 1] += SNOW_H;
+    const dx = snowPos[k] - px, dz = snowPos[k + 2] - pz;
+    if (dx > SNOW_BOX / 2) snowPos[k] -= SNOW_BOX; else if (dx < -SNOW_BOX / 2) snowPos[k] += SNOW_BOX;
+    if (dz > SNOW_BOX / 2) snowPos[k + 2] -= SNOW_BOX; else if (dz < -SNOW_BOX / 2) snowPos[k + 2] += SNOW_BOX;
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+
+  /* --- slitta in volo --- */
+  const sa = t * 0.16, SR = 46;
+  santa.position.set(Math.cos(sa) * SR, 26 + Math.sin(t * 0.7) * 2.5, Math.sin(sa) * SR);
+  santa.rotation.set(Math.sin(t * 0.7 + 1.2) * 0.12, Math.atan2(-Math.sin(sa), Math.cos(sa)), 0, 'YXZ');
+
+  /* --- suoni legati alla posizione --- */
+  if (started) {
+    const now = Audio_.time;
+    const sd = Math.hypot(santa.position.x - px, santa.position.z - pz);
+    if (now > nextJingle) {
+      nextJingle = now + 0.21;
+      const v = Math.pow(Math.max(0, 1 - sd / 75), 2);
+      Audio_.jingle(v * (jingleBeat++ % 2 ? 0.55 : 1));
+    }
+    const fd = Math.hypot(FIRE.x - px, FIRE.z - pz);
+    if (fd < 14 && Math.random() < dt * 14) Audio_.crackle(Math.pow(1 - fd / 14, 1.5));
+    if (fd < 3.2) visit('fire', '🔥 Che bel calduccio accanto al falò');
+
+    const cd = Math.hypot(CHURCH.x - px, CHURCH.z + 6 - pz);
+    if (cd < 11 && now - lastToll > 30) {
+      lastToll = now;
+      [0, 2.3, 4.6].forEach(d => Audio_.toll(d));
+      toast('🔔 Le campane della chiesa');
+    }
+    if (Math.hypot(px, pz) < 5.6) visit('tree', '🎁 Quanti regali sotto l’albero!', Audio_.chime);
+    if (Math.hypot(POND.x - px, POND.z - pz) < POND.r) visit('pond', '⛸ Il laghetto ghiacciato');
+    if (sd < 22) visit('santa', '🦌 Guarda in alto: la slitta di Babbo Natale!');
+    if (Math.abs(Math.hypot(px, pz) - 16.5) < 2.2 && Math.abs(px) > 12) visit('market', '🍬 Il mercatino di Natale');
+  }
+}
+
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  update(dt, clock.elapsedTime);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

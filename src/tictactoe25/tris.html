@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tris - Qwen 3.8 27B</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; font-family: "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #fff;
+    }
+    .container { text-align: center; padding: 2rem; }
+    h1 {
+      font-size: 2.8rem; margin-bottom: 0.5rem;
+      background: linear-gradient(90deg, #ff6b6b, #feca57);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .subtitle { color: #a0aec0; margin-bottom: 1.5rem; font-size: 0.95rem; }
+    .score-board { display: flex; justify-content: center; gap: 2rem; margin-bottom: 1.5rem; font-size: 1.1rem; }
+    .score-item { background: rgba(255,255,255,0.05); border-radius: 8px; padding: 0.4rem 1rem; border: 1px solid rgba(255,255,255,0.1); }
+    .score-item span { font-weight: bold; }
+    .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(340px, 90vw); margin: 0 auto; }
+    .cell { aspect-ratio: 1; background: rgba(255,255,255,0.08); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 3rem; cursor: pointer; transition: all 0.2s ease; border: 2px solid rgba(255,255,255,0.1); }
+    .cell:hover:not(.filled) { background: rgba(255,255,255,0.15); transform: scale(1.05); }
+    .cell.filled { cursor: not-allowed; }
+    .cell.x { color: #ff6b6b; text-shadow: 0 0 10px rgba(255,107,107,0.5); }
+    .cell.o { color: #4fd1c5; text-shadow: 0 0 10px rgba(79,209,197,0.5); }
+    .cell.winner { background: rgba(255,255,255,0.2) !important; animation: pulse 0.6s ease infinite alternate; }
+    @keyframes pulse { from { transform: scale(1); box-shadow: 0 0 0 rgba(255,255,255,0.3); } to { transform: scale(1.08); box-shadow: 0 0 20px rgba(255,255,255,0.4); } }
+    .status { margin-top: 1.2rem; font-size: 1.3rem; min-height: 2rem; color: #e2e8f0; }
+    .btns { margin-top: 1.5rem; display: flex; gap: 0.8rem; justify-content: center; }
+    button { padding: 0.6rem 1.4rem; border-radius: 25px; border: none; font-size: 0.95rem; cursor: pointer; transition: all 0.2s; }
+    .btn-reset { background: linear-gradient(135deg, #ff6b6b, #ee5a52); color: #fff; }
+    .btn-reset:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(255,107,107,0.4); }
+    .btn-sound { background: rgba(255,255,255,0.1); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.2); }
+    .btn-sound:hover { background: rgba(255,255,255,0.2); }
+    .thinking { color: #4fd1c5; animation: blink 0.8s infinite alternate; }
+    @keyframes blink { from { opacity: 1; } to { opacity: 0.3; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎮 Tris</h1>
+    <p class="subtitle">Tu sei <b>X</b> &mdash; Il PC è <b>O</b></p>
+    <div class="score-board">
+      <div class="score-item"><span>X (Tu):</span> <span id="score-x">0</span></div>
+      <div class="score-item"><span>O (PC):</span> <span id="score-o">0</span></div>
+      <div class="score-item"><span>Pareggi:</span> <span id="score-d">0</span></div>
+    </div>
+    <div class="board" id="board"></div>
+    <p class="status" id="status">Tocca una casella!</p>
+    <div class="btns">
+      <button class="btn-reset" id="btn-reset">🔄 Nuova Partita</button>
+      <button class="btn-sound" id="btn-sound">🔊 Suoni: ON</button>
+    </div>
+  </div>
+
+<script>
+// Audio
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let ctx = null;
+let soundOn = true;
+
+function initAudio() { if (!ctx) ctx = new AudioCtx(); if (ctx.state === "suspended") ctx.resume(); }
+
+function playTone(freq, dur, type, vol) {
+  if (!soundOn || !ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type || "sine";
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol || 0.15, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + dur);
+}
+
+function sfxMove() { playTone(440, 0.12, "sine", 0.15); }
+function sfxWin()   { [523,659,784].forEach(function(f,i){ setTimeout(function(){ playTone(f,0.3,"triangle",0.2); }, i*150); }); }
+function sfxDraw()  { playTone(220, 0.4, "sawtooth", 0.1); }
+function sfxLose()  { [330,262].forEach(function(f,i){ setTimeout(function(){ playTone(f,0.35,"square",0.12); }, i*200); }); }
+
+// Game state
+const WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,2,6],[2,4,8]];
+let board = Array(9).fill(null);
+let gameOver = false;
+let scores = { x: 0, o: 0, d: 0 };
+
+const elBoard   = document.getElementById("board");
+const elStatus  = document.getElementById("status");
+const elScoreX  = document.getElementById("score-x");
+const elScoreO  = document.getElementById("score-o");
+const elScoreD  = document.getElementById("score-d");
+
+function render() {
+  elBoard.innerHTML = "";
+  board.forEach(function(v, i) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    if (v === "X") cell.classList.add("x", "filled");
+    else if (v === "O") cell.classList.add("o", "filled");
+    if (gameOver && v) cell.classList.add("winner");
+    cell.textContent = v || "";
+    cell.addEventListener("click", function() { onCellClick(i); });
+    elBoard.appendChild(cell);
+  });
+}
+
+function getWinner(b) {
+  for (let i = 0; i < WIN_LINES.length; i++) {
+    const L = WIN_LINES[i];
+    if (b[L[0]] && b[L[0]] === b[L[1]] && b[L[0]] === b[L[2]]) return b[L[0]];
+  }
+  if (b.every(function(v){ return v !== null; })) return "draw";
+  return null;
+}
+
+function onCellClick(i) {
+  if (gameOver || board[i] !== null) return;
+  initAudio(); sfxMove();
+  board[i] = "X"; render();
+  const w = getWinner(board);
+  if (w) return endGame(w);
+  elStatus.textContent = "🤖 PC sta pensando...";
+  elStatus.classList.add("thinking");
+  setTimeout(function() {
+    elStatus.classList.remove("thinking");
+    const aiMove = minimaxAI(board, "O");
+    board[aiMove] = "O"; sfxMove(); render();
+    const w2 = getWinner(board);
+    if (w2) endGame(w2);
+    else elStatus.textContent = "Tocca una casella!";
+  }, 500 + Math.random() * 300);
+}
+
+function endGame(result) {
+  gameOver = true;
+  if (result === "X") { scores.x++; elStatus.textContent = "🎉 Hai vinto!"; sfxWin(); }
+  else if (result === "O") { scores.o++; elStatus.textContent = "😫 Ha vinto il PC..."; sfxLose(); }
+  else { scores.d++; elStatus.textContent = "🤍 Pareggio!"; sfxDraw(); }
+  elScoreX.textContent = scores.x;
+  elScoreO.textContent = scores.o;
+  elScoreD.textContent = scores.d;
+  if (result === "X" || result === "O") {
+    for (let i = 0; i < WIN_LINES.length; i++) {
+      const L = WIN_LINES[i];
+      if (board[L[0]] === result && board[L[1]] === result && board[L[2]] === result) {
+        const cells = elBoard.querySelectorAll(".cell");
+        [L[0], L[1], L[2]].forEach(function(idx) { if (cells[idx]) cells[idx].classList.add("winner"); });
+      }
+    }
+  }
+}
+
+// Minimax facile
+function minimaxAI(b, aiPlayer) {
+  const w = getWinner(b);
+  if (w === "O") return Infinity;
+  if (w === "X") return -Infinity;
+  if (!b.includes(null)) return 0;
+  let bestMove = -1, bestVal = -Infinity;
+  for (let i = 0; i < 9; i++) {
+    if (b[i] === null) {
+      const val = minimax(b.map(function(v){return v;}), "X", 0);
+      if (val > bestVal || (Math.abs(val - bestVal) < 1 && Math.random() < 0.3)) { bestVal = val; bestMove = i; }
+    }
+  }
+  return bestMove;
+}
+
+function minimax(b, player, depth) {
+  const w = getWinner(b);
+  if (w === "O") return 10 - depth;
+  if (w === "X") return -(10 - depth);
+  if (!b.includes(null)) return 0;
+  let best = player === "O" ? -Infinity : Infinity;
+  for (let i = 0; i < 9; i++) {
+    if (b[i] === null) {
+      b[i] = player;
+      const val = minimax(b, player === "O" ? "X" : "O", depth + 1);
+      b[i] = null;
+      best = player === "O" ? Math.max(best, val) : Math.min(best, val);
+    }
+  }
+  return best;
+}
+
+// UI events
+document.getElementById("btn-reset").addEventListener("click", function() {
+  initAudio(); playTone(330, 0.15, "sine", 0.1);
+  board = Array(9).fill(null); gameOver = false;
+  elStatus.textContent = "Tocca una casella!"; render();
+});
+
+document.getElementById("btn-sound").addEventListener("click", function() {
+  soundOn = !soundOn;
+  this.textContent = soundOn ? "🔊 Suoni: ON" : "😷 Suoni: OFF";
+  initAudio();
+});
+
+render();
+</script>
+</body>
+</html>

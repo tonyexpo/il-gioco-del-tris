@@ -89,6 +89,7 @@ src/
   tictactoe22/  → batch di test con Kimi K3.1 Pro via OpenRouter (vedi nota)
   tictactoe23/  → batch di test con Qwen 3.8 27B IQ2_S (UD 3.1, Unsloth) (vedi nota)
   tictactoe24/  → batch di test con Fable 5.2 (vedi nota)
+  tictactoe25/  → batch di test con Qwen 3.8 27B IQ2_XSS (UD 3.1) (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -119,6 +120,7 @@ src/
 | `tictactoe22` | Kimi K3.1 Pro (via OpenRouter) — batch di test multipli (tris3d, snake3d, diorama Natale, città di Minas Tirith in Blender), vedi nota |
 | `tictactoe23` | Qwen 3.8 27B IQ2_S (UD 3.1, ultima quantizzazione del team Unsloth) — batch di test multipli (hello world, tris JS vanilla, classificazione 200 email, sito Valsesia), vedi nota |
 | `tictactoe24` | Fable 5.2 — città di Minas Tirith in Blender, tris3d, snake3d, diorama 3D Natale, vedi nota |
+| `tictactoe25` | Qwen 3.8 27B IQ2_XSS (UD 3.1, Unsloth) — batch di test multipli (hello world, tris JS vanilla, tris3d), QA di GPT-6-Astra, vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -349,6 +351,23 @@ tictactoe24/
   snake3d.html      → snake 3D minecraft-style (JS vanilla + three.js)
   natale.html       → villaggio di Natale 3D minecraft-style (JS vanilla + three.js)
   minas_tirith.py   → città di Minas Tirith in stile voxel, script Blender (bpy)
+```
+
+## tictactoe25 — batch di test con Qwen 3.8 27B IQ2_XSS (UD 3.1, Unsloth)
+
+Come le altre cartelle batch, raccoglie più task eseguiti dallo stesso
+modello, **Qwen 3.8 27B** alla quantizzazione **IQ2_XSS (UD 3.1)**, provato
+stavolta con quattro strumenti diversi in sequenza — **LM Studio Bionic**,
+**Unsloth Dynamic Desktop**, **Cline CLI** e **Pi Agent** — con la QA del
+codice affidata a **GPT-6-Astra**:
+
+```
+tictactoe25/
+  helloworld.html → file di prova minimo, verifica scrittura file
+  tris.html        → tris in JS vanilla, single-file
+  tris-qa.md        → QA sul tris
+  tris3d.html        → tris 3D minecraft-style (JS vanilla + three.js)
+  tris3d-qa.md        → QA sul tris 3D
 ```
 
 ## Altre demo

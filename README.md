@@ -90,6 +90,7 @@ src/
   tictactoe23/  → batch di test con Qwen 3.8 27B IQ2_S (UD 3.1, Unsloth) (vedi nota)
   tictactoe24/  → batch di test con Fable 5.2 (vedi nota)
   tictactoe25/  → batch di test con Qwen 3.8 27B IQ2_XSS (UD 3.1) (vedi nota)
+  tictactoe26/  → batch di test con Qwen4 Max (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -121,6 +122,7 @@ src/
 | `tictactoe23` | Qwen 3.8 27B IQ2_S (UD 3.1, ultima quantizzazione del team Unsloth) — batch di test multipli (hello world, tris JS vanilla, classificazione 200 email, sito Valsesia), vedi nota |
 | `tictactoe24` | Fable 5.2 — città di Minas Tirith in Blender, tris3d, snake3d, diorama 3D Natale, vedi nota |
 | `tictactoe25` | Qwen 3.8 27B IQ2_XSS (UD 3.1, Unsloth) — batch di test multipli (hello world, tris JS vanilla, tris3d), QA di GPT-6-Astra, vedi nota |
+| `tictactoe26` | Qwen4 Max — batch di test multipli (diorama Natale, snake3d, sito Valsesia, landing page "Redline City", modello Blender di Babbo Natale), vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -368,6 +370,25 @@ tictactoe25/
   tris-qa.md        → QA sul tris
   tris3d.html        → tris 3D minecraft-style (JS vanilla + three.js)
   tris3d-qa.md        → QA sul tris 3D
+```
+
+## tictactoe26 — batch di test con Qwen4 Max
+
+Come le altre cartelle batch, raccoglie più task eseguiti dallo stesso
+modello, **Qwen4 Max**, incluso un primo esperimento fuori dal solito
+perimetro tris/diorama: una landing page immaginaria per un videogioco
+("Redline City") con immagini generate a corredo, e un modello 3D di
+Babbo Natale fatto in Blender:
+
+```
+tictactoe26/
+  natale.html             → diorama 3D di Natale (JS vanilla + three.js)
+  snake3d.html            → snake 3D minecraft-style (JS vanilla + three.js)
+  valsesia.html           → sito one-page "Valsesia/SP299"
+  redline-city.html       → landing page immaginaria per il videogioco "Redline City"
+  redline-assets/         → immagini generate usate dalla landing page
+  santa.blend             → modello 3D di Babbo Natale (Blender)
+  santa_preview.png       → render di anteprima del modello
 ```
 
 ## Altre demo

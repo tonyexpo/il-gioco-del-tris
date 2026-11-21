@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="it" class="no-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="REDLINE CITY — open world notturno di sfide automobilistiche a Porto Vela. Concept immaginario di Neonforge Studios.">
+<meta name="theme-color" content="#070B14">
+<title>REDLINE CITY — La città non dorme. Il tuo motore nemmeno.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.replace('no-js','js');</script>
+<style>
+/* ================= base ================= */
+:root{
+  --notte:#070B14;
+  --pannello:#0D1424;
+  --pannello-2:#111A2E;
+  --neon:#FF2E88;
+  --ciano:#2DE2E6;
+  --ambra:#FFB347;
+  --testo:#E8ECF4;
+  --mut:rgba(232,236,244,.66);
+  --hair:rgba(45,226,230,.16);
+  --hair-2:rgba(232,236,244,.1);
+  --header-h:66px;
+  --pad:clamp(20px,5vw,72px);
+  --maxw:1240px;
+  --display:"Unbounded",Arial,sans-serif;
+  --body:"Space Grotesk",Arial,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-padding-top:calc(var(--header-h) + 18px)}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{
+  font-family:var(--body);background:var(--notte);color:var(--testo);
+  line-height:1.6;overflow-x:clip;-webkit-font-smoothing:antialiased;
+}
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ciano);outline-offset:3px;border-radius:3px}
+::selection{background:var(--neon);color:#fff}
+[id]{scroll-margin-top:12px}
+.wrap{max-width:var(--maxw);margin-inline:auto;padding-inline:var(--pad);position:relative;z-index:2}
+.kicker{
+  font-size:.72rem;font-weight:700;letter-spacing:.34em;text-transform:uppercase;
+  color:var(--ciano);display:flex;align-items:center;gap:.9em;
+}
+.kicker::before{content:"";width:36px;height:1px;background:var(--ciano);flex:none;box-shadow:0 0 8px var(--ciano)}
+.kicker.hot{color:var(--neon)}
+.kicker.hot::before{background:var(--neon);box-shadow:0 0 8px var(--neon)}
+h2.big{
+  font-family:var(--display);font-weight:800;line-height:1.06;letter-spacing:-.01em;
+  font-size:clamp(2rem,5.4vw,4.2rem);margin:.4em 0 .45em;text-wrap:balance;
+}
+.lead{font-size:clamp(1rem,1.35vw,1.18rem);color:var(--mut);max-width:58ch}
+section{position:relative}
+.btn{
+  display:inline-flex;align-items:center;gap:.6em;text-decoration:none;
+  font-family:var(--display);font-weight:700;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;
+  padding:1em 1.7em;border-radius:8px;border:1px solid var(--neon);
+  background:var(--neon);color:#fff;transition:box-shadow .3s,transform .3s,background .3s,color .3s;
+}
+.btn:hover{box-shadow:0 0 28px rgba(255,46,136,.55);transform:translateY(-2px)}
+.btn.ghost{background:transparent;border-color:var(--ciano);color:var(--ciano)}
+.btn.ghost:hover{box-shadow:0 0 24px rgba(45,226,230,.4);background:rgba(45,226,230,.08)}
+.btn.amber{background:var(--ambra);border-color:var(--ambra);color:#241505}
+.btn.amber:hover{box-shadow:0 0 28px rgba(255,179,71,.5)}
+/* figure + fallback */
+.ph{position:relative;overflow:hidden;background:linear-gradient(150deg,#13203a,#0a1020 60%,#101a30);border-radius:14px;border:1px solid var(--hair)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph-failed img{display:none}
+.ph-failed::after{
+  content:"Artwork non disponibile";position:absolute;inset:auto 0 0 0;padding:14px 16px;
+  font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);
+  background:linear-gradient(transparent,rgba(7,11,20,.8));
+}
+figcaption{font-size:.78rem;color:var(--mut);margin-top:.7em}
+/* reveal */
+.js .reveal{opacity:0;transform:translateY(28px);transition:opacity .8s ease,transform .8s ease}
+.js .reveal.in{opacity:1;transform:none}
+/* ================= header / progress / HUD ================= */
+#progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:90;pointer-events:none}
+#progress i{display:block;height:100%;background:linear-gradient(90deg,var(--ciano),var(--neon));transform-origin:0 50%;transform:scaleX(0);box-shadow:0 0 12px rgba(255,46,136,.6)}
+header.site{
+  position:fixed;top:0;left:0;right:0;z-index:80;height:var(--header-h);
+  display:flex;align-items:center;gap:clamp(12px,2.4vw,30px);padding-inline:clamp(16px,3vw,34px);
+  background:rgba(7,11,20,.66);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--hair);
+}
+.logo{display:flex;align-items:center;gap:11px;text-decoration:none}
+.logo svg{width:30px;height:30px;flex:none}
+.logo b{font-family:var(--display);font-weight:900;font-size:.98rem;letter-spacing:.1em}
+.logo b span{color:var(--neon)}
+header.site nav{margin-left:auto;display:flex;gap:clamp(12px,2vw,26px)}
+header.site nav a{
+  font-size:.76rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;
+  color:var(--mut);padding:6px 2px;border-bottom:1px solid transparent;transition:color .25s,border-color .25s;
+}
+header.site nav a:hover{color:var(--ciano);border-bottom-color:var(--ciano)}
+#open-map{
+  flex:none;font-family:var(--display);font-weight:700;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;
+  border:1px solid var(--ciano);color:var(--ciano);border-radius:8px;padding:.7em 1.2em;
+  transition:background .25s,color .25s,box-shadow .25s;white-space:nowrap;
+}
+#open-map:hover{background:var(--ciano);color:#04222a;box-shadow:0 0 20px rgba(45,226,230,.5)}
+@media (max-width:820px){header.site nav{display:none}}
+.no-js #open-map,.no-js [data-open-map]{display:none}
+#hud{
+  position:fixed;right:18px;bottom:18px;z-index:70;pointer-events:none;
+  display:flex;align-items:center;gap:12px;
+  background:rgba(7,11,20,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--hair);border-radius:12px;padding:9px 14px;
+}
+#hud svg{width:52px;height:52px}
+#hud .read{display:flex;flex-direction:column;line-height:1.25}
+#hud .kmh{font-family:var(--display);font-weight:700;font-size:1rem;color:var(--ciano)}
+#hud .kmh small{font-size:.6rem;color:var(--mut);font-family:var(--body);letter-spacing:.14em}
+#hud .gear{font-size:.64rem;letter-spacing:.22em;text-transform:uppercase;color:var(--mut)}
+#hud .gear b{color:var(--neon)}
+#zone{
+  position:fixed;left:18px;bottom:18px;z-index:70;pointer-events:none;
+  background:rgba(7,11,20,.8);backdrop-filter:blur(8px);border:1px solid var(--hair);
+  border-radius:999px;padding:.55em 1.2em;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mut);
+}
+#zone b{color:var(--ambra);font-weight:700}
+.no-js #hud,.no-js #zone,.no-js #progress{display:none}
+@media (max-width:640px){#hud svg{display:none}#zone{max-width:52vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+/* ================= hero ================= */
+#apertura{min-height:100svh;display:flex;align-items:flex-end;overflow:clip}
+.hero-media{position:absolute;inset:-8% 0;z-index:0;border-radius:0;border:0;will-change:transform}
+.hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,20,.55) 0%,rgba(7,11,20,.12) 40%,rgba(7,11,20,.92) 100%)}
+.hero-inner{position:relative;z-index:2;width:100%;max-width:var(--maxw);margin-inline:auto;padding:calc(var(--header-h) + 40px) var(--pad) clamp(56px,10vh,110px)}
+#apertura h1{
+  font-family:var(--display);font-weight:900;line-height:.98;letter-spacing:.01em;
+  font-size:clamp(2.9rem,10vw,8.2rem);margin:.28em 0 .3em;text-transform:uppercase;
+}
+#apertura h1 .w1{display:block;color:var(--testo);text-shadow:0 0 44px rgba(255,46,136,.45)}
+#apertura h1 .w2{display:block;color:transparent;-webkit-text-stroke:2px var(--ciano);text-shadow:0 0 34px rgba(45,226,230,.35)}
+.hero-tag{font-family:var(--display);font-weight:700;font-size:clamp(.95rem,2vw,1.35rem);color:var(--ambra);letter-spacing:.04em;margin-bottom:14px}
+.hero-sub{max-width:52ch;color:var(--mut);font-size:clamp(.98rem,1.3vw,1.12rem)}
+.hero-cta{display:flex;flex-wrap:wrap;gap:16px;margin-top:34px}
+.scroll-cue{position:absolute;right:var(--pad);bottom:clamp(44px,8vh,84px);z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:.64rem;letter-spacing:.32em;text-transform:uppercase;color:var(--mut);writing-mode:vertical-rl}
+.scroll-cue i{width:1px;height:58px;background:linear-gradient(var(--neon),transparent);display:block}
+@media (prefers-reduced-motion:no-preference){
+  .scroll-cue i{animation:cue 2.2s ease-in-out infinite}
+  @keyframes cue{0%,100%{transform:scaleY(.5);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
+}
+@media (max-width:760px){.scroll-cue{display:none}}
+/* ticker */
+.ticker{border-block:1px solid var(--hair);background:var(--pannello);overflow:hidden;position:relative;z-index:2}
+.ticker-track{display:flex;width:max-content;gap:0}
+.ticker span{
+  font-family:var(--display);font-weight:700;font-size:.74rem;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--mut);padding:14px 0;white-space:nowrap;
+}
+.ticker span i{font-style:normal;color:var(--neon);padding:0 2.2em}
+@media (prefers-reduced-motion:no-preference){
+  .ticker-track{animation:tick 36s linear infinite}
+  .ticker:hover .ticker-track{animation-play-state:paused}
+  @keyframes tick{to{transform:translateX(-50%)}}
+}
+/* ================= distretti ================= */
+#citta{padding:clamp(90px,14vh,160px) 0 clamp(70px,10vh,120px)}
+.citta-head{max-width:720px;margin-bottom:clamp(48px,8vh,90px)}
+.district{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);align-items:center;padding:clamp(36px,6vh,64px) 0;border-top:1px solid var(--hair-2)}
+.district:last-of-type{border-bottom:1px solid var(--hair-2)}
+.district .ph{aspect-ratio:16/10;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.district .ph img{will-change:transform}
+.district.flip .d-media{order:2}
+.d-num{
+  font-family:var(--display);font-weight:900;font-size:clamp(2.6rem,5vw,4rem);line-height:1;
+  color:transparent;-webkit-text-stroke:1.5px var(--ciano);opacity:.85;display:block;margin-bottom:10px;
+}
+.district h3{font-family:var(--display);font-weight:700;font-size:clamp(1.4rem,2.6vw,2.1rem);margin-bottom:10px}
+.district .d-tag{font-size:.68rem;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--neon);margin-bottom:14px;display:block}
+.district p{color:var(--mut);max-width:50ch;font-size:.97rem}
+.d-stats{display:flex;flex-direction:column;gap:9px;margin-top:22px;max-width:340px}
+.stat{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:12px;font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+.stat .track{height:4px;border-radius:2px;background:rgba(232,236,244,.1);overflow:hidden}
+.stat .track i{display:block;height:100%;width:var(--v);border-radius:2px;background:linear-gradient(90deg,var(--ciano),var(--neon));box-shadow:0 0 8px rgba(255,46,136,.5)}
+.district.is-hl .ph{border-color:var(--neon);box-shadow:0 0 0 2px var(--neon),0 0 44px rgba(255,46,136,.4)}
+.map-cta{margin-top:clamp(36px,6vh,56px)}
+@media (max-width:860px){
+  .district{grid-template-columns:1fr}
+  .district.flip .d-media{order:0}
+}
+/* ================= sfide ================= */
+#sfide{padding:clamp(90px,14vh,160px) 0;background:linear-gradient(180deg,var(--notte),var(--pannello) 30%,var(--notte))}
+.sfide-head{max-width:720px;margin-bottom:clamp(40px,7vh,72px)}
+.sfida-feature{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--hair);aspect-ratio:21/9;min-height:340px}
+.sfida-feature .ph{position:absolute;inset:0;border:0;border-radius:0}
+.sfida-feature::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,11,20,.88) 0%,rgba(7,11,20,.35) 55%,rgba(7,11,20,.1))}
+.sfida-feature .f-txt{position:absolute;z-index:2;left:clamp(22px,4vw,54px);bottom:clamp(22px,4vw,48px);max-width:520px}
+.sfida-feature h3{font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,4vw,3rem);margin:.3em 0 .35em;text-shadow:0 2px 30px rgba(7,11,20,.8)}
+.sfida-feature p{color:var(--mut);font-size:.97rem;max-width:46ch}
+.sfida-rows{margin-top:clamp(40px,6vh,64px);display:flex;flex-direction:column;gap:clamp(32px,5vh,52px)}
+.sfida-row{display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(24px,4vw,60px);align-items:center}
+.sfida-row.flip .s-media{order:2}
+.sfida-row .ph{aspect-ratio:16/9}
+.sfida-row h3{font-family:var(--display);font-weight:700;font-size:clamp(1.3rem,2.4vw,1.9rem);margin:.35em 0 .4em}
+.sfida-row p{color:var(--mut);font-size:.96rem;max-width:52ch}
+.s-tag{display:inline-block;font-size:.64rem;font-weight:700;letter-spacing:.26em;text-transform:uppercase;color:#04222a;background:var(--ciano);border-radius:4px;padding:.4em .9em}
+.s-tag.hot{background:var(--neon);color:#fff}
+.s-tag.amber{background:var(--ambra);color:#241505}
+@media (max-width:860px){
+  .sfida-row{grid-template-columns:1fr}
+  .sfida-row.flip .s-media{order:0}
+  .sfida-feature{aspect-ratio:auto;min-height:0}
+  .sfida-feature .ph{position:relative;aspect-ratio:16/9}
+  .sfida-feature::after{background:linear-gradient(180deg,transparent 30%,rgba(7,11,20,.92))}
+  .sfida-feature .f-txt{position:relative;left:0;bottom:0;padding:22px}
+}
+/* ================= garage ================= */
+#garage{padding:clamp(90px,14vh,160px) 0}
+.garage-head{max-width:720px;margin-bottom:clamp(36px,6vh,60px)}
+.car-tabs{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:clamp(26px,4vh,40px)}
+.car-tabs [role="tab"]{
+  font-family:var(--display);font-weight:700;font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid var(--hair-2);border-radius:8px;padding:.85em 1.4em;color:var(--mut);
+  transition:border-color .25s,color .25s,background .25s,box-shadow .25s;
+}
+.car-tabs [role="tab"]:hover{border-color:var(--ciano);color:var(--testo)}
+.car-tabs [role="tab"][aria-selected="true"]{border-color:var(--neon);color:#fff;background:rgba(255,46,136,.14);box-shadow:0 0 18px rgba(255,46,136,.3)}
+.no-js .car-tabs{display:none}
+.car-stage{display:grid}
+.car-panel{grid-area:1/1;display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(26px,4vw,60px);align-items:center;transition:opacity .5s ease,visibility .5s}
+.js .car-panel{opacity:0;visibility:hidden;pointer-events:none}
+.js .car-panel.on{opacity:1;visibility:visible;pointer-events:auto}
+.no-js .car-panel{grid-area:auto;opacity:1;visibility:visible;margin-bottom:48px}
+.car-panel .ph{aspect-ratio:16/10;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.car-info .c-cls{font-size:.66rem;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--ambra)}
+.car-info h3{font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,3.4vw,2.7rem);margin:.3em 0 .4em}
+.car-info p{color:var(--mut);font-size:.96rem;max-width:48ch}
+.car-stats{display:flex;flex-direction:column;gap:11px;margin-top:24px;max-width:380px}
+.car-stats .stat .track i{width:0;transition:width .9s cubic-bezier(.2,.7,.2,1)}
+.js .car-panel.on .car-stats .stat .track i{width:var(--v)}
+.no-js .car-stats .stat .track i{width:var(--v)}
+.tuning{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(30px,5vh,46px)}
+.tuning span{font-size:.7rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--ciano);border:1px solid var(--hair);border-radius:999px;padding:.55em 1.1em}
+@media (max-width:860px){.car-panel{grid-template-columns:1fr}}
+/* ================= mondo ================= */
+#mondo{padding:clamp(90px,14vh,160px) 0;background:var(--pannello);border-block:1px solid var(--hair)}
+.mondo-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(30px,5vw,80px);align-items:start}
+.mondo-list{list-style:none;display:flex;flex-direction:column}
+.mondo-list li{display:grid;grid-template-columns:46px 1fr;gap:18px;padding:22px 0;border-top:1px solid var(--hair-2)}
+.mondo-list li:last-child{border-bottom:1px solid var(--hair-2)}
+.mondo-list svg{width:30px;height:30px;stroke:var(--ciano);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-top:3px;filter:drop-shadow(0 0 6px rgba(45,226,230,.5))}
+.mondo-list h3{font-family:var(--display);font-weight:700;font-size:1rem;letter-spacing:.03em;margin-bottom:5px}
+.mondo-list p{color:var(--mut);font-size:.92rem;max-width:52ch}
+@media (max-width:860px){.mondo-grid{grid-template-columns:1fr}}
+/* ================= alba / wishlist ================= */
+#alba{min-height:92svh;display:flex;align-items:flex-end;overflow:clip}
+.alba-media{position:absolute;inset:0;z-index:0;border-radius:0;border:0}
+.alba-media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,11,20,.35),rgba(7,11,20,.18) 45%,rgba(7,11,20,.9))}
+.alba-inner{position:relative;z-index:2;width:100%;max-width:var(--maxw);margin-inline:auto;padding:120px var(--pad) clamp(64px,11vh,120px)}
+#alba h2{font-family:var(--display);font-weight:900;font-size:clamp(2.2rem,6.4vw,5rem);line-height:1.04;max-width:16ch;margin:.35em 0 .4em;text-shadow:0 2px 40px rgba(7,11,20,.7)}
+#alba .lead{color:rgba(232,236,244,.82)}
+.wish-row{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-top:34px}
+#wishlist[aria-pressed="true"]{background:var(--ciano);border-color:var(--ciano);color:#04222a}
+.wish-note{font-size:.74rem;color:var(--mut);max-width:34ch}
+/* ================= footer ================= */
+footer.site{background:#05080F;border-top:1px solid var(--hair);padding:clamp(56px,9vh,90px) 0 40px}
+.foot-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:clamp(28px,4vw,64px)}
+.foot-brand{font-family:var(--display);font-weight:900;font-size:1.3rem;letter-spacing:.08em}
+.foot-brand span{color:var(--neon)}
+.foot-studio{color:var(--mut);font-size:.85rem;margin-top:10px}
+footer.site h2{font-size:.68rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--ciano);margin-bottom:16px}
+footer.site ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+footer.site ul a{font-size:.88rem;color:var(--mut);text-decoration:none;border-bottom:1px solid transparent}
+footer.site ul a:hover{color:var(--ciano);border-bottom-color:var(--ciano)}
+.foot-note{margin-top:clamp(36px,6vh,56px);padding-top:24px;border-top:1px solid var(--hair-2);font-size:.76rem;color:rgba(232,236,244,.5);max-width:940px}
+.foot-note p+p{margin-top:9px}
+.foot-note b{color:var(--ambra);font-weight:700}
+@media (max-width:860px){.foot-grid{grid-template-columns:1fr}}
+/* ================= dialog mappa ================= */
+dialog#map-dialog{
+  border:1px solid var(--hair);border-radius:16px;padding:0;background:var(--pannello);color:var(--testo);
+  width:min(980px,94vw);max-height:min(88vh,780px);overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.65),0 0 60px rgba(45,226,230,.12);
+}
+dialog#map-dialog::backdrop{background:rgba(4,6,12,.75);backdrop-filter:blur(5px)}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px;border-bottom:1px solid var(--hair);background:var(--notte)}
+.dialog-head h2{font-family:var(--display);font-weight:700;font-size:1.05rem;letter-spacing:.1em;text-transform:uppercase}
+.dialog-head h2 span{color:var(--neon)}
+.dialog-close{width:40px;height:40px;border-radius:8px;border:1px solid var(--hair);color:var(--ciano);font-size:1rem;display:inline-flex;align-items:center;justify-content:center;transition:background .25s,color .25s}
+.dialog-close:hover{background:var(--ciano);color:#04222a}
+.dialog-body{display:grid;grid-template-columns:1.15fr .85fr;max-height:calc(min(88vh,780px) - 77px)}
+.map-side{padding:20px;border-right:1px solid var(--hair);overflow:auto;background:radial-gradient(120% 120% at 30% 20%,#0E1730 0%,#080D1A 70%)}
+#map-svg{width:100%;height:auto;display:block}
+#map-svg .sea{fill:rgba(45,226,230,.06)}
+#map-svg .coast{fill:none;stroke:rgba(45,226,230,.4);stroke-width:1.6}
+#map-svg .road{fill:none;stroke:rgba(232,236,244,.22);stroke-width:2.4;stroke-linecap:round}
+#map-svg .highway{fill:none;stroke:rgba(255,179,71,.5);stroke-width:2.4;stroke-dasharray:7 5;stroke-linecap:round}
+#map-svg .mk circle.ring{fill:rgba(7,11,20,.85);stroke:var(--ciano);stroke-width:1.6;transition:stroke .25s}
+#map-svg .mk circle.dot{fill:var(--ciano);transition:fill .25s}
+#map-svg .mk text{fill:var(--mut);font-family:"Space Grotesk",Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;transition:fill .25s}
+#map-svg .mk.active circle.ring{stroke:var(--neon);filter:drop-shadow(0 0 6px rgba(255,46,136,.8))}
+#map-svg .mk.active circle.dot{fill:var(--neon)}
+#map-svg .mk.active text{fill:var(--testo)}
+#map-svg .grid-line{stroke:rgba(45,226,230,.06);stroke-width:1}
+#map-svg .map-label{fill:rgba(232,236,244,.4);font-family:"Space Grotesk",Arial,sans-serif;font-size:10px;letter-spacing:.3em;text-transform:uppercase}
+.map-info{padding:clamp(20px,3vw,32px);overflow-y:auto;display:flex;flex-direction:column;gap:13px}
+.map-list{list-style:none;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.map-list button{
+  width:100%;text-align:left;display:flex;align-items:center;gap:12px;
+  padding:10px 12px;border-radius:8px;border:1px solid transparent;transition:background .2s,border-color .2s;
+}
+.map-list button:hover{background:rgba(45,226,230,.08)}
+.map-list button[aria-current="true"]{background:rgba(255,46,136,.12);border-color:var(--neon)}
+.map-list .dot{width:8px;height:8px;border-radius:50%;background:var(--ciano);flex:none;box-shadow:0 0 8px rgba(45,226,230,.7)}
+.map-list button[aria-current="true"] .dot{background:var(--neon);box-shadow:0 0 8px rgba(255,46,136,.8)}
+.map-list .name{font-weight:700;font-size:.9rem}
+.map-list .sub{margin-left:auto;font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+.map-kicker{font-size:.66rem;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--ambra)}
+.map-info h3{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1.15}
+.map-info .map-text{color:var(--mut);font-size:.92rem}
+.map-info .btn{align-self:flex-start;margin-top:6px}
+.map-hint{font-size:.72rem;color:var(--mut);margin-top:auto;padding-top:12px;border-top:1px solid var(--hair-2)}
+@media (max-width:760px){
+  .dialog-body{grid-template-columns:1fr;grid-template-rows:auto auto;overflow-y:auto}
+  .map-side{border-right:0;border-bottom:1px solid var(--hair);max-height:38vh}
+}
+/* ================= reduced motion ================= */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1;transform:none}
+  .hero-media,.district .ph img{transform:none!important}
+  .ticker-track{width:auto;flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"><i></i></div>
+
+<header class="site">
+  <a class="logo" href="#apertura" aria-label="Redline City, torna all'apertura">
+    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <path d="M4 24 A 14 14 0 1 1 28 24" fill="none" stroke="#2DE2E6" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M22.5 8.5 A 14 14 0 0 1 28 24" fill="none" stroke="#FF2E88" stroke-width="2.4" stroke-linecap="round"/>
+      <line x1="16" y1="22" x2="24" y2="10" stroke="#E8ECF4" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="16" cy="22" r="2.4" fill="#FFB347"/>
+    </svg>
+    <b>REDLINE<span>CITY</span></b>
+  </a>
+  <nav aria-label="Navigazione principale">
+    <a href="#citta">La città</a>
+    <a href="#sfide">Sfide</a>
+    <a href="#garage">Garage</a>
+    <a href="#mondo">Mondo</a>
+  </nav>
+  <button id="open-map" data-open-map aria-haspopup="dialog" aria-controls="map-dialog">Mappa notturna</button>
+</header>
+
+<p id="zone" role="status"><b>ZONA</b> <span>Apertura</span></p>
+
+<div id="hud" aria-hidden="true">
+  <svg viewBox="0 0 64 64" focusable="false">
+    <path d="M10 48 A 26 26 0 1 1 54 48" fill="none" stroke="rgba(232,236,244,.18)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M45.5 15.5 A 26 26 0 0 1 54 48" fill="none" stroke="#FF2E88" stroke-width="4" stroke-linecap="round"/>
+    <g id="hud-needle" style="transform-origin:32px 44px">
+      <line x1="32" y1="44" x2="32" y2="20" stroke="#2DE2E6" stroke-width="2.4" stroke-linecap="round"/>
+    </g>
+    <circle cx="32" cy="44" r="3.4" fill="#FFB347"/>
+  </svg>
+  <div class="read">
+    <span class="kmh"><span id="hud-speed">0</span> <small>KM/H</small></span>
+    <span class="gear">Marcia <b id="hud-gear">N</b></span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════ APERTURA ══════════ -->
+<section id="apertura" data-zone="Apertura" aria-label="Apertura">
+  <figure class="ph hero-media" id="hero-media">
+    <img class="ph-img" src="redline-assets/hero.png" alt="Autostrada sopraelevata notturna verso la skyline neon di Porto Vela, con una sportiva che corre verso la città" fetchpriority="high" decoding="async">
+  </figure>
+  <div class="hero-inner">
+    <p class="kicker">Neonforge Studios · Open world · Sfide automobilistiche</p>
+    <h1><span class="w1">Redline</span><span class="w2">City</span></h1>
+    <p class="hero-tag">La città non dorme. Il tuo motore nemmeno.</p>
+    <p class="hero-sub">Porto Vela è una metropoli costiera immaginaria: quattro distretti, un lungomare infinito e una notte che non finisce mai. Scegli la tua auto, trova la tua sfida, prenditi la strada.</p>
+    <div class="hero-cta">
+      <a class="btn" href="#citta">Entra in città</a>
+      <a class="btn ghost" href="#sfide">Le sfide</a>
+    </div>
+  </div>
+  <p class="scroll-cue" aria-hidden="true">Scorri<i></i></p>
+</section>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track">
+    <span>Porto Vecchio<i>✦</i>Distretto Neon<i>✦</i>Colline d’Oro<i>✦</i>Litorale Nord<i>✦</i>Drift Battle<i>✦</i>Sprint Notturna<i>✦</i>Touge<i>✦</i>Fuga nella notte<i>✦</i></span>
+    <span>Porto Vecchio<i>✦</i>Distretto Neon<i>✦</i>Colline d’Oro<i>✦</i>Litorale Nord<i>✦</i>Drift Battle<i>✦</i>Sprint Notturna<i>✦</i>Touge<i>✦</i>Fuga nella notte<i>✦</i></span>
+  </div>
+</div>
+
+<!-- ══════════ LA CITTÀ ══════════ -->
+<section id="citta" data-zone="Porto Vela">
+  <div class="wrap">
+    <div class="citta-head reveal">
+      <p class="kicker">Il mondo · Porto Vela</p>
+      <h2 class="big">Quattro distretti. Una notte sola.</h2>
+      <p class="lead">Ogni quartiere di Porto Vela ha un carattere, un fondo stradale e un modo di correre. Si parte dai moli, si attraversa il neon, si sale tra le ville e si finisce dove la strada incontra l’alba.</p>
+    </div>
+
+    <article class="district reveal" id="q-porto">
+      <div class="d-media">
+        <figure class="ph">
+          <img class="ph-img" data-plx src="redline-assets/porto.png" alt="Porto Vecchio: gru, container e una muscle car sotto le luci ambra dei moli" loading="lazy" decoding="async">
+        </figure>
+      </div>
+      <div class="d-txt">
+        <span class="d-num" aria-hidden="true">01</span>
+        <p class="d-tag">Drift · Container · Neon riflesso</p>
+        <h3>Porto Vecchio</h3>
+        <p>Gru che tagliano il cielo, container come labirinti e asfalto lucido di salsedine. Qui si impara a scivolare: spazi larghi, grip incostante e un pubblico che giudica ogni angolo.</p>
+        <div class="d-stats" aria-label="Caratteristiche del distretto">
+          <div class="stat"><span>Curve</span><span class="track"><i style="--v:58%"></i></span></div>
+          <div class="stat"><span>Velocità</span><span class="track"><i style="--v:52%"></i></span></div>
+          <div class="stat"><span>Pericolo</span><span class="track"><i style="--v:74%"></i></span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="district flip reveal" id="q-neon">
+      <div class="d-media">
+        <figure class="ph">
+          <img class="ph-img" data-plx src="redline-assets/neon.png" alt="Distretto Neon: grattacieli, maxischermi luminosi e scie di traffico sulla pioggia" loading="lazy" decoding="async">
+        </figure>
+      </div>
+      <div class="d-txt">
+        <span class="d-num" aria-hidden="true">02</span>
+        <p class="d-tag">Sprint · Traffico · Maxischermi</p>
+        <h3>Distretto Neon</h3>
+        <p>Il cuore elettrico della città: incroci infiniti, gallerie di luce e traffico che non perdona. Le sprint si vincono leggendo la strada un secondo prima degli altri.</p>
+        <div class="d-stats" aria-label="Caratteristiche del distretto">
+          <div class="stat"><span>Curve</span><span class="track"><i style="--v:76%"></i></span></div>
+          <div class="stat"><span>Velocità</span><span class="track"><i style="--v:84%"></i></span></div>
+          <div class="stat"><span>Pericolo</span><span class="track"><i style="--v:88%"></i></span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="district reveal" id="q-colline">
+      <div class="d-media">
+        <figure class="ph">
+          <img class="ph-img" data-plx src="redline-assets/colline.png" alt="Colline d'Oro: tornanti sopra la città illuminata, una coupé in curva nella notte" loading="lazy" decoding="async">
+        </figure>
+      </div>
+      <div class="d-txt">
+        <span class="d-num" aria-hidden="true">03</span>
+        <p class="d-tag">Touge · Tornanti · Ville</p>
+        <h3>Colline d’Oro</h3>
+        <p>Sopra il neon, il silenzio: tornanti ciechi, guardrail e ville che guardano dall’alto. La discesa è un rito di precisione, dove il freno conta più del motore.</p>
+        <div class="d-stats" aria-label="Caratteristiche del distretto">
+          <div class="stat"><span>Curve</span><span class="track"><i style="--v:97%"></i></span></div>
+          <div class="stat"><span>Velocità</span><span class="track"><i style="--v:63%"></i></span></div>
+          <div class="stat"><span>Pericolo</span><span class="track"><i style="--v:81%"></i></span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="district flip reveal" id="q-litorale">
+      <div class="d-media">
+        <figure class="ph">
+          <img class="ph-img" data-plx src="redline-assets/litorale.png" alt="Litorale Nord: autostrada costiera all'alba, una hypercar verso l'orizzonte" loading="lazy" decoding="async">
+        </figure>
+      </div>
+      <div class="d-txt">
+        <span class="d-num" aria-hidden="true">04</span>
+        <p class="d-tag">Top speed · Ponte · Alba</p>
+        <h3>Litorale Nord</h3>
+        <p>Rettilinei sul mare, un ponte sospeso e il vento che entra nell’abitacolo. È il regno della velocità pura: qui il contagiri vive stabilmente in zona rossa.</p>
+        <div class="d-stats" aria-label="Caratteristiche del distretto">
+          <div class="stat"><span>Curve</span><span class="track"><i style="--v:34%"></i></span></div>
+          <div class="stat"><span>Velocità</span><span class="track"><i style="--v:99%"></i></span></div>
+          <div class="stat"><span>Pericolo</span><span class="track"><i style="--v:57%"></i></span></div>
+        </div>
+      </div>
+    </article>
+
+    <div class="map-cta reveal">
+      <button class="btn ghost" data-open-map aria-haspopup="dialog" aria-controls="map-dialog">Apri la mappa notturna</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ SFIDE ══════════ -->
+<section id="sfide" data-zone="Le sfide">
+  <div class="wrap">
+    <div class="sfide-head reveal">
+      <p class="kicker hot">Le sfide</p>
+      <h2 class="big">L’asfalto chiede rispetto.</h2>
+      <p class="lead">Niente menu infiniti: le sfide nascono dove sei. Un semaforo, una curva, un lampeggiante nello specchietto. Porto Vela risponde a chi la provoca.</p>
+    </div>
+
+    <article class="sfida-feature reveal">
+      <figure class="ph">
+        <img class="ph-img" src="redline-assets/drift.png" alt="Due sportive in drift tandem tra i container, fumo di gomme illuminato al neon" loading="lazy" decoding="async">
+      </figure>
+      <div class="f-txt">
+        <span class="s-tag hot">1 contro 1 · Stile</span>
+        <h3>Drift Battle</h3>
+        <p>Due auto, una manciata di curve, il fumo che decide. Non vince chi arriva primo: vince chi tiene l’angolo più lungo, più vicino, più sporco. Il pubblico del porto non dimentica.</p>
+      </div>
+    </article>
+
+    <div class="sfida-rows">
+      <article class="sfida-row reveal">
+        <div class="s-media">
+          <figure class="ph">
+            <img class="ph-img" src="redline-assets/neon.png" alt="Sprint notturna nel Distretto Neon tra traffico e maxischermi" loading="lazy" decoding="async">
+          </figure>
+        </div>
+        <div>
+          <span class="s-tag">Cronometro · Traffico</span>
+          <h3>Sprint Notturna</h3>
+          <p>Da un semaforo all’altro del Distretto Neon, senza regole se non una: arrivare prima. Il traffico è vivo, le scorciatoie si pagano, e ogni vittoria alza la posta della notte successiva.</p>
+        </div>
+      </article>
+      <article class="sfida-row flip reveal">
+        <div class="s-media">
+          <figure class="ph">
+            <img class="ph-img" src="redline-assets/colline.png" alt="Touge in discesa tra i tornanti delle Colline d'Oro" loading="lazy" decoding="async">
+          </figure>
+        </div>
+        <div>
+          <span class="s-tag amber">Discesa · Precisione</span>
+          <h3>Touge delle Colline</h3>
+          <p>Giù dai tornanti delle Colline d’Oro, in scia o da solo contro il tempo. Qui la potenza non conta: conta il punto di corda, il trasferimento di carico e il coraggio di non frenare troppo presto.</p>
+        </div>
+      </article>
+      <article class="sfida-row reveal">
+        <div class="s-media">
+          <figure class="ph">
+            <img class="ph-img" src="redline-assets/chase.png" alt="Fuga notturna tra i vicoli neon con luci blu e rosse riflesse sui muri" loading="lazy" decoding="async">
+          </figure>
+        </div>
+        <div>
+          <span class="s-tag hot">Inseguimento · Sopravvivenza</span>
+          <h3>Fuga nella notte</h3>
+          <p>Hai fatto troppo rumore. Le luci blu e rosse riempiono lo specchietto e la città si chiude a riccio: vicoli, sottopassi, cantieri. Semina gli inseguitori prima che la notte finisca.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ GARAGE ══════════ -->
+<section id="garage" data-zone="Il garage">
+  <div class="wrap">
+    <div class="garage-head reveal">
+      <p class="kicker">Il garage</p>
+      <h2 class="big">Tre anime. Un solo piede.</h2>
+      <p class="lead">Il garage sotterraneo è il tuo quartiere generale: si sceglie l’auto, si registra l’assetto, si decide che tipo di notte si vuole affrontare.</p>
+    </div>
+
+    <div class="car-tabs" role="tablist" aria-label="Scegli l'auto">
+      <button role="tab" id="tab-vulcano" aria-controls="panel-vulcano" aria-selected="true" data-car="0">Vulcano GT</button>
+      <button role="tab" id="tab-spettro" aria-controls="panel-spettro" aria-selected="false" tabindex="-1" data-car="1">Spettro RS</button>
+      <button role="tab" id="tab-manta" aria-controls="panel-manta" aria-selected="false" tabindex="-1" data-car="2">Manta RX</button>
+    </div>
+
+    <div class="car-stage reveal">
+      <article class="car-panel on" id="panel-vulcano" role="tabpanel" aria-labelledby="tab-vulcano" data-panel="0">
+        <figure class="ph">
+          <img class="ph-img" src="redline-assets/vulcano.png" alt="Vulcano GT, muscle car blu notte con strisce ambra, tre quarti anteriore su asfalto bagnato" loading="lazy" decoding="async">
+        </figure>
+        <div class="car-info">
+          <p class="c-cls">Muscle · Classe B</p>
+          <h3>Vulcano GT</h3>
+          <p>Un V8 biturbo di scuola anni Settanta, riletto per la notte: coppia brutale, posteriore sincero e un sound che fa voltare i container. Nata per il drift, addomesticata quel tanto che basta.</p>
+          <div class="car-stats" aria-label="Statistiche Vulcano GT">
+            <div class="stat"><span>Velocità</span><span class="track"><i style="--v:78%"></i></span></div>
+            <div class="stat"><span>Acceleraz.</span><span class="track"><i style="--v:84%"></i></span></div>
+            <div class="stat"><span>Tenuta</span><span class="track"><i style="--v:62%"></i></span></div>
+            <div class="stat"><span>Drift</span><span class="track"><i style="--v:88%"></i></span></div>
+          </div>
+        </div>
+      </article>
+      <article class="car-panel" id="panel-spettro" role="tabpanel" aria-labelledby="tab-spettro" data-panel="1">
+        <figure class="ph">
+          <img class="ph-img" src="redline-assets/spettro.png" alt="Spettro RS, coupé bianca perlata con underglow magenta, tre quarti posteriore su strada neon" loading="lazy" decoding="async">
+        </figure>
+        <div class="car-info">
+          <p class="c-cls">Coupé · Classe A</p>
+          <h3>Spettro RS</h3>
+          <p>Leggera, nervosa, chirurgica: una coupé anni Novanta con fari a scomparsa e un telaio che legge i tornanti meglio del navigatore. Alle Colline d’Oro è una lama; in città, un fantasma.</p>
+          <div class="car-stats" aria-label="Statistiche Spettro RS">
+            <div class="stat"><span>Velocità</span><span class="track"><i style="--v:82%"></i></span></div>
+            <div class="stat"><span>Acceleraz.</span><span class="track"><i style="--v:80%"></i></span></div>
+            <div class="stat"><span>Tenuta</span><span class="track"><i style="--v:86%"></i></span></div>
+            <div class="stat"><span>Drift</span><span class="track"><i style="--v:94%"></i></span></div>
+          </div>
+        </div>
+      </article>
+      <article class="car-panel" id="panel-manta" role="tabpanel" aria-labelledby="tab-manta" data-panel="2">
+        <figure class="ph">
+          <img class="ph-img" src="redline-assets/garage.png" alt="Manta RX, hypercar sul ponte sollevatore del garage sotterraneo sotto luci LED ciano" loading="lazy" decoding="async">
+        </figure>
+        <div class="car-info">
+          <p class="c-cls">Hypercar · Classe S</p>
+          <h3>Manta RX</h3>
+          <p>Ibrida, bassissima, cattiva: carico aerodinamico da pista e una spinta che non finisce mai. Sul Litorale Nord è illegale nella sostanza, non nella forma. Il garage la tratta come una regina.</p>
+          <div class="car-stats" aria-label="Statistiche Manta RX">
+            <div class="stat"><span>Velocità</span><span class="track"><i style="--v:97%"></i></span></div>
+            <div class="stat"><span>Acceleraz.</span><span class="track"><i style="--v:95%"></i></span></div>
+            <div class="stat"><span>Tenuta</span><span class="track"><i style="--v:90%"></i></span></div>
+            <div class="stat"><span>Drift</span><span class="track"><i style="--v:71%"></i></span></div>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="tuning reveal" aria-label="Personalizzazioni disponibili">
+      <span>Vernici</span><span>Cerchi</span><span>Assetti</span><span>Neon sottoscocca</span><span>Scarichi</span><span>Livree</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ MONDO ══════════ -->
+<section id="mondo" data-zone="Città viva">
+  <div class="wrap">
+    <div class="mondo-grid">
+      <div class="reveal">
+        <p class="kicker">Città viva</p>
+        <h2 class="big">Ogni notte è diversa.</h2>
+        <p class="lead">Porto Vela non è uno sfondo: è un sistema. Il tempo cambia, la pioggia riscrive il grip, il traffico reagisce al tuo stile e la radio racconta quello che hai appena fatto.</p>
+      </div>
+      <ul class="mondo-list">
+        <li class="reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
+          <div><h3>Ciclo giorno-notte</h3><p>Il crepuscolo accende i neon, l’alba premia chi è ancora in strada. Ogni ora ha il suo traffico, la sua luce e le sue sfide.</p></div>
+        </li>
+        <li class="reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 13v6M8 13v6M12 15v6M20 16.5A4.5 4.5 0 0 0 17.5 8h-1.3A7 7 0 1 0 4 14.2"/></svg>
+          <div><h3>Meteo dinamico</h3><p>Pioggia improvvisa, nebbia dal mare, asfalto che asciuga: il grip non è mai lo stesso due notti di fila.</p></div>
+        </li>
+        <li class="reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11M5 11h14M5 11a2 2 0 0 0-2 2v4h2m14-6a2 2 0 0 1 2 2v4h-2M7 17h10M7 17v2M17 17v2"/><circle cx="7.5" cy="14" r=".5"/><circle cx="16.5" cy="14" r=".5"/></svg>
+          <div><h3>Traffico reattivo</h3><p>Le auto ricordano: se semini il panico, la notte dopo troverai blocchi, clacson e conducenti più nervosi.</p></div>
+        </li>
+        <li class="reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9l10-5M7 13h4M7 16h2"/><circle cx="16" cy="14.5" r="2.4"/></svg>
+          <div><h3>Radio cittadina</h3><p>Due stazioni, una città: Radio Redline 98.6 commenta le tue imprese, Onda Notturna FM suona synthwave fino all’alba.</p></div>
+        </li>
+        <li class="reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6l1.5-3h5L16 6"/><circle cx="12" cy="13" r="3.6"/></svg>
+          <div><h3>Modalità foto</h3><p>Ferma la notte, scegli l’inquadratura, regola grana e neon. Porto Vela è anche una cartolina che ti sei guadagnato.</p></div>
+        </li>
+        <li class="reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          <div><h3>Sfide emergenti</h3><p>Un rombo di troppo, uno sguardo di troppo: la città genera rivali e occasioni mentre guidi, senza mai chiederti un menu.</p></div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ ALBA / WISHLIST ══════════ -->
+<section id="alba" data-zone="L'alba">
+  <figure class="ph alba-media">
+    <img class="ph-img" src="redline-assets/litorale.png" alt="Alba sul Litorale Nord: una hypercar corre verso il sole che sorge dal mare" loading="lazy" decoding="async">
+  </figure>
+  <div class="alba-inner">
+    <p class="kicker hot">L’arrivo</p>
+    <h2>L’alba premia chi non si ferma.</h2>
+    <p class="lead">Quando il cielo si accende sul mare, la notte presenta il conto. E domani notte, Porto Vela sarà di nuovo lì: stessa città, strade diverse.</p>
+    <div class="wish-row">
+      <button class="btn amber" id="wishlist" aria-pressed="false">Aggiungi alla wishlist</button>
+      <p class="wish-note">Salvato solo in questo browser. Nessun account, nessun acquisto: è un concept.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <p class="foot-brand">REDLINE<span>CITY</span></p>
+        <p class="foot-studio">Un concept di Neonforge Studios.<br>La città non dorme. Il tuo motore nemmeno.</p>
+      </div>
+      <nav aria-label="Navigazione del sito">
+        <h2>Il sito</h2>
+        <ul>
+          <li><a href="#citta">La città</a></li>
+          <li><a href="#sfide">Le sfide</a></li>
+          <li><a href="#garage">Il garage</a></li>
+          <li><a href="#mondo">Città viva</a></li>
+          <li><a href="#alba">L’alba</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2>Strumenti</h2>
+        <ul>
+          <li><button data-open-map aria-haspopup="dialog" aria-controls="map-dialog" style="color:var(--mut);font-size:.88rem;border-bottom:1px solid transparent">Mappa notturna</button></li>
+          <li><a href="#apertura">Torna in cima</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-note">
+      <p><b>Concept indipendente e immaginario.</b> Redline City, Porto Vela e Neonforge Studios sono invenzioni di questa demo: nessun legame con franchise, marchi o giochi reali. Le statistiche e le caratteristiche sono fittizie.</p>
+      <p>Artwork generati con AI a scopo dimostrativo. Caratteri: Unbounded e Space Grotesk (Google Fonts). Sito statico, nessun dato inviato: la wishlist resta nel tuo browser.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ══════════ DIALOG MAPPA ══════════ -->
+<dialog id="map-dialog" aria-labelledby="map-title">
+  <div class="dialog-head">
+    <h2 id="map-title">Mappa notturna · <span>Porto Vela</span></h2>
+    <button class="dialog-close" id="map-close" aria-label="Chiudi la mappa notturna">✕</button>
+  </div>
+  <div class="dialog-body">
+    <div class="map-side">
+      <svg id="map-svg" viewBox="0 0 600 440" aria-hidden="true" focusable="false">
+        <g>
+          <line class="grid-line" x1="0" y1="88" x2="600" y2="88"/>
+          <line class="grid-line" x1="0" y1="176" x2="600" y2="176"/>
+          <line class="grid-line" x1="0" y1="264" x2="600" y2="264"/>
+          <line class="grid-line" x1="0" y1="352" x2="600" y2="352"/>
+          <line class="grid-line" x1="120" y1="0" x2="120" y2="440"/>
+          <line class="grid-line" x1="240" y1="0" x2="240" y2="440"/>
+          <line class="grid-line" x1="360" y1="0" x2="360" y2="440"/>
+          <line class="grid-line" x1="480" y1="0" x2="480" y2="440"/>
+        </g>
+        <path class="sea" d="M470 0 C 430 90, 500 150, 460 230 C 420 310, 480 380, 440 440 L 600 440 L 600 0 Z"/>
+        <path class="coast" d="M470 0 C 430 90, 500 150, 460 230 C 420 310, 480 380, 440 440"/>
+        <path class="road" d="M140 90 C 220 120, 250 170, 300 210 C 350 250, 330 300, 330 330"/>
+        <path class="road" d="M150 330 C 220 320, 270 300, 330 330"/>
+        <path class="road" d="M300 210 C 360 180, 410 140, 450 100"/>
+        <path class="highway" d="M450 100 C 470 180, 430 260, 450 340 C 455 380, 440 410, 430 430"/>
+        <path class="road" d="M150 330 C 160 380, 240 410, 330 400 C 380 395, 420 370, 450 340"/>
+        <text class="map-label" x="500" y="220" transform="rotate(90 500 220)">Baia di Vela</text>
+        <text class="map-label" x="24" y="30">Porto Vela · notte</text>
+        <g class="mk" id="mk-porto" transform="translate(150,330)">
+          <circle class="ring" r="11"/><circle class="dot" r="4"/>
+          <text x="18" y="4">Porto Vecchio</text>
+        </g>
+        <g class="mk" id="mk-neon" transform="translate(300,210)">
+          <circle class="ring" r="11"/><circle class="dot" r="4"/>
+          <text x="18" y="4">Distretto Neon</text>
+        </g>
+        <g class="mk" id="mk-colline" transform="translate(140,90)">
+          <circle class="ring" r="11"/><circle class="dot" r="4"/>
+          <text x="18" y="4">Colline d’Oro</text>
+        </g>
+        <g class="mk" id="mk-litorale" transform="translate(450,100)">
+          <circle class="ring" r="11"/><circle class="dot" r="4"/>
+          <text x="-14" y="-16" text-anchor="end">Litorale Nord</text>
+        </g>
+        <g class="mk" id="mk-garage" transform="translate(330,330)">
+          <circle class="ring" r="11"/><circle class="dot" r="4"/>
+          <text x="18" y="4">Garage</text>
+        </g>
+      </svg>
+    </div>
+    <div class="map-info">
+      <ol class="map-list" id="map-list" aria-label="Luoghi di Porto Vela">
+        <li><button data-place="porto" aria-current="true"><span class="dot"></span><span class="name">Porto Vecchio</span><span class="sub">Drift</span></button></li>
+        <li><button data-place="neon"><span class="dot"></span><span class="name">Distretto Neon</span><span class="sub">Sprint</span></button></li>
+        <li><button data-place="colline"><span class="dot"></span><span class="name">Colline d’Oro</span><span class="sub">Touge</span></button></li>
+        <li><button data-place="litorale"><span class="dot"></span><span class="name">Litorale Nord</span><span class="sub">Top speed</span></button></li>
+        <li><button data-place="garage"><span class="dot"></span><span class="name">Garage sotterraneo</span><span class="sub">Base</span></button></li>
+      </ol>
+      <p class="map-kicker" id="map-kicker">Distretto 01 · Drift</p>
+      <h3 id="map-name">Porto Vecchio</h3>
+      <p class="map-text" id="map-text">Gru, container e asfalto lucido di salsedine: il quartiere dove si impara a scivolare e dove il pubblico giudica ogni angolo.</p>
+      <button class="btn" id="map-go">Vai al distretto</button>
+      <p class="map-hint">Mappa stilizzata di una città immaginaria: non è una pianta reale. Esc chiude il pannello.</p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+  var doc = document;
+  var root = doc.documentElement;
+  var rmQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function reduced(){ return rmQuery.matches; }
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+
+  /* ---------- dati mappa ---------- */
+  var PLACES = {
+    porto:{name:"Porto Vecchio", kicker:"Distretto 01 · Drift", target:"q-porto",
+      text:"Gru, container e asfalto lucido di salsedine: il quartiere dove si impara a scivolare e dove il pubblico giudica ogni angolo."},
+    neon:{name:"Distretto Neon", kicker:"Distretto 02 · Sprint", target:"q-neon",
+      text:"Il cuore elettrico della città: incroci infiniti, gallerie di luce e traffico che non perdona. Le sprint si vincono leggendo la strada."},
+    colline:{name:"Colline d’Oro", kicker:"Distretto 03 · Touge", target:"q-colline",
+      text:"Tornanti ciechi, guardrail e ville che guardano dall’alto. La discesa è un rito di precisione: il freno conta più del motore."},
+    litorale:{name:"Litorale Nord", kicker:"Distretto 04 · Top speed", target:"q-litorale",
+      text:"Rettilinei sul mare e un ponte sospeso: il regno della velocità pura, dove il contagiri vive stabilmente in zona rossa."},
+    garage:{name:"Garage sotterraneo", kicker:"La tua base", target:"garage",
+      text:"Luci LED, ponti sollevatori e tre auto che aspettano solo una chiave. Si sceglie l’auto, si registra l’assetto, si decide la notte."}
+  };
+
+  /* ---------- elementi ---------- */
+  var progressBar = doc.querySelector("#progress i");
+  var zoneChip = doc.querySelector("#zone span");
+  var zones = Array.prototype.slice.call(doc.querySelectorAll("[data-zone]"));
+  var heroMedia = doc.getElementById("hero-media");
+  var plxImgs = Array.prototype.slice.call(doc.querySelectorAll("[data-plx]"));
+  var hudSpeed = doc.getElementById("hud-speed");
+  var hudGear = doc.getElementById("hud-gear");
+  var hudNeedle = doc.getElementById("hud-needle");
+
+  /* ---------- fallback immagini ---------- */
+  Array.prototype.forEach.call(doc.querySelectorAll("img.ph-img"), function(img){
+    function fail(){
+      var fig = img.closest(".ph");
+      if(fig) fig.classList.add("ph-failed");
+    }
+    if(img.complete && img.naturalWidth === 0 && img.src) fail();
+    img.addEventListener("error", fail, {once:true});
+  });
+
+  /* ---------- geometria ---------- */
+  var G = { zones:[], docH:1 };
+  function measure(){
+    var sy = window.scrollY || window.pageYOffset;
+    G.zones = zones.map(function(s){
+      return { el:s, top:s.getBoundingClientRect().top + sy, name:s.getAttribute("data-zone") };
+    });
+    G.docH = Math.max(doc.body.scrollHeight, root.scrollHeight);
+  }
+  var measureTimer = null;
+  function scheduleMeasure(){
+    if(measureTimer) return;
+    measureTimer = setTimeout(function(){ measureTimer = null; measure(); }, 180);
+  }
+  window.addEventListener("resize", scheduleMeasure);
+  window.addEventListener("load", function(){ measure(); });
+  if(doc.fonts && doc.fonts.ready) doc.fonts.ready.then(measure);
+  Array.prototype.forEach.call(doc.querySelectorAll("img.ph-img"), function(img){
+    img.addEventListener("load", scheduleMeasure, {once:true});
+  });
+
+  /* ---------- loop scroll: progress, parallasse, HUD ---------- */
+  var running = false, lastY = 0, lastT = 0, speed = 0, lastZone = "";
+  function loop(now){
+    var sy = window.scrollY || window.pageYOffset;
+    var vh = window.innerHeight;
+    var dt = Math.max(now - lastT, 1);
+    var v = Math.abs(sy - lastY) / dt;           /* px/ms */
+    var target = clamp(v * 62, 0, 320);
+    speed += (target - speed) * (target > speed ? 0.28 : 0.08);
+    if(speed < 0.4) speed = 0;
+    lastY = sy; lastT = now;
+
+    var p = clamp(sy / Math.max(G.docH - vh, 1), 0, 1);
+    progressBar.style.transform = "scaleX(" + p.toFixed(4) + ")";
+
+    /* zona corrente */
+    var probe = sy + vh * 0.45, cur = G.zones[0];
+    for(var i=0;i<G.zones.length;i++){ if(G.zones[i].top <= probe) cur = G.zones[i]; }
+    if(cur && cur.name !== lastZone){ lastZone = cur.name; zoneChip.textContent = cur.name; }
+
+    /* HUD */
+    var kmh = Math.round(speed);
+    hudSpeed.textContent = kmh;
+    hudGear.textContent = kmh < 2 ? "N" : String(clamp(1 + Math.floor(p * 5.99), 1, 6));
+    var ang = -120 + (kmh / 320) * 240;
+    hudNeedle.style.transform = "rotate(" + ang.toFixed(1) + "deg)";
+
+    /* parallasse (solo transform) */
+    if(!reduced()){
+      heroMedia.style.transform = "translate3d(0," + (sy * 0.22).toFixed(1) + "px,0) scale(1.08)";
+      for(i=0;i<plxImgs.length;i++){
+        var r = plxImgs[i].getBoundingClientRect();
+        if(r.bottom < -80 || r.top > vh + 80) continue;
+        var off = clamp(((r.top + r.height/2) - vh/2) / vh, -1, 1) * -22;
+        plxImgs[i].style.transform = "translate3d(0," + off.toFixed(1) + "px,0) scale(1.12)";
+      }
+    }
+
+    if(speed > 0 || Math.abs(target) > 0.4){
+      requestAnimationFrame(loop);
+    } else {
+      running = false;
+      hudSpeed.textContent = "0";
+      hudNeedle.style.transform = "rotate(-120deg)";
+    }
+  }
+  function onScroll(){
+    if(running) return;
+    running = true;
+    lastY = window.scrollY || window.pageYOffset;
+    lastT = performance.now();
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+
+  /* ---------- reveal ---------- */
+  if("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ e.target.classList.toggle("in", e.isIntersecting); });
+    }, {rootMargin:"0px 0px -8% 0px", threshold:0.05});
+    Array.prototype.forEach.call(doc.querySelectorAll(".reveal"), function(el){ io.observe(el); });
+  } else {
+    Array.prototype.forEach.call(doc.querySelectorAll(".reveal"), function(el){ el.classList.add("in"); });
+  }
+
+  /* ---------- garage tabs ---------- */
+  var tabs = Array.prototype.slice.call(doc.querySelectorAll('.car-tabs [role="tab"]'));
+  var panels = Array.prototype.slice.call(doc.querySelectorAll(".car-panel"));
+  function selectCar(idx, focus){
+    tabs.forEach(function(t,i){
+      var on = i === idx;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      if(on && focus) t.focus();
+    });
+    panels.forEach(function(p,i){ p.classList.toggle("on", i === idx); });
+  }
+  tabs.forEach(function(t,i){
+    t.addEventListener("click", function(){ selectCar(i, false); });
+    t.addEventListener("keydown", function(e){
+      var next = null;
+      if(e.key === "ArrowRight" || e.key === "ArrowDown") next = (i+1) % tabs.length;
+      else if(e.key === "ArrowLeft" || e.key === "ArrowUp") next = (i-1+tabs.length) % tabs.length;
+      else if(e.key === "Home") next = 0;
+      else if(e.key === "End") next = tabs.length-1;
+      if(next !== null){ e.preventDefault(); selectCar(next, true); }
+    });
+  });
+
+  /* ---------- dialog mappa ---------- */
+  var dialog = doc.getElementById("map-dialog");
+  var mapList = doc.getElementById("map-list");
+  var mapBtns = Array.prototype.slice.call(mapList.querySelectorAll("button"));
+  var mKicker = doc.getElementById("map-kicker");
+  var mName = doc.getElementById("map-name");
+  var mText = doc.getElementById("map-text");
+  var mGo = doc.getElementById("map-go");
+  var mClose = doc.getElementById("map-close");
+  var selected = "porto", pendingGo = null, lastOpener = null;
+
+  function selectPlace(key, scrollList){
+    selected = key;
+    var p = PLACES[key];
+    mKicker.textContent = p.kicker;
+    mName.textContent = p.name;
+    mText.textContent = p.text;
+    mapBtns.forEach(function(b){
+      var on = b.dataset.place === key;
+      if(on) b.setAttribute("aria-current","true"); else b.removeAttribute("aria-current");
+      if(on && scrollList) b.scrollIntoView({block:"nearest"});
+    });
+    Array.prototype.forEach.call(doc.querySelectorAll("#map-svg .mk"), function(mk){
+      mk.classList.toggle("active", mk.id === "mk-" + key);
+    });
+  }
+  Array.prototype.forEach.call(doc.querySelectorAll("[data-open-map]"), function(btn){
+    btn.addEventListener("click", function(){
+      lastOpener = btn;
+      selectPlace(selected, true);
+      if(typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open","");
+    });
+  });
+  mapList.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-place]");
+    if(b) selectPlace(b.dataset.place, false);
+  });
+  mapList.addEventListener("keydown", function(e){
+    if(e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    var idx = mapBtns.indexOf(doc.activeElement);
+    if(idx < 0) return;
+    e.preventDefault();
+    var next = clamp(idx + (e.key === "ArrowDown" ? 1 : -1), 0, mapBtns.length-1);
+    mapBtns[next].focus();
+    selectPlace(mapBtns[next].dataset.place, true);
+  });
+  mClose.addEventListener("click", function(){ dialog.close(); });
+  dialog.addEventListener("click", function(e){ if(e.target === dialog) dialog.close(); });
+  mGo.addEventListener("click", function(){
+    pendingGo = PLACES[selected].target;
+    dialog.returnValue = "go";
+    dialog.close();
+  });
+  dialog.addEventListener("close", function(){
+    if(dialog.returnValue === "go" && pendingGo){
+      var id = pendingGo; pendingGo = null;
+      requestAnimationFrame(function(){
+        var el = doc.getElementById(id);
+        if(!el) return;
+        var y = el.getBoundingClientRect().top + (window.scrollY||0) - 84;
+        window.scrollTo({top:Math.max(y,0), behavior: reduced() ? "auto" : "smooth"});
+        el.classList.add("is-hl");
+        setTimeout(function(){ el.classList.remove("is-hl"); }, 2600);
+        el.setAttribute("tabindex","-1");
+        el.focus({preventScroll:true});
+      });
+    } else if(lastOpener){
+      lastOpener.focus();
+    }
+    dialog.returnValue = "";
+  });
+
+  /* ---------- wishlist (localStorage) ---------- */
+  var wish = doc.getElementById("wishlist");
+  var WKEY = "redline-city-wishlist";
+  function wishRender(on){
+    wish.setAttribute("aria-pressed", on ? "true" : "false");
+    wish.textContent = on ? "Nella tua wishlist ✓" : "Aggiungi alla wishlist";
+  }
+  var wished = false;
+  try{ wished = localStorage.getItem(WKEY) === "1"; }catch(e){}
+  wishRender(wished);
+  wish.addEventListener("click", function(){
+    wished = !wished;
+    wishRender(wished);
+    try{ localStorage.setItem(WKEY, wished ? "1" : "0"); }catch(e){}
+  });
+
+  /* ---------- avvio ---------- */
+  measure();
+  selectPlace("porto", false);
+  if(reduced()){
+    heroMedia.style.transform = "none";
+    hudNeedle.style.transform = "rotate(-120deg)";
+  }
+  if(rmQuery.addEventListener) rmQuery.addEventListener("change", function(){
+    if(reduced()){
+      heroMedia.style.transform = "none";
+      plxImgs.forEach(function(img){ img.style.transform = "none"; });
+    }
+  });
+})();
+</script>
+</body>
+</html>

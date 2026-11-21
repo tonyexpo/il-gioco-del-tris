@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="it" class="no-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Valsesia: la 299 come filo del viaggio da Romagnano Sesia ad Alagna. Una strada. Mille mondi.">
+<meta name="theme-color" content="#172720">
+<title>VALSESIA — La bellezza prende strada.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Italiana&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.replace('no-js','js');</script>
+<style>
+/* ============ base ============ */
+:root{
+  --bosco:#172720;
+  --bosco-2:#0F1B15;
+  --avorio:#F1EFE7;
+  --oro:#C7B488;
+  --oro-ink:#7A6637;
+  --ink:#1E2B24;
+  --mut-d:rgba(241,239,231,.74);
+  --mut-l:rgba(23,39,32,.72);
+  --hair-d:rgba(241,239,231,.16);
+  --hair-l:rgba(23,39,32,.14);
+  --header-h:64px;
+  --pad:clamp(20px,5vw,72px);
+  --maxw:1200px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-padding-top:calc(var(--header-h) + 20px)}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{
+  font-family:"DM Sans",Arial,sans-serif;
+  background:var(--bosco);
+  color:var(--avorio);
+  line-height:1.6;
+  overflow-x:clip;
+  -webkit-font-smoothing:antialiased;
+}
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--oro);outline-offset:3px;border-radius:2px}
+::selection{background:var(--oro);color:var(--bosco)}
+[id]{scroll-margin-top:12px}
+.no-js [data-open-dialog]{display:none}
+.serif{font-family:"Italiana",Georgia,serif;font-weight:400}
+.wrap{max-width:var(--maxw);margin-inline:auto;padding-inline:var(--pad);position:relative;z-index:5}
+.kicker{
+  font-size:.74rem;font-weight:600;letter-spacing:.32em;text-transform:uppercase;
+  color:var(--oro);display:flex;align-items:center;gap:.9em;
+}
+.kicker::before{content:"";width:34px;height:1px;background:var(--oro);flex:none}
+.light .kicker{color:var(--oro-ink)}
+.light .kicker::before{background:var(--oro-ink)}
+.chapter-title{
+  font-family:"Italiana",Georgia,serif;font-weight:400;
+  font-size:clamp(2.6rem,6.4vw,5.2rem);line-height:1.04;letter-spacing:.01em;
+  margin:.35em 0 .4em;
+}
+.lead{font-size:clamp(1.02rem,1.4vw,1.2rem);max-width:56ch}
+.light{background:var(--avorio);color:var(--ink)}
+.light .lead{color:var(--mut-l)}
+.dark{background:var(--bosco);color:var(--avorio)}
+.dark .lead{color:var(--mut-d)}
+section{position:relative}
+.btn{
+  display:inline-flex;align-items:center;gap:.6em;
+  background:var(--bosco);color:var(--avorio);
+  padding:.85em 1.5em;border-radius:999px;font-weight:600;font-size:.9rem;
+  text-decoration:none;border:1px solid var(--bosco);
+  transition:background .25s,color .25s,border-color .25s;
+}
+.btn:hover{background:var(--oro);border-color:var(--oro);color:var(--bosco)}
+.btn.ghost{background:transparent;border-color:var(--oro);color:var(--avorio)}
+.btn.ghost:hover{background:var(--oro);color:var(--bosco)}
+.btn.gold{background:var(--oro);border-color:var(--oro);color:var(--bosco)}
+.btn.gold:hover{background:var(--avorio);border-color:var(--avorio)}
+/* figures + fallback */
+.ph{position:relative;overflow:hidden;background:linear-gradient(150deg,#22392e,#101d16 60%,#1a2c22);border-radius:6px}
+.light .ph{background:linear-gradient(150deg,#dcd8c8,#c9c4b0 60%,#d6d2c2)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph-failed img{display:none}
+.ph-failed::after{
+  content:"Immagine non disponibile";position:absolute;inset:auto 0 0 0;
+  padding:14px 16px;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--mut-d);background:linear-gradient(transparent,rgba(15,27,21,.55));
+}
+.light .ph-failed::after{color:var(--mut-l);background:linear-gradient(transparent,rgba(241,239,231,.6))}
+figcaption{font-size:.8rem;color:var(--mut-d);margin-top:.7em;max-width:60ch}
+.light figcaption{color:var(--mut-l)}
+/* reveal */
+.js .reveal{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s ease}
+.js .reveal.in{opacity:1;transform:none}
+/* ============ header / progress / chip ============ */
+#progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:80;background:transparent;pointer-events:none}
+#progress i{display:block;height:100%;background:var(--oro);transform-origin:0 50%;transform:scaleX(0)}
+header.site{
+  position:fixed;top:0;left:0;right:0;z-index:70;height:var(--header-h);
+  display:flex;align-items:center;gap:clamp(12px,2.4vw,28px);
+  padding-inline:clamp(16px,3vw,32px);
+  background:rgba(15,27,21,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(199,180,136,.18);
+}
+.brand{font-family:"Italiana",Georgia,serif;font-size:1.28rem;letter-spacing:.24em;text-decoration:none;color:var(--avorio);white-space:nowrap}
+.brand b{color:var(--oro);font-weight:400}
+header.site nav{margin-left:auto;display:flex;gap:clamp(12px,2vw,26px)}
+header.site nav a{
+  font-size:.78rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;
+  text-decoration:none;color:var(--mut-d);padding:6px 2px;border-bottom:1px solid transparent;
+}
+header.site nav a:hover{color:var(--oro);border-bottom-color:var(--oro)}
+#open-299{
+  flex:none;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  border:1px solid var(--oro);color:var(--oro);border-radius:999px;padding:.62em 1.2em;
+  transition:background .25s,color .25s;white-space:nowrap;
+}
+#open-299:hover{background:var(--oro);color:var(--bosco)}
+@media (max-width:760px){header.site nav{display:none}}
+#chip{
+  position:fixed;left:18px;bottom:18px;z-index:60;pointer-events:none;
+  display:flex;align-items:center;gap:.7em;
+  background:rgba(15,27,21,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(199,180,136,.3);border-radius:999px;
+  padding:.5em 1.1em;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mut-d);
+}
+#chip b{color:var(--oro);font-weight:700}
+.no-js #chip,.no-js #progress{display:none}
+/* ============ road svg ============ */
+#journey{position:relative}
+#road-svg{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.no-js #road-svg{display:none}
+#road-base{fill:none;stroke:var(--oro);stroke-opacity:.38;stroke-width:2;stroke-linecap:round}
+#road-progress{fill:none;stroke:var(--oro);stroke-width:3;stroke-linecap:round}
+#road-marker circle.core{fill:var(--oro)}
+#road-marker circle.ring{fill:var(--bosco);stroke:var(--oro);stroke-width:2}
+#road-end circle{fill:none;stroke:var(--oro)}
+#road-end .dot{fill:var(--oro);stroke:none}
+#road-shield rect{fill:var(--bosco);stroke:var(--oro);stroke-width:1.4}
+#road-shield text{fill:var(--avorio);font-family:"DM Sans",Arial,sans-serif;font-size:13px;font-weight:700;letter-spacing:.08em}
+.ra{position:absolute;width:0;height:0;pointer-events:none}
+/* ============ hero ============ */
+#apertura{min-height:100svh;display:flex;align-items:flex-end;background:var(--bosco-2)}
+.hero-media{position:absolute;inset:0;border-radius:0;z-index:0}
+.hero-media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,27,21,.42) 0%,rgba(15,27,21,.08) 38%,rgba(15,27,21,.82) 100%)}
+.hero-inner{position:relative;z-index:5;width:100%;max-width:var(--maxw);margin-inline:auto;padding:calc(var(--header-h) + 40px) var(--pad) clamp(48px,9vh,96px)}
+#apertura h1{
+  font-family:"Italiana",Georgia,serif;font-weight:400;
+  font-size:clamp(3rem,9vw,7.4rem);line-height:1.02;letter-spacing:.01em;
+  max-width:12ch;margin:.3em 0 .35em;text-wrap:balance;
+}
+.hero-intro{max-width:46ch;color:var(--mut-d);font-size:clamp(1rem,1.3vw,1.15rem)}
+.hero-nav{display:flex;flex-wrap:wrap;align-items:center;gap:18px 26px;margin-top:34px}
+.hero-nav a{font-size:.8rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;color:var(--avorio);border-bottom:1px solid var(--oro);padding-bottom:3px}
+.hero-nav a:hover{color:var(--oro)}
+.hero-sign{margin-top:40px;font-family:"Italiana",Georgia,serif;font-size:1.05rem;letter-spacing:.22em;color:var(--oro)}
+.scroll-cue{position:absolute;right:var(--pad);bottom:clamp(40px,8vh,80px);z-index:5;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:.68rem;letter-spacing:.3em;text-transform:uppercase;color:var(--mut-d);writing-mode:vertical-rl}
+.scroll-cue i{width:1px;height:56px;background:linear-gradient(var(--oro),transparent);display:block}
+@media (prefers-reduced-motion:no-preference){
+  .scroll-cue i{animation:cue 2.4s ease-in-out infinite}
+  @keyframes cue{0%,100%{transform:scaleY(.55);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
+}
+@media (max-width:760px){.scroll-cue{display:none}}
+/* ============ porte della valle ============ */
+#porte{padding:clamp(90px,14vh,160px) 0 clamp(80px,12vh,140px)}
+.porte-intro{max-width:620px;margin-left:auto;margin-bottom:clamp(48px,8vh,90px)}
+.stops{list-style:none;max-width:900px}
+.stop{position:relative;z-index:5;padding:26px 0 26px 112px;border-top:1px solid var(--hair-l)}
+.stop:last-child{border-bottom:1px solid var(--hair-l)}
+.stop::before{content:"";position:absolute;left:8px;top:44px;width:9px;height:9px;border-radius:50%;background:var(--oro);box-shadow:0 0 0 4px rgba(199,180,136,.22)}
+.stop .n{
+  position:absolute;left:30px;top:24px;font-family:"Italiana",Georgia,serif;
+  font-size:clamp(2.2rem,3.4vw,3.2rem);color:var(--oro);opacity:.6;line-height:1;
+}
+.stop h3{font-size:clamp(1.5rem,2.6vw,2.2rem);font-weight:600;letter-spacing:-.01em;margin:14px 0 6px}
+.stop p{color:var(--mut-l);max-width:52ch;font-size:.98rem}
+.stop .tag{font-size:.68rem;font-weight:700;letter-spacing:.26em;text-transform:uppercase;color:var(--oro-ink)}
+@media (min-width:900px){
+  .stop:nth-child(2){margin-left:7%}
+  .stop:nth-child(3){margin-left:14%}
+  .stop:nth-child(4){margin-left:5%}
+  .stop:nth-child(5){margin-left:12%}
+  .stop:nth-child(6){margin-left:3%}
+}
+.stop.is-hl{background:linear-gradient(90deg,rgba(199,180,136,.28),transparent 70%);border-radius:6px}
+.stop.is-hl::before{box-shadow:0 0 0 7px rgba(199,180,136,.35)}
+/* ============ varallo ============ */
+#varallo{padding:clamp(90px,14vh,170px) 0 clamp(90px,13vh,160px);overflow:clip}
+.varallo-head{position:relative;z-index:5;max-width:var(--maxw);margin-inline:auto;padding-inline:var(--pad)}
+#varallo .chapter-title{font-size:clamp(3.4rem,9vw,7.6rem);margin-bottom:-.28em;position:relative;z-index:6;text-shadow:0 2px 30px rgba(15,27,21,.6)}
+.varallo-main{width:min(1060px,92%);margin-left:auto;margin-right:max(calc((100vw - var(--maxw))/2),0px);aspect-ratio:16/10;z-index:4}
+.varallo-main::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,27,21,.5),transparent 34%)}
+.varallo-cols{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(28px,5vw,72px);align-items:start;margin-top:clamp(36px,6vh,64px)}
+.varallo-cols .ph{aspect-ratio:4/3;z-index:1}
+#stop-07{position:relative;z-index:5}
+@media (max-width:860px){.varallo-cols{grid-template-columns:1fr}.varallo-main{width:100%;margin-right:0}}
+/* ============ sticky scenes ============ */
+.sticky-track{height:220vh;position:relative}
+.sticky-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;z-index:4;background:var(--bosco-2)}
+.stage-photo{position:absolute;inset:-6% 0;border-radius:0;z-index:0;will-change:transform}
+.stage-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,27,21,.86) 0%,rgba(15,27,21,.45) 46%,rgba(15,27,21,.12) 100%)}
+.stage-label{position:absolute;top:calc(var(--header-h) + 26px);left:var(--pad);z-index:5}
+.stage-phases{position:absolute;left:var(--pad);bottom:clamp(64px,12vh,120px);z-index:5;width:min(480px,82vw)}
+.phase{position:absolute;left:0;bottom:0;width:100%;opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s ease;pointer-events:none}
+.phase.on{opacity:1;transform:none;pointer-events:auto}
+.phase .n{font-family:"Italiana",Georgia,serif;font-size:2.6rem;color:var(--oro);line-height:1;display:block;margin-bottom:8px}
+.phase h3{font-size:clamp(1.7rem,3vw,2.5rem);font-weight:600;margin-bottom:8px}
+.phase p{color:var(--mut-d);font-size:.98rem;max-width:46ch}
+.phase.is-hl{outline:1px solid var(--oro);outline-offset:14px;border-radius:4px}
+.stage-caption{position:absolute;right:var(--pad);bottom:22px;z-index:5;font-size:.72rem;color:var(--mut-d);max-width:34ch;text-align:right}
+.stage-title{position:absolute;right:var(--pad);top:calc(var(--header-h) + 26px);z-index:5;font-family:"Italiana",Georgia,serif;font-size:clamp(2rem,4.4vw,3.6rem);color:var(--avorio);text-shadow:0 2px 24px rgba(15,27,21,.7)}
+/* no-js / reduced motion: scene statiche */
+.no-js .sticky-track,.rm .sticky-track{height:auto}
+.no-js .sticky-stage,.rm .sticky-stage{position:static;height:auto;min-height:0;padding:calc(var(--header-h) + 40px) var(--pad) 60px;display:flex;flex-direction:column;gap:28px}
+.no-js .stage-photo,.rm .stage-photo{position:relative;inset:auto;aspect-ratio:16/9;order:2}
+.no-js .stage-photo::after,.rm .stage-photo::after{background:linear-gradient(180deg,transparent,rgba(15,27,21,.35))}
+.no-js .stage-label,.rm .stage-label,.no-js .stage-title,.rm .stage-title{position:static}
+.no-js .stage-phases,.rm .stage-phases{position:static;width:auto;display:flex;flex-direction:column;gap:30px;order:3}
+.no-js .phase,.rm .phase{position:static;opacity:1;transform:none;pointer-events:auto}
+.no-js .stage-caption,.rm .stage-caption{position:static;text-align:left;order:4}
+/* ============ borghi ============ */
+#borghi{padding:clamp(90px,14vh,160px) 0 clamp(90px,13vh,160px);overflow:clip}
+.borghi-head{max-width:640px;margin-bottom:clamp(40px,7vh,80px)}
+.scopello-stop{max-width:640px;border:0}
+.mera-outer{position:relative;z-index:1;max-width:var(--maxw);margin:clamp(30px,5vh,54px) auto 0;padding-inline:var(--pad)}
+.mera{width:100%;aspect-ratio:16/9;z-index:1}
+.borghi-duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,80px);margin:clamp(56px,9vh,100px) 0}
+.borghi-duo .stop:nth-child(2){margin-top:clamp(30px,6vh,80px)}
+.borghi-row{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);align-items:center;margin-top:clamp(48px,8vh,90px)}
+.borghi-row .ph{aspect-ratio:3/2;z-index:1}
+.borghi-row.flip .ph{order:-1}
+.borghi-row .stop{border:0}
+@media (max-width:860px){
+  .borghi-duo,.borghi-row{grid-template-columns:1fr}
+  .borghi-duo .stop:nth-child(2){margin-top:0}
+  .borghi-row.flip .ph{order:0}
+}
+/* ============ radici alpine ============ */
+#radici{padding:clamp(90px,14vh,170px) 0 clamp(100px,14vh,170px);overflow:clip}
+.riva{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(24px,4vw,64px);align-items:center;margin-top:clamp(36px,6vh,64px)}
+.riva .ph{aspect-ratio:3/2;z-index:1}
+.riva-txt{position:relative;z-index:6}
+.riva-txt.stop::before{display:none}
+.riva-txt h3{font-family:"Italiana",Georgia,serif;font-weight:400;font-size:clamp(2.4rem,5.4vw,4.4rem);line-height:1.05;margin:.2em 0 .4em;margin-right:-14%;text-shadow:0 2px 26px rgba(15,27,21,.75)}
+.riva-txt p{color:var(--mut-d);max-width:46ch}
+.riva-note{margin-top:16px;font-size:.8rem;color:var(--oro);letter-spacing:.06em}
+.arrivo{margin-top:clamp(70px,12vh,130px)}
+.arrivo-head{position:relative;z-index:6;max-width:var(--maxw);margin-inline:auto}
+.arrivo-head .chapter-title{font-size:clamp(3rem,8vw,6.6rem);margin-bottom:-.26em;position:relative;z-index:6;text-shadow:0 2px 30px rgba(15,27,21,.65)}
+.arrivo-ph{width:min(1140px,96%);margin-inline:auto;aspect-ratio:16/9;z-index:4}
+.arrivo-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,27,21,.5),transparent 36%)}
+.arrivo-txt{max-width:600px;margin:clamp(30px,5vh,52px) auto 0;text-align:center;position:relative;z-index:5}
+.arrivo-txt p{color:var(--mut-d)}
+.arrivo-end{margin-top:26px;font-size:.72rem;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--oro)}
+@media (max-width:860px){
+  .riva{grid-template-columns:1fr}
+  .riva-txt h3{margin-right:0}
+}
+/* ============ monte rosa ============ */
+#monte-rosa .stage-photo::after{background:linear-gradient(180deg,rgba(15,27,21,.55) 0%,rgba(15,27,21,.18) 45%,rgba(15,27,21,.8) 100%)}
+#monte-rosa .stage-title{right:auto;left:var(--pad);top:auto;bottom:clamp(150px,26vh,240px);max-width:12ch;font-size:clamp(2.6rem,6.4vw,5.4rem);line-height:1.05}
+.rosa-txt{position:absolute;left:var(--pad);bottom:clamp(56px,10vh,96px);z-index:5;max-width:56ch;color:var(--mut-d);font-size:.96rem}
+.rosa-txt b{color:var(--oro);font-weight:600}
+#sight-line{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+#sight-path{fill:none;stroke:var(--avorio);stroke-width:.45;stroke-dasharray:2.4 2.2;opacity:.85}
+.sight-note{position:absolute;right:var(--pad);top:calc(var(--header-h) + 30px);z-index:5;font-size:.68rem;letter-spacing:.26em;text-transform:uppercase;color:var(--mut-d)}
+.no-js #sight-line,.rm #sight-line{display:none}
+/* ============ da vivere / gallery ============ */
+#da-vivere{padding:clamp(90px,14vh,160px) 0 clamp(70px,10vh,120px)}
+.gal-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:clamp(30px,5vh,52px)}
+.gal-ctrl{display:flex;gap:12px}
+.gal-btn{
+  width:46px;height:46px;border-radius:50%;border:1px solid rgba(23,39,32,.35);
+  display:inline-flex;align-items:center;justify-content:center;color:var(--ink);
+  transition:background .25s,border-color .25s,opacity .25s;
+}
+.gal-btn:hover:not(:disabled){background:var(--oro);border-color:var(--oro)}
+.gal-btn:disabled{opacity:.3;cursor:default}
+.gal-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.no-js .gal-ctrl{display:none}
+.gallery{
+  display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;
+  padding:6px var(--pad) 26px;scrollbar-width:thin;scrollbar-color:var(--oro) transparent;
+}
+.gallery::-webkit-scrollbar{height:6px}
+.gallery::-webkit-scrollbar-thumb{background:var(--oro);border-radius:3px}
+.gallery::-webkit-scrollbar-track{background:rgba(23,39,32,.08)}
+.card{
+  flex:0 0 min(400px,82vw);scroll-snap-align:start;
+  background:#FAF8F1;border:1px solid var(--hair-l);border-radius:10px;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.card .ph{aspect-ratio:4/3;border-radius:0}
+.card-body{padding:22px 24px 26px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card-body .tag{font-size:.66rem;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--oro-ink)}
+.card-body h3{font-size:1.35rem;font-weight:600}
+.card-body p{font-size:.92rem;color:var(--mut-l);flex:1}
+.card-links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:6px}
+.card-links a{font-size:.8rem;font-weight:600;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--oro)}
+.card-links a:hover{color:var(--oro-ink)}
+/* ============ come arrivare / footer ============ */
+#come-arrivare{padding:clamp(80px,12vh,140px) 0}
+.arrive-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(28px,5vw,80px);align-items:center}
+.arrive-grid .lead{color:var(--mut-d)}
+.arrive-side{border-left:1px solid var(--hair-d);padding-left:clamp(24px,3vw,48px)}
+.arrive-side p{font-size:.9rem;color:var(--mut-d);margin-bottom:22px}
+@media (max-width:860px){.arrive-grid{grid-template-columns:1fr}.arrive-side{border-left:0;padding-left:0;border-top:1px solid var(--hair-d);padding-top:28px}}
+footer.site{background:var(--bosco-2);border-top:1px solid rgba(199,180,136,.16);padding:clamp(60px,9vh,100px) 0 40px}
+.foot-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:clamp(28px,4vw,64px)}
+.foot-brand{font-family:"Italiana",Georgia,serif;font-size:1.7rem;letter-spacing:.22em}
+.foot-sign{font-family:"Italiana",Georgia,serif;color:var(--oro);letter-spacing:.18em;margin-top:10px}
+footer.site h2{font-size:.72rem;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--oro);margin-bottom:16px}
+footer.site ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+footer.site ul a{font-size:.88rem;color:var(--mut-d);text-decoration:none;border-bottom:1px solid transparent}
+footer.site ul a:hover{color:var(--oro);border-bottom-color:var(--oro)}
+.foot-note{margin-top:clamp(40px,6vh,64px);padding-top:26px;border-top:1px solid var(--hair-d);font-size:.78rem;color:rgba(241,239,231,.55);max-width:900px}
+.foot-note p+p{margin-top:10px}
+.foot-note b{color:var(--oro);font-weight:600}
+@media (max-width:860px){.foot-grid{grid-template-columns:1fr}}
+/* ============ dialog ============ */
+dialog#dialog-299{
+  border:0;border-radius:16px;padding:0;background:var(--avorio);color:var(--ink);
+  width:min(940px,94vw);max-height:min(86vh,760px);overflow:hidden;
+  box-shadow:0 40px 120px rgba(0,0,0,.5);
+}
+dialog#dialog-299::backdrop{background:rgba(10,18,14,.68);backdrop-filter:blur(4px)}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 26px;border-bottom:1px solid var(--hair-l);background:var(--bosco);color:var(--avorio)}
+.dialog-head h2{font-family:"Italiana",Georgia,serif;font-weight:400;font-size:1.5rem;letter-spacing:.08em}
+.dialog-head h2 span{color:var(--oro)}
+.dialog-close{width:40px;height:40px;border-radius:50%;border:1px solid rgba(199,180,136,.5);color:var(--oro);font-size:1.05rem;display:inline-flex;align-items:center;justify-content:center;transition:background .25s,color .25s}
+.dialog-close:hover{background:var(--oro);color:var(--bosco)}
+.dialog-body{display:grid;grid-template-columns:340px 1fr;max-height:calc(min(86vh,760px) - 81px)}
+.stop-list{list-style:none;overflow-y:auto;border-right:1px solid var(--hair-l);padding:10px}
+.stop-list button{
+  width:100%;text-align:left;display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;
+  column-gap:12px;padding:11px 12px;border-radius:8px;transition:background .2s;
+}
+.stop-list button:hover{background:rgba(199,180,136,.22)}
+.stop-list button[aria-current="true"]{background:var(--bosco);color:var(--avorio)}
+.stop-list button[aria-current="true"] .ch{color:var(--oro)}
+.stop-list .n{grid-row:1/3;font-family:"Italiana",Georgia,serif;font-size:1.35rem;color:var(--oro-ink);align-self:center}
+.stop-list button[aria-current="true"] .n{color:var(--oro)}
+.stop-list .name{font-weight:600;font-size:.95rem;line-height:1.3}
+.stop-list .ch{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mut-l)}
+.stop-detail{padding:clamp(22px,3vw,36px);overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.detail-kicker{font-size:.7rem;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--oro-ink)}
+.stop-detail h3{font-family:"Italiana",Georgia,serif;font-weight:400;font-size:clamp(1.9rem,3.4vw,2.7rem);line-height:1.1}
+.stop-detail .detail-text{color:var(--mut-l);max-width:52ch}
+.stop-detail .btn{align-self:flex-start;margin-top:8px}
+.detail-hint{font-size:.76rem;color:var(--mut-l);margin-top:auto;padding-top:14px;border-top:1px solid var(--hair-l)}
+@media (max-width:760px){
+  .dialog-body{grid-template-columns:1fr;grid-template-rows:minmax(0,38vh) auto;max-height:calc(86vh - 81px)}
+  .stop-list{border-right:0;border-bottom:1px solid var(--hair-l)}
+}
+/* ============ mobile road & spacing ============ */
+@media (max-width:899px){
+  #journey .wrap,#journey .hero-inner,#journey .varallo-head,#journey .arrivo-head{padding-left:48px}
+  .stage-label,.stage-phases,.stage-title,.rosa-txt,#monte-rosa .stage-title{left:48px}
+  .stage-phases{bottom:96px}
+  #monte-rosa .stage-title{bottom:clamp(210px,34vh,300px);font-size:2.2rem}
+  .rosa-txt{font-size:.88rem;bottom:48px}
+  .stage-caption,.sight-note{right:16px}
+  .stop{padding-left:80px}
+  .stop::before{left:2px;top:40px}
+  .stop .n{left:20px;top:26px;font-size:2rem}
+  #road-base{stroke-opacity:.3}
+  #road-progress{stroke-width:2.4}
+  #road-shield{display:none}
+}
+/* ============ reduced motion ============ */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1;transform:none}
+  .sticky-track{height:auto}
+  .sticky-stage{position:static;height:auto;min-height:0;padding:calc(var(--header-h) + 40px) var(--pad) 60px;display:flex;flex-direction:column;gap:28px}
+  .stage-photo{position:relative;inset:auto;aspect-ratio:16/9;order:2;transform:none!important}
+  .stage-photo::after{background:linear-gradient(180deg,transparent,rgba(15,27,21,.35))}
+  .stage-label,.stage-title{position:static}
+  .stage-phases{position:static;width:auto;display:flex;flex-direction:column;gap:30px;order:3}
+  .phase{position:static;opacity:1!important;transform:none!important;pointer-events:auto}
+  .stage-caption{position:static;text-align:left;order:4}
+  #monte-rosa .stage-title{position:static;max-width:none;order:1}
+  .rosa-txt{position:static;order:3;max-width:none}
+  .sight-note{position:static;order:0}
+  #sight-line{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"><i></i></div>
+
+<header class="site">
+  <a class="brand" href="#apertura">VAL<b>SESIA</b></a>
+  <nav aria-label="Navigazione principale">
+    <a href="#porte">Il viaggio</a>
+    <a href="#da-vivere">Da vivere</a>
+  </nav>
+  <button id="open-299" data-open-dialog aria-haspopup="dialog" aria-controls="dialog-299">Esplora la 299</button>
+</header>
+
+<p id="chip" role="status"><b>00</b><span>Apertura</span></p>
+
+<main>
+<div id="journey">
+
+  <svg id="road-svg" aria-hidden="true" focusable="false">
+    <path id="road-base" d=""></path>
+    <path id="road-progress" d=""></path>
+    <g id="road-end" opacity="0">
+      <circle class="halo" r="11" stroke-opacity=".45" stroke-width="1.5"></circle>
+      <circle class="dot" r="4.5"></circle>
+    </g>
+    <g id="road-marker" opacity="0">
+      <circle class="ring" r="7"></circle>
+      <circle class="core" r="2.6"></circle>
+    </g>
+    <g id="road-shield" opacity="0">
+      <rect x="-23" y="-14" width="46" height="27" rx="7"></rect>
+      <text x="0" y="5" text-anchor="middle">299</text>
+    </g>
+  </svg>
+
+  <!-- ══════════ APERTURA ══════════ -->
+  <section id="apertura" class="dark" data-chapter="00" data-title="Apertura" aria-label="Apertura">
+    <figure class="ph hero-media">
+      <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/12/ALAGNA-VALSESIA-DRONE-2-1.jpg" alt="Veduta aerea di Alagna Valsesia, tra le case walser e le montagne della valle" fetchpriority="high" decoding="async">
+    </figure>
+    <i class="ra" aria-hidden="true" style="left:84%;top:86%"></i>
+    <div class="hero-inner">
+      <p class="kicker">Valsesia · La 299</p>
+      <h1>La bellezza prende strada.</h1>
+      <p class="hero-intro">Diciassette paesi, un fiume e una strada che li tiene insieme. Si parte dalla pianura, si arriva ai piedi del Monte Rosa: nel mezzo, la Valsesia.</p>
+      <nav class="hero-nav" aria-label="Navigazione del viaggio">
+        <a href="#porte">Il viaggio</a>
+        <a href="#da-vivere">Da vivere</a>
+        <button class="btn ghost" data-open-dialog aria-haspopup="dialog" aria-controls="dialog-299">Esplora la 299</button>
+      </nav>
+      <p class="hero-sign">Una strada. Mille mondi.</p>
+    </div>
+    <p class="scroll-cue" aria-hidden="true">Scorri il viaggio<i></i></p>
+  </section>
+
+  <!-- ══════════ 01 · PORTE DELLA VALLE ══════════ -->
+  <section id="porte" class="light" data-chapter="01" data-title="Porte della valle">
+    <i class="ra" aria-hidden="true" style="left:6%;top:16%"></i>
+    <div class="wrap">
+      <div class="porte-intro reveal">
+        <p class="kicker">Capitolo 01 · Porte della valle</p>
+        <h2 class="chapter-title">Dove la valle comincia.</h2>
+        <p class="lead">Prima che la valle si stringa, la strada attraversa una pianura d’acqua e di campanili. Il Sesia scorre accanto, i paesi si susseguono senza fretta: è la soglia della Valsesia. Verso est, il Biellese resta un territorio vicino: una deviazione possibile, non il corso della 299.</p>
+      </div>
+      <ol class="stops">
+        <li class="stop reveal" id="stop-01" data-stop="1">
+          <span class="n" aria-hidden="true">01</span>
+          <p class="tag">Tappa 01 · Porte della valle</p>
+          <h3>Romagnano Sesia</h3>
+          <p>La porta di sud. Qui la valle comincia a stringersi: il Sesia detta il passo e la strada gli va accanto.</p>
+        </li>
+        <li class="stop reveal" id="stop-02" data-stop="2">
+          <span class="n" aria-hidden="true">02</span>
+          <p class="tag">Tappa 02 · Porte della valle</p>
+          <h3>Prato Sesia</h3>
+          <p>Un paese di passaggio e di radici, tra la piana e le prime alture. Il fiume segna il confine del racconto.</p>
+        </li>
+        <li class="stop reveal" id="stop-03" data-stop="3">
+          <span class="n" aria-hidden="true">03</span>
+          <p class="tag">Tappa 03 · Porte della valle</p>
+          <h3>Grignasco</h3>
+          <p>Case sparse e colline dolci: l’ultimo respiro largo prima che la valle prenda forma.</p>
+        </li>
+        <li class="stop reveal" id="stop-04" data-stop="4">
+          <span class="n" aria-hidden="true">04</span>
+          <p class="tag">Tappa 04 · Porte della valle</p>
+          <h3>Serravalle Sesia</h3>
+          <p>Il nome dice una valle chiusa: qui le sponde si avvicinano e la strada comincia a salire di tono.</p>
+        </li>
+        <li class="stop reveal" id="stop-05" data-stop="5">
+          <span class="n" aria-hidden="true">05</span>
+          <p class="tag">Tappa 05 · Porte della valle</p>
+          <h3>Borgosesia</h3>
+          <p>Il cuore pulsante della bassa valle: mercati e ponti, e la deviazione verso il Biellese, territorio vicino.</p>
+        </li>
+        <li class="stop reveal" id="stop-06" data-stop="6">
+          <span class="n" aria-hidden="true">06</span>
+          <p class="tag">Tappa 06 · Porte della valle</p>
+          <h3>Quarona</h3>
+          <p>Poco prima di Varallo, un paese operoso affacciato sul fiume: la valle si fa più stretta e più verde.</p>
+        </li>
+      </ol>
+    </div>
+    <i class="ra" aria-hidden="true" style="left:9%;top:92%"></i>
+  </section>
+
+  <!-- ══════════ 02 · VARALLO ══════════ -->
+  <section id="varallo" class="dark" data-chapter="02" data-title="Varallo · Arte e patrimonio">
+    <div class="varallo-head reveal">
+      <p class="kicker">Capitolo 02 · Arte e patrimonio</p>
+      <h2 class="chapter-title">Varallo</h2>
+    </div>
+    <figure class="ph varallo-main reveal">
+      <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/08/varallo.jpg" alt="Veduta di Varallo, capitale storica della Valsesia" loading="lazy" decoding="async">
+      <i class="ra" aria-hidden="true" style="left:26%;top:58%"></i>
+    </figure>
+    <div class="wrap">
+      <div class="varallo-cols">
+        <article class="stop reveal" id="stop-07" data-stop="7" style="border:0;padding-left:76px">
+          <span class="n" aria-hidden="true" style="left:0;top:24px">07</span>
+          <p class="tag" style="color:var(--oro)">Tappa 07 · Arte e patrimonio</p>
+          <h3 style="color:var(--avorio)">La capitale della valle</h3>
+          <p style="color:var(--mut-d)">Varallo si raccoglie attorno al suo Sacro Monte: un teatro di pietra, statue e affreschi sopra la città. Il Sacro Monte di Varallo fa parte del sito UNESCO dei Sacri Monti del Piemonte e della Lombardia.</p>
+        </article>
+        <figure class="reveal">
+          <div class="ph" style="aspect-ratio:4/3">
+            <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/09/Sacro-Monte-Varallo.jpg" alt="Il Sacro Monte di Varallo, sito UNESCO con i Sacri Monti del Piemonte e della Lombardia" loading="lazy" decoding="async">
+          </div>
+          <figcaption>Il Sacro Monte di Varallo, patrimonio UNESCO.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 03 · IL SESIA (sticky) ══════════ -->
+  <section id="sesia" class="dark" data-chapter="03" data-title="Il Sesia" aria-label="Il Sesia">
+    <div class="sticky-track">
+      <div class="sticky-stage">
+        <figure class="ph stage-photo" id="sesia-photo">
+          <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/08/Valsesia-attivita-fluviali-immagine-copertina-scaled.jpg" alt="Il fiume Sesia e il ponte di Morca, secondo la didascalia della fonte" loading="lazy" decoding="async">
+        </figure>
+        <i class="ra" data-in-stage aria-hidden="true" style="left:86%;top:45%"></i>
+        <p class="kicker stage-label">Capitolo 03 · Il fiume</p>
+        <p class="stage-title serif" aria-hidden="true">Il Sesia</p>
+        <div class="stage-phases">
+          <article class="phase" id="stop-08" data-stop="8" data-scene="sesia" data-phase="0">
+            <span class="n" aria-hidden="true">08</span>
+            <h3>Vocca</h3>
+            <p>Il fiume qui è ancora giovane e già impetuoso. Vocca guarda l’acqua da vicino: sponde selvatiche, gorghi e boschi che scendono a bere.</p>
+          </article>
+          <article class="phase" id="stop-09" data-stop="9" data-scene="sesia" data-phase="1">
+            <span class="n" aria-hidden="true">09</span>
+            <h3>Balmuccia</h3>
+            <p>Un ponte e una svolta. Da Balmuccia la valle risale decisa verso Alagna; da qui parte anche il percorso ciclopedonale che segue il Sesia.</p>
+          </article>
+          <article class="phase" id="stop-10" data-stop="10" data-scene="sesia" data-phase="2">
+            <span class="n" aria-hidden="true">10</span>
+            <h3>Scopa</h3>
+            <p>Laterale, piccolo, verde. Scopa è una pausa lungo il fiume, dove la strada rallenta e la valle respira.</p>
+          </article>
+        </div>
+        <p class="stage-caption">Il Sesia e il ponte di Morca, secondo la didascalia della fonte: un richiamo al fiume, non a una singola tappa.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 04 · BORGHI E MONTAGNA ══════════ -->
+  <section id="borghi" class="light" data-chapter="04" data-title="Borghi e montagna">
+    <i class="ra" aria-hidden="true" style="left:91%;top:5%"></i>
+    <div class="wrap">
+      <div class="borghi-head reveal">
+        <p class="kicker">Capitolo 04 · Borghi e montagna</p>
+        <h2 class="chapter-title">Paesi di pietra, prati alti.</h2>
+        <p class="lead">La valle si alza, i tetti si fanno di pietra e i prati salgono verso le creste. Ogni paese è una sosta, ogni sosta un punto di vista.</p>
+      </div>
+      <article class="stop scopello-stop reveal" id="stop-11" data-stop="11">
+        <span class="n" aria-hidden="true">11</span>
+        <p class="tag">Tappa 11 · Borghi e montagna</p>
+        <h3>Scopello</h3>
+        <p>La chiamano la perla della Valsesia: case di pietra, acqua che corre e un balcone naturale, l’Alpe di Mera, da cui lo sguardo abbraccia la valle. Mera è il panorama sopra il paese, non il suo centro.</p>
+      </article>
+    </div>
+    <figure class="mera-outer reveal">
+      <div class="ph mera">
+        <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/08/Mera2-scaled.jpg" alt="Panorama dall'Alpe di Mera sulla Valsesia e sulle cime circostanti" loading="lazy" decoding="async">
+        <i class="ra" aria-hidden="true" style="left:56%;top:42%"></i>
+      </div>
+      <figcaption>Panorama dall’Alpe di Mera, sopra Scopello.</figcaption>
+    </figure>
+    <div class="wrap">
+      <i class="ra" aria-hidden="true" style="left:93%;top:44%"></i>
+      <div class="borghi-duo">
+        <article class="stop reveal" id="stop-12" data-stop="12">
+          <span class="n" aria-hidden="true">12</span>
+          <p class="tag">Tappa 12 · Borghi e montagna</p>
+          <h3>Pila</h3>
+          <p>Frazioni sparse e prati alti: Pila è un balcone silenzioso sulla valle che sale.</p>
+        </article>
+        <article class="stop reveal" id="stop-13" data-stop="13">
+          <span class="n" aria-hidden="true">13</span>
+          <p class="tag">Tappa 13 · Borghi e montagna</p>
+          <h3>Piode</h3>
+          <p>Il nome viene dalle piode, le lastre di pietra dei tetti: un paese che si legge già nelle coperture.</p>
+        </article>
+      </div>
+      <div class="borghi-row">
+        <article class="stop reveal" id="stop-14" data-stop="14">
+          <span class="n" aria-hidden="true">14</span>
+          <p class="tag">Tappa 14 · Borghi e montagna</p>
+          <h3>Campertogno</h3>
+          <p>Un borgo raccolto dove la valle si allarga per un attimo, tra pascoli e boschi.</p>
+        </article>
+        <figure class="reveal">
+          <div class="ph">
+            <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/08/Campertogno-fiera-del-bestiame-1-scaled.jpg" alt="Campertogno, borgo della Valsesia tra pascoli e boschi" loading="lazy" decoding="async">
+          </div>
+          <figcaption>Campertogno.</figcaption>
+        </figure>
+      </div>
+      <div class="borghi-row flip">
+        <article class="stop reveal" id="stop-15" data-stop="15">
+          <span class="n" aria-hidden="true">15</span>
+          <p class="tag">Tappa 15 · Borghi e montagna</p>
+          <h3>Mollia</h3>
+          <p>A Mollia l’acqua ha lavorato per secoli: il Mulino Fucina racconta di grano, ferro e memoria.</p>
+        </article>
+        <figure class="reveal">
+          <div class="ph">
+            <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/08/Mulino-fucina-mollia.jpg" alt="Il Mulino Fucina di Mollia, testimonianza dell'acqua che lavora" loading="lazy" decoding="async">
+          </div>
+          <figcaption>Il Mulino Fucina di Mollia.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <i class="ra" aria-hidden="true" style="left:7%;top:90%"></i>
+  </section>
+
+  <!-- ══════════ 05 · RADICI ALPINE ══════════ -->
+  <section id="radici" class="dark" data-chapter="05" data-title="Radici alpine">
+    <div class="wrap">
+      <div class="reveal" style="max-width:640px">
+        <p class="kicker">Capitolo 05 · Radici alpine</p>
+        <h2 class="chapter-title">Radici alpine.</h2>
+        <p class="lead">Qui la valle parla un’altra lingua: legno scuro, tetti di pietra e una cultura che ha attraversato le Alpi per restare.</p>
+      </div>
+      <div class="riva">
+        <article class="riva-txt stop reveal" id="stop-16" data-stop="16" style="border:0;padding-left:0">
+          <p class="tag" style="color:var(--oro)">Tappa 16 · Radici alpine</p>
+          <h3>Riva Valdobbia</h3>
+          <p>Tetti di pietra e legno scuro ai piedi del Rosa: Riva Valdobbia è una delle porte della cultura walser, fatta di architettura, lingua e tradizioni che resistono.</p>
+          <p class="riva-note">Dal 2019 fa parte del comune di Alagna Valsesia.</p>
+        </article>
+        <figure class="ph reveal" style="aspect-ratio:3/2">
+          <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/11/A9A00119.jpg" alt="Case walser ad Alagna, tra legno scuro e tetti di pietra" loading="lazy" decoding="async">
+        </figure>
+      </div>
+      <div class="arrivo">
+        <div class="arrivo-head reveal">
+          <p class="kicker">Tappa 17 · Arrivo</p>
+          <h2 class="chapter-title">Alagna Valsesia</h2>
+        </div>
+        <figure class="ph arrivo-ph reveal">
+          <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/12/ALAGNA-VALSESIA-6.jpg" alt="Il centro di Alagna Valsesia, capolinea del viaggio lungo la 299" loading="lazy" decoding="async">
+          <i class="ra" aria-hidden="true" style="left:44%;top:60%"></i>
+        </figure>
+        <div class="arrivo-txt reveal">
+          <article id="stop-17" data-stop="17">
+            <p>La 299 finisce qui, e comincia l’alta quota. Case walser, sentieri che salgono e il Monte Rosa davanti: il viaggio si ferma, la meraviglia continua.</p>
+          </article>
+          <p class="arrivo-end">◈ &nbsp;La strada finisce ad Alagna&nbsp; ◈</p>
+        </div>
+      </div>
+    </div>
+    <i class="ra" aria-hidden="true" style="left:62%;top:96%"></i>
+  </section>
+
+</div><!-- /#journey -->
+
+<!-- ══════════ 06 · MONTE ROSA (sticky) ══════════ -->
+<section id="monte-rosa" class="dark" data-chapter="06" data-title="Monte Rosa">
+  <div class="sticky-track">
+    <div class="sticky-stage">
+      <figure class="ph stage-photo" id="rosa-photo">
+        <img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/09/Rifugio_Capanna_Regina_Margherita.jpeg" alt="La Capanna Regina Margherita sulla Punta Gnifetti del Monte Rosa, a 4.554 metri" loading="lazy" decoding="async">
+      </figure>
+      <svg id="sight-line" aria-hidden="true" focusable="false" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <defs>
+          <mask id="sight-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+            <path id="sight-reveal" d="M 8 92 C 28 74, 52 58, 76 30" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path>
+          </mask>
+        </defs>
+        <path id="sight-path" d="M 8 92 C 28 74, 52 58, 76 30" mask="url(#sight-mask)"></path>
+      </svg>
+      <p class="sight-note">Linea dello sguardo · non una strada</p>
+      <h2 class="stage-title serif" id="rosa-title">La strada finisce. La meraviglia no.</h2>
+      <p class="rosa-txt">Sopra Alagna lo sguardo sale dove l’asfalto non arriva: la <b>Capanna Regina Margherita, 4.554 m</b>, sulla Punta Gnifetti del Monte Rosa. Non è la quota del paese, né la vetta più alta del massiccio: è un rifugio d’alta quota, e raggiungerlo è un’impresa alpinistica.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ 07 · DA VIVERE ══════════ -->
+<section id="da-vivere" class="light" data-chapter="07" data-title="Da vivere">
+  <div class="wrap">
+    <div class="gal-head reveal">
+      <div>
+        <p class="kicker">Capitolo 07 · Da vivere</p>
+        <h2 class="chapter-title" style="margin-bottom:0">La valle, da vicino.</h2>
+      </div>
+      <div class="gal-ctrl">
+        <button class="gal-btn" id="gal-prev" aria-label="Scorri le esperienze precedenti">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <button class="gal-btn" id="gal-next" aria-label="Scorri le esperienze successive">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="gallery" id="gallery" tabindex="0" role="region" aria-label="Galleria delle esperienze: usa le frecce destra e sinistra per scorrere">
+    <article class="card">
+      <div class="ph"><img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/11/trekking-1.jpg" alt="Paesaggio verso il Monte Rosa da Alagna, lungo i sentieri della valle" loading="lazy" decoding="async"></div>
+      <div class="card-body">
+        <p class="tag">Cammino</p>
+        <h3>A passo lento</h3>
+        <p>Sentieri walser, mulattiere e l’itinerario ciclopedonale Balmuccia–Alagna: la valle si percorre un passo alla volta, con il Rosa davanti.</p>
+        <div class="card-links">
+          <a href="https://visitvalsesiavercelli.it/vivi/outdoor-e-natura/balmuccia-alagna-valsesia/" target="_blank" rel="noopener noreferrer">Ciclopedonale Balmuccia–Alagna</a>
+          <a href="https://visitvalsesiavercelli.it/scopri/itinerari/alla-scoperta-della-val-grande-2/" target="_blank" rel="noopener noreferrer">Itinerari in Val Grande</a>
+        </div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="ph"><img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/08/Valsesia-attivita-fluviali-immagine-copertina-scaled.jpg" alt="Il Sesia e il ponte di Morca: il fiume della Valsesia" loading="lazy" decoding="async"></div>
+      <div class="card-body">
+        <p class="tag">Fiume</p>
+        <h3>L’acqua che muove</h3>
+        <p>Il Sesia è una palestra d’acqua: rafting, canoa e sponde dove l’estate scorre veloce, da Balmuccia in giù.</p>
+        <div class="card-links">
+          <a href="https://visitvalsesiavercelli.it/scopri/itinerari/alla-scoperta-della-val-grande-2/" target="_blank" rel="noopener noreferrer">Attività fluviali · Val Grande</a>
+        </div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="ph"><img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/09/Sacro-Monte-Varallo.jpg" alt="Il Sacro Monte di Varallo, patrimonio UNESCO" loading="lazy" decoding="async"></div>
+      <div class="card-body">
+        <p class="tag">Arte</p>
+        <h3>Il teatro sacro</h3>
+        <p>Varallo e il suo Sacro Monte: cappelle, statue e affreschi in un sito UNESCO che racconta la valle da secoli.</p>
+        <div class="card-links">
+          <a href="https://visitvalsesiavercelli.it/vivi/arte-e-cultura/varallo/" target="_blank" rel="noopener noreferrer">Varallo · arte e cultura</a>
+        </div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="ph"><img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/11/A9A00119.jpg" alt="Case walser ad Alagna: legno, pietra e tradizioni alpine" loading="lazy" decoding="async"></div>
+      <div class="card-body">
+        <p class="tag">Tradizioni</p>
+        <h3>La cultura walser</h3>
+        <p>Ad Alagna e Riva Valdobbia l’architettura di legno e pietra custodisce una lingua, una storia e feste che resistono.</p>
+        <div class="card-links">
+          <a href="https://visitvalsesiavercelli.it/vivi/arte-e-cultura/alagna/" target="_blank" rel="noopener noreferrer">Alagna · arte e cultura</a>
+        </div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="ph"><img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/08/Mera2-scaled.jpg" alt="Panorama dall'Alpe di Mera sulla Valsesia" loading="lazy" decoding="async"></div>
+      <div class="card-body">
+        <p class="tag">Panorami</p>
+        <h3>Il balcone di Mera</h3>
+        <p>Dall’Alpe di Mera, sopra Scopello, lo sguardo spazia sulla valle e sulle cime: un panorama che si guadagna salendo.</p>
+        <div class="card-links">
+          <a href="https://visitvalsesiavercelli.it/scopri/itinerari/alla-scoperta-della-val-grande-2/" target="_blank" rel="noopener noreferrer">Val Grande · itinerari</a>
+        </div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="ph"><img class="ph-img" src="https://visitvalsesiavercelli.it/wp-content/uploads/2022/12/alagna_038-scaled.jpg" alt="Scorcio estivo di Alagna Valsesia" loading="lazy" decoding="async"></div>
+      <div class="card-body">
+        <p class="tag">Estate in valle</p>
+        <h3>Il fresco d’Alagna</h3>
+        <p>Prati alti, aria leggera e sentieri che partono dal centro: l’estate in valle ha un altro passo.</p>
+        <div class="card-links">
+          <a href="https://visitvalsesiavercelli.it/vivi/arte-e-cultura/alagna/" target="_blank" rel="noopener noreferrer">Alagna · la pagina del portale</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ══════════ 08 · COME ARRIVARE ══════════ -->
+<section id="come-arrivare" class="dark" data-chapter="08" data-title="Come arrivare">
+  <div class="wrap">
+    <div class="arrive-grid">
+      <div class="reveal">
+        <p class="kicker">Capitolo 08 · Come arrivare</p>
+        <h2 class="chapter-title">Raggiungere la valle.</h2>
+        <p class="lead">Si risale verso Borgosesia e Varallo, poi si segue il Sesia fino ad Alagna: la valle si entra da sud, e si percorre tutta d’un fiato o una tappa alla volta.</p>
+      </div>
+      <div class="arrive-side reveal">
+        <p>Indicazioni stradali, trasporti e aggiornamenti sono nella pagina del portale turistico. Il disegno di questa pagina è un racconto, non una mappa stradale esatta.</p>
+        <a class="btn gold" href="https://visitvalsesiavercelli.it/organizza/informazioni/come-arrivare/" target="_blank" rel="noopener noreferrer">Come arrivare · visitvalsesiavercelli.it</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ══════════ FOOTER ══════════ -->
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <p class="foot-brand">VALSESIA</p>
+        <p class="foot-sign">Una strada. Mille mondi.</p>
+      </div>
+      <nav aria-label="Fonti">
+        <h2>Fonti</h2>
+        <ul>
+          <li><a href="https://visitvalsesiavercelli.it/" target="_blank" rel="noopener noreferrer">Portale turistico Valsesia Vercelli</a></li>
+          <li><a href="https://visitvalsesiavercelli.it/vivi/arte-e-cultura/varallo/" target="_blank" rel="noopener noreferrer">Varallo</a></li>
+          <li><a href="https://visitvalsesiavercelli.it/vivi/arte-e-cultura/alagna/" target="_blank" rel="noopener noreferrer">Alagna</a></li>
+          <li><a href="https://visitvalsesiavercelli.it/scopri/itinerari/alla-scoperta-della-val-grande-2/" target="_blank" rel="noopener noreferrer">Val Grande</a></li>
+          <li><a href="https://visitvalsesiavercelli.it/vivi/outdoor-e-natura/balmuccia-alagna-valsesia/" target="_blank" rel="noopener noreferrer">Ciclopedonale Balmuccia–Alagna</a></li>
+          <li><a href="https://visitvalsesiavercelli.it/organizza/informazioni/come-arrivare/" target="_blank" rel="noopener noreferrer">Come arrivare</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2>Crediti</h2>
+        <ul>
+          <li>Immagini: portale <a href="https://visitvalsesiavercelli.it/" target="_blank" rel="noopener noreferrer">visitvalsesiavercelli.it</a> (pagine Alagna, Varallo, Val Grande, Come arrivare).</li>
+          <li>Caratteri: DM Sans e Italiana, Google Fonts.</li>
+          <li>Testi e disegno: concept originale.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-note">
+      <p><b>Concept indipendente.</b> Progetto dimostrativo non affiliato a enti o portali turistici. Le immagini sono riferimenti per questa anteprima di test: gli URL pubblici non costituiscono una licenza di riutilizzo.</p>
+      <p>«La 299» è il nome narrativo dell’asse Romagnano Sesia–Alagna: la denominazione amministrativa non è uniformemente SP299 e comprende tratti SS299 e la provinciale verso Alagna. Il tracciato grafico non è una mappa stradale esatta; i numeri delle tappe indicano l’ordine narrativo, non i chilometri. Le tappe sono lungo il corridoio della strada e i suoi accessi: la carreggiata non attraversa necessariamente ogni centro storico.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ══════════ DIALOGO ══════════ -->
+<dialog id="dialog-299" aria-labelledby="dialog-title">
+  <div class="dialog-head">
+    <h2 id="dialog-title">Esplora la <span>299</span></h2>
+    <button class="dialog-close" id="dialog-close" aria-label="Chiudi il pannello Esplora la 299">✕</button>
+  </div>
+  <div class="dialog-body">
+    <ol class="stop-list" id="stop-list" aria-label="Le diciassette tappe del viaggio">
+      <li><button data-stop="1" aria-current="true"><span class="n">01</span><span class="name">Romagnano Sesia</span><span class="ch">Porte della valle</span></button></li>
+      <li><button data-stop="2"><span class="n">02</span><span class="name">Prato Sesia</span><span class="ch">Porte della valle</span></button></li>
+      <li><button data-stop="3"><span class="n">03</span><span class="name">Grignasco</span><span class="ch">Porte della valle</span></button></li>
+      <li><button data-stop="4"><span class="n">04</span><span class="name">Serravalle Sesia</span><span class="ch">Porte della valle</span></button></li>
+      <li><button data-stop="5"><span class="n">05</span><span class="name">Borgosesia</span><span class="ch">Porte della valle</span></button></li>
+      <li><button data-stop="6"><span class="n">06</span><span class="name">Quarona</span><span class="ch">Porte della valle</span></button></li>
+      <li><button data-stop="7"><span class="n">07</span><span class="name">Varallo</span><span class="ch">Arte e patrimonio</span></button></li>
+      <li><button data-stop="8"><span class="n">08</span><span class="name">Vocca</span><span class="ch">Il Sesia</span></button></li>
+      <li><button data-stop="9"><span class="n">09</span><span class="name">Balmuccia</span><span class="ch">Il Sesia</span></button></li>
+      <li><button data-stop="10"><span class="n">10</span><span class="name">Scopa</span><span class="ch">Il Sesia</span></button></li>
+      <li><button data-stop="11"><span class="n">11</span><span class="name">Scopello</span><span class="ch">Borghi e montagna</span></button></li>
+      <li><button data-stop="12"><span class="n">12</span><span class="name">Pila</span><span class="ch">Borghi e montagna</span></button></li>
+      <li><button data-stop="13"><span class="n">13</span><span class="name">Piode</span><span class="ch">Borghi e montagna</span></button></li>
+      <li><button data-stop="14"><span class="n">14</span><span class="name">Campertogno</span><span class="ch">Borghi e montagna</span></button></li>
+      <li><button data-stop="15"><span class="n">15</span><span class="name">Mollia</span><span class="ch">Borghi e montagna</span></button></li>
+      <li><button data-stop="16"><span class="n">16</span><span class="name">Riva Valdobbia</span><span class="ch">Radici alpine</span></button></li>
+      <li><button data-stop="17"><span class="n">17</span><span class="name">Alagna Valsesia</span><span class="ch">Radici alpine · arrivo</span></button></li>
+    </ol>
+    <div class="stop-detail" aria-live="polite">
+      <p class="detail-kicker" id="detail-kicker">Tappa 01 · Porte della valle</p>
+      <h3 id="detail-name">Romagnano Sesia</h3>
+      <p class="detail-text" id="detail-text">La porta di sud. Qui la valle comincia a stringersi: il Sesia detta il passo e la strada gli va accanto.</p>
+      <button class="btn" id="detail-go">Vai alla tappa</button>
+      <p class="detail-hint">I numeri indicano l’ordine narrativo del viaggio, non i chilometri. Esc chiude il pannello.</p>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  "use strict";
+  var doc = document;
+  var root = doc.documentElement;
+  var rmQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var wideQuery = window.matchMedia("(min-width: 900px)");
+  function reduced(){ return rmQuery.matches; }
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function pad(n){ return (n<10?"0":"")+n; }
+
+  /* ---------- dati tappe ---------- */
+  var STOPS = [
+    {n:1, name:"Romagnano Sesia", ch:"Porte della valle", text:"La porta di sud. Qui la valle comincia a stringersi: il Sesia detta il passo e la strada gli va accanto."},
+    {n:2, name:"Prato Sesia", ch:"Porte della valle", text:"Un paese di passaggio e di radici, tra la piana e le prime alture. Il fiume segna il confine del racconto."},
+    {n:3, name:"Grignasco", ch:"Porte della valle", text:"Case sparse e colline dolci: l’ultimo respiro largo prima che la valle prenda forma."},
+    {n:4, name:"Serravalle Sesia", ch:"Porte della valle", text:"Il nome dice una valle chiusa: qui le sponde si avvicinano e la strada comincia a salire di tono."},
+    {n:5, name:"Borgosesia", ch:"Porte della valle", text:"Il cuore pulsante della bassa valle: mercati e ponti, e la deviazione verso il Biellese, territorio vicino."},
+    {n:6, name:"Quarona", ch:"Porte della valle", text:"Poco prima di Varallo, un paese operoso affacciato sul fiume: la valle si fa più stretta e più verde."},
+    {n:7, name:"Varallo", ch:"Arte e patrimonio", text:"La capitale storica della valle. Il Sacro Monte, parte del sito UNESCO dei Sacri Monti del Piemonte e della Lombardia, veglia sulla città."},
+    {n:8, name:"Vocca", ch:"Il Sesia", text:"Dove il Sesia cambia voce: sponde selvatiche, acqua chiara e boschi che scendono a bere."},
+    {n:9, name:"Balmuccia", ch:"Il Sesia", text:"Un ponte e una svolta: da qui la valle risale decisa verso Alagna, e parte il percorso ciclopedonale lungo il Sesia."},
+    {n:10, name:"Scopa", ch:"Il Sesia", text:"Laterale, piccolo, verde: una pausa lungo il corso del fiume, dove la strada rallenta."},
+    {n:11, name:"Scopello", ch:"Borghi e montagna", text:"La perla della Valsesia: case di pietra e acqua che corre, sotto il panorama dell’Alpe di Mera."},
+    {n:12, name:"Pila", ch:"Borghi e montagna", text:"Frazioni sparse e prati alti: un balcone silenzioso sulla valle che sale."},
+    {n:13, name:"Piode", ch:"Borghi e montagna", text:"Il nome viene dalle piode, le lastre di pietra dei tetti: un paese che si legge già nelle coperture."},
+    {n:14, name:"Campertogno", ch:"Borghi e montagna", text:"Un borgo raccolto dove la valle si allarga per un attimo, tra pascoli e boschi."},
+    {n:15, name:"Mollia", ch:"Borghi e montagna", text:"Qui il Mulino Fucina racconta l’acqua che lavora: grano, ferro e memoria."},
+    {n:16, name:"Riva Valdobbia", ch:"Radici alpine", text:"Tetti di pietra e storia walser ai piedi del Rosa. Dal 2019 fa parte del comune di Alagna Valsesia."},
+    {n:17, name:"Alagna Valsesia", ch:"Radici alpine · arrivo", text:"Il capolinea della 299 e l’inizio dell’alta quota: case walser, sentieri e il Monte Rosa davanti."}
+  ];
+
+  /* ---------- elementi ---------- */
+  var journey = doc.getElementById("journey");
+  var svg = doc.getElementById("road-svg");
+  var basePath = doc.getElementById("road-base");
+  var progPath = doc.getElementById("road-progress");
+  var marker = doc.getElementById("road-marker");
+  var endMark = doc.getElementById("road-end");
+  var shield = doc.getElementById("road-shield");
+  var progressBar = doc.querySelector("#progress i");
+  var chip = doc.getElementById("chip");
+  var chipNum = chip.querySelector("b");
+  var chipName = chip.querySelector("span");
+  var chapters = Array.prototype.slice.call(doc.querySelectorAll("[data-chapter]"));
+  var stopEls = Array.prototype.slice.call(doc.querySelectorAll("[data-stop]")).filter(function(el){ return !el.closest("dialog"); });
+  var anchors = Array.prototype.slice.call(journey.querySelectorAll(".ra"));
+  var sesia = doc.getElementById("sesia");
+  var sesiaTrack = sesia.querySelector(".sticky-track");
+  var sesiaPhoto = doc.getElementById("sesia-photo");
+  var phases = Array.prototype.slice.call(sesia.querySelectorAll(".phase"));
+  var rosa = doc.getElementById("monte-rosa");
+  var rosaTrack = rosa.querySelector(".sticky-track");
+  var rosaPhoto = doc.getElementById("rosa-photo");
+  var rosaTitle = doc.getElementById("rosa-title");
+  var sightPath = doc.getElementById("sight-reveal");
+
+  /* ---------- fallback immagini ---------- */
+  Array.prototype.forEach.call(doc.querySelectorAll("img.ph-img"), function(img){
+    function fail(){
+      var fig = img.closest(".ph");
+      if(fig) fig.classList.add("ph-failed");
+      scheduleMeasure();
+    }
+    if(img.complete && img.naturalWidth === 0 && img.src) fail();
+    img.addEventListener("error", fail, {once:true});
+    img.addEventListener("load", function(){ scheduleMeasure(); }, {once:true});
+  });
+
+  /* ---------- geometria ---------- */
+  var G = { wTop:0, wH:1, pts:[], lens:[], frac:[], ay:[], L:1, chapters:[], stops:[], docH:1, sightL:1 };
+  var measureTimer = null;
+  function scheduleMeasure(){
+    if(measureTimer) return;
+    measureTimer = setTimeout(function(){ measureTimer = null; measure(); update(); }, 180);
+  }
+
+  function catmull(points){
+    if(points.length < 2) return "";
+    var d = "M " + points[0].x.toFixed(1) + " " + points[0].y.toFixed(1);
+    for(var i=0;i<points.length-1;i++){
+      var p0 = points[i-1] || points[i];
+      var p1 = points[i];
+      var p2 = points[i+1];
+      var p3 = points[i+2] || p2;
+      var c1x = p1.x + (p2.x-p0.x)/6, c1y = p1.y + (p2.y-p0.y)/6;
+      var c2x = p2.x - (p3.x-p1.x)/6, c2y = p2.y - (p3.y-p1.y)/6;
+      d += " C " + c1x.toFixed(1)+" "+c1y.toFixed(1)+", "+c2x.toFixed(1)+" "+c2y.toFixed(1)+", "+p2.x.toFixed(1)+" "+p2.y.toFixed(1);
+    }
+    return d;
+  }
+
+  function measure(){
+    var sy = window.scrollY || window.pageYOffset;
+    var vh = window.innerHeight;
+    var wr = svg.getBoundingClientRect();
+    G.wTop = wr.top + sy;
+    G.wH = Math.max(wr.height, 1);
+    var wide = wideQuery.matches;
+
+    /* punti del percorso */
+    G.pts = []; G.ay = [];
+    anchors.forEach(function(a){
+      var r = a.getBoundingClientRect();
+      var x = r.left - wr.left;
+      var y = r.top - wr.top;
+      if(a.hasAttribute("data-in-stage")){
+        var stage = a.closest(".sticky-stage");
+        var track = a.closest(".sticky-track");
+        if(stage && track){
+          var sr = stage.getBoundingClientRect();
+          var tr = track.getBoundingClientRect();
+          y = (tr.top - wr.top) + (r.top - sr.top);
+        }
+      }
+      if(!wide) x = 16;
+      G.pts.push({x:x, y:y});
+      G.ay.push(y + G.wTop);
+    });
+    /* monotonia per la mappatura scroll */
+    for(var i=1;i<G.ay.length;i++){ if(G.ay[i] <= G.ay[i-1]) G.ay[i] = G.ay[i-1] + 1; }
+
+    var d = catmull(G.pts);
+    basePath.setAttribute("d", d);
+    progPath.setAttribute("d", d);
+    svg.setAttribute("viewBox", "0 0 " + Math.max(wr.width,1) + " " + G.wH);
+    G.L = Math.max(progPath.getTotalLength(), 1);
+    progPath.style.strokeDasharray = G.L + " " + G.L;
+
+    /* frazioni di lunghezza cumulata (corde) */
+    G.frac = [0];
+    var tot = 0;
+    for(i=1;i<G.pts.length;i++){
+      tot += Math.hypot(G.pts[i].x-G.pts[i-1].x, G.pts[i].y-G.pts[i-1].y);
+      G.frac.push(tot);
+    }
+    for(i=0;i<G.frac.length;i++) G.frac[i] = tot>0 ? G.frac[i]/tot : 0;
+
+    /* estremità */
+    if(G.pts.length){
+      var last = G.pts[G.pts.length-1];
+      endMark.setAttribute("transform","translate("+last.x+","+last.y+")");
+      endMark.setAttribute("opacity","1");
+      var first = G.pts[0];
+      shield.setAttribute("transform","translate("+(first.x+34)+","+(first.y-26)+")");
+      shield.setAttribute("opacity","1");
+    }
+
+    /* capitoli e tappe */
+    G.chapters = chapters.map(function(s){
+      var r = s.getBoundingClientRect();
+      return { el:s, top:r.top+sy, num:s.getAttribute("data-chapter"), title:s.getAttribute("data-title") };
+    });
+    G.stops = stopEls.map(function(el){
+      var y;
+      if(el.dataset.scene === "sesia"){
+        var tr = sesiaTrack.getBoundingClientRect();
+        var idx = +el.dataset.phase || 0;
+        y = tr.top + sy + (idx/3) * Math.max(tr.height - vh, 0) + vh*0.4;
+      } else {
+        y = el.getBoundingClientRect().top + sy;
+      }
+      return { el:el, n:+el.dataset.stop, y:y };
+    });
+    G.docH = Math.max(doc.body.scrollHeight, root.scrollHeight);
+
+    /* linea dello sguardo */
+    try{ G.sightL = Math.max(sightPath.getTotalLength(),1); }catch(e){ G.sightL = 1; }
+    sightPath.style.strokeDasharray = G.sightL + " " + G.sightL;
+    sightPath.style.strokeDashoffset = reduced() ? "0" : String(G.sightL);
+  }
+
+  /* ---------- mappatura scroll → lunghezza ---------- */
+  function scrollToFrac(centerY){
+    var ay = G.ay, fr = G.frac;
+    if(!ay.length) return 0;
+    if(centerY <= ay[0]){
+      var t0 = clamp((centerY - G.wTop) / Math.max(ay[0]-G.wTop,1), 0, 1);
+      return t0 * fr[0];
+    }
+    for(var i=0;i<ay.length-1;i++){
+      if(centerY <= ay[i+1]){
+        var t = clamp((centerY-ay[i]) / Math.max(ay[i+1]-ay[i],1), 0, 1);
+        return fr[i] + t*(fr[i+1]-fr[i]);
+      }
+    }
+    var endY = G.wTop + G.wH;
+    var t1 = clamp((centerY - ay[ay.length-1]) / Math.max(endY - ay[ay.length-1],1), 0, 1);
+    return fr[fr.length-1] + t1*(1-fr[fr.length-1]);
+  }
+
+  /* ---------- update ---------- */
+  var lastChip = "";
+  function update(){
+    var sy = window.scrollY || window.pageYOffset;
+    var vh = window.innerHeight;
+    var rm = reduced();
+
+    /* avanzamento pagina */
+    var pageP = clamp(sy / Math.max(G.docH - vh, 1), 0, 1);
+    progressBar.style.transform = "scaleX(" + pageP.toFixed(4) + ")";
+
+    /* strada */
+    var f = scrollToFrac(sy + vh*0.55);
+    progPath.style.strokeDashoffset = (G.L * (1-f)).toFixed(1);
+    var pt = progPath.getPointAtLength(G.L * f);
+    marker.setAttribute("transform","translate("+pt.x.toFixed(1)+","+pt.y.toFixed(1)+")");
+    marker.setAttribute("opacity","1");
+
+    /* capitolo corrente */
+    var probe = sy + vh*0.45, cur = G.chapters[0];
+    for(var i=0;i<G.chapters.length;i++){ if(G.chapters[i].top <= probe) cur = G.chapters[i]; }
+    if(cur){
+      var label = cur.num + "|" + cur.title;
+      if(label !== lastChip){
+        lastChip = label;
+        chipNum.textContent = cur.num;
+        chipName.textContent = cur.title;
+      }
+    }
+
+    /* scena sticky: il Sesia */
+    var trackH = sesiaTrack.offsetHeight;
+    var span = trackH - vh;
+    if(!rm && span > 4){
+      var top = sesia.getBoundingClientRect().top + sy;
+      var t = clamp((sy - top)/span, 0, 1);
+      sesiaPhoto.style.transform = "translate3d(0," + ((t*6)-3).toFixed(2) + "%,0) scale(1.08)";
+      for(i=0;i<phases.length;i++){
+        var lo = i/phases.length - 0.08;
+        var hi = (i+1)/phases.length + 0.08;
+        var op = clamp(Math.min(t-lo, hi-t)/0.08, 0, 1);
+        phases[i].style.opacity = op.toFixed(3);
+        phases[i].style.transform = "translateY(" + ((1-op)*18).toFixed(1) + "px)";
+        phases[i].classList.toggle("on", op>0.5);
+        phases[i].style.pointerEvents = op>0.5 ? "auto" : "none";
+      }
+    } else if(rm){
+      sesiaPhoto.style.transform = "none";
+    }
+
+    /* scena sticky: Monte Rosa */
+    var rTrackH = rosaTrack.offsetHeight;
+    var rSpan = rTrackH - vh;
+    if(!rm && rSpan > 4){
+      var rTop = rosa.getBoundingClientRect().top + sy;
+      var rt = clamp((sy - rTop)/rSpan, 0, 1);
+      rosaPhoto.style.transform = "scale(" + (1 + rt*0.10).toFixed(4) + ")";
+      rosaTitle.style.opacity = clamp((rt-0.06)/0.22, 0, 1).toFixed(3);
+      sightPath.style.strokeDashoffset = (G.sightL * (1 - clamp(rt*1.5,0,1))).toFixed(2);
+    } else if(rm){
+      rosaPhoto.style.transform = "none";
+      rosaTitle.style.opacity = "1";
+      sightPath.style.strokeDashoffset = "0";
+    }
+  }
+
+  var ticking = false;
+  function onScroll(){
+    if(ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){ ticking = false; update(); });
+  }
+  window.addEventListener("scroll", onScroll, {passive:true});
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){ measure(); update(); }, 150);
+  });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ measure(); update(); });
+  window.addEventListener("load", function(){ measure(); update(); });
+  if(rmQuery.addEventListener) rmQuery.addEventListener("change", function(){ measure(); update(); });
+  if(wideQuery.addEventListener) wideQuery.addEventListener("change", function(){ measure(); update(); });
+
+  /* ---------- reveal ---------- */
+  if("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ e.target.classList.toggle("in", e.isIntersecting); });
+    }, {rootMargin:"0px 0px -8% 0px", threshold:0.05});
+    Array.prototype.forEach.call(doc.querySelectorAll(".reveal"), function(el){ io.observe(el); });
+  } else {
+    Array.prototype.forEach.call(doc.querySelectorAll(".reveal"), function(el){ el.classList.add("in"); });
+  }
+
+  /* ---------- galleria ---------- */
+  var gal = doc.getElementById("gallery");
+  var galPrev = doc.getElementById("gal-prev");
+  var galNext = doc.getElementById("gal-next");
+  function galStep(){
+    var card = gal.querySelector(".card");
+    return card ? card.offsetWidth + 24 : 320;
+  }
+  function galMove(dir){
+    gal.scrollBy({left: dir*galStep(), behavior: reduced() ? "auto" : "smooth"});
+  }
+  function galSync(){
+    var max = gal.scrollWidth - gal.clientWidth;
+    galPrev.disabled = gal.scrollLeft <= 2;
+    galNext.disabled = gal.scrollLeft >= max-2;
+  }
+  galPrev.addEventListener("click", function(){ galMove(-1); });
+  galNext.addEventListener("click", function(){ galMove(1); });
+  gal.addEventListener("scroll", function(){ requestAnimationFrame(galSync); }, {passive:true});
+  gal.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight"){ e.preventDefault(); galMove(1); }
+    else if(e.key === "ArrowLeft"){ e.preventDefault(); galMove(-1); }
+    else if(e.key === "Home"){ e.preventDefault(); gal.scrollTo({left:0, behavior: reduced()?"auto":"smooth"}); }
+    else if(e.key === "End"){ e.preventDefault(); gal.scrollTo({left:gal.scrollWidth, behavior: reduced()?"auto":"smooth"}); }
+  });
+
+  /* ---------- dialogo ---------- */
+  var dialog = doc.getElementById("dialog-299");
+  var list = doc.getElementById("stop-list");
+  var listBtns = Array.prototype.slice.call(list.querySelectorAll("button"));
+  var dKicker = doc.getElementById("detail-kicker");
+  var dName = doc.getElementById("detail-name");
+  var dText = doc.getElementById("detail-text");
+  var dGo = doc.getElementById("detail-go");
+  var dClose = doc.getElementById("dialog-close");
+  var selected = 1, pendingGo = 0, lastOpener = null;
+
+  function selectStop(n, scrollList){
+    selected = n;
+    var s = STOPS[n-1];
+    dKicker.textContent = "Tappa " + pad(s.n) + " · " + s.ch;
+    dName.textContent = s.name;
+    dText.textContent = s.text;
+    listBtns.forEach(function(b){
+      var on = +b.dataset.stop === n;
+      if(on) b.setAttribute("aria-current","true"); else b.removeAttribute("aria-current");
+      if(on && scrollList) b.scrollIntoView({block:"nearest"});
+    });
+  }
+  function currentStop(){
+    var probe = (window.scrollY||0) + window.innerHeight*0.5, best = 1;
+    G.stops.forEach(function(s){ if(s.y <= probe) best = s.n; });
+    return best;
+  }
+  Array.prototype.forEach.call(doc.querySelectorAll("[data-open-dialog]"), function(btn){
+    btn.addEventListener("click", function(){
+      lastOpener = btn;
+      selectStop(currentStop(), true);
+      if(typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open","");
+    });
+  });
+  list.addEventListener("click", function(e){
+    var b = e.target.closest("button[data-stop]");
+    if(b) selectStop(+b.dataset.stop, false);
+  });
+  list.addEventListener("keydown", function(e){
+    if(e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    var idx = listBtns.indexOf(doc.activeElement);
+    if(idx < 0) return;
+    e.preventDefault();
+    var next = clamp(idx + (e.key==="ArrowDown"?1:-1), 0, listBtns.length-1);
+    listBtns[next].focus();
+    selectStop(+listBtns[next].dataset.stop, true);
+  });
+  dClose.addEventListener("click", function(){ dialog.close(); });
+  dialog.addEventListener("click", function(e){ if(e.target === dialog) dialog.close(); });
+  dGo.addEventListener("click", function(){
+    pendingGo = selected;
+    dialog.returnValue = "go";
+    dialog.close();
+  });
+  dialog.addEventListener("close", function(){
+    if(dialog.returnValue === "go" && pendingGo){
+      var n = pendingGo; pendingGo = 0;
+      requestAnimationFrame(function(){ goToStop(n); });
+    } else if(lastOpener){
+      lastOpener.focus();
+    }
+    dialog.returnValue = "";
+  });
+
+  function highlight(el){
+    el.classList.add("is-hl");
+    setTimeout(function(){ el.classList.remove("is-hl"); }, 2800);
+  }
+  function goToStop(n){
+    var el = doc.getElementById("stop-" + pad(n));
+    if(!el) return;
+    var rm = reduced();
+    var behavior = rm ? "auto" : "smooth";
+    var headerOff = 84;
+    if(el.dataset.scene === "sesia" && !rm){
+      var trackH = sesiaTrack.offsetHeight;
+      var span = Math.max(trackH - window.innerHeight, 0);
+      var idx = +el.dataset.phase || 0;
+      var top = sesia.getBoundingClientRect().top + (window.scrollY||0);
+      window.scrollTo({top: top + span*(idx/3 + 0.05), behavior: behavior});
+    } else {
+      var y = el.getBoundingClientRect().top + (window.scrollY||0) - headerOff;
+      window.scrollTo({top: Math.max(y,0), behavior: behavior});
+    }
+    highlight(el);
+    el.setAttribute("tabindex","-1");
+    el.focus({preventScroll:true});
+  }
+
+  /* ---------- avvio ---------- */
+  measure();
+  update();
+  galSync();
+  if(reduced()) root.classList.add("rm");
+  rmQuery.addEventListener && rmQuery.addEventListener("change", function(){
+    root.classList.toggle("rm", reduced());
+  });
+})();
+</script>
+</body>
+</html>

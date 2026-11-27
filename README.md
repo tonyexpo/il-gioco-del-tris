@@ -121,7 +121,7 @@ src/
 | `tictactoe22` | Kimi K3.1 Pro (via OpenRouter) — batch di test multipli (tris3d, snake3d, diorama Natale, città di Minas Tirith in Blender), vedi nota |
 | `tictactoe23` | Qwen 3.8 27B IQ2_S (UD 3.1, ultima quantizzazione del team Unsloth) — batch di test multipli (hello world, tris JS vanilla, classificazione 200 email, sito Valsesia), vedi nota |
 | `tictactoe24` | Fable 5.2 — città di Minas Tirith in Blender, tris3d, snake3d, diorama 3D Natale, vedi nota |
-| `tictactoe25` | Qwen 3.8 27B IQ2_XSS (UD 3.1, Unsloth) — batch di test multipli (hello world, tris JS vanilla, tris3d), QA di GPT-6-Astra, vedi nota |
+| `tictactoe25` | Qwen 3.8 27B IQ2_XSS (UD 3.1, Unsloth) — batch di test multipli (hello world, tris JS vanilla, tris3d rifatto con il LoRA di Harness-Hub), QA di GPT-6-Astra, vedi nota |
 | `tictactoe26` | Qwen4 Max — batch di test multipli (diorama Natale, snake3d, sito Valsesia, landing page "Redline City", modello Blender di Babbo Natale), vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
@@ -359,17 +359,17 @@ tictactoe24/
 
 Come le altre cartelle batch, raccoglie più task eseguiti dallo stesso
 modello, **Qwen 3.8 27B** alla quantizzazione **IQ2_XSS (UD 3.1)**, provato
-stavolta con quattro strumenti diversi in sequenza — **LM Studio Bionic**,
+con quattro strumenti diversi in sequenza — **LM Studio Bionic**,
 **Unsloth Dynamic Desktop**, **Cline CLI** e **Pi Agent** — con la QA del
-codice affidata a **GPT-6-Astra**:
+codice affidata a **GPT-6-Astra**. Il `tris3d.html` è stato poi rifatto in
+un secondo passaggio con l'aggiunta del **LoRA di Harness-Hub**:
 
 ```
 tictactoe25/
   helloworld.html → file di prova minimo, verifica scrittura file
   tris.html        → tris in JS vanilla, single-file
   tris-qa.md        → QA sul tris
-  tris3d.html        → tris 3D minecraft-style (JS vanilla + three.js)
-  tris3d-qa.md        → QA sul tris 3D
+  tris3d.html        → tris 3D minecraft-style (JS vanilla + three.js), rifatto con il LoRA di Harness-Hub
 ```
 
 ## tictactoe26 — batch di test con Qwen4 Max

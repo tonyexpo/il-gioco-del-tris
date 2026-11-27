@@ -1,0 +1,1846 @@
+
+ype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leonardo da Vinci — Codex Interattivo</title>
+<meta name="description" content="Un sito one-page interattivo e animato dedicato a Leonardo da Vinci: pittore, ingegnere, anatomista, inventore. Uomo Vitruviano interattivo, taccuini, schizzi, voci di galleria.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=IM+Fell+English:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============ Tokens ============ */:root{
+--bg-dark:#1a110a;  --bg-darker:#120b06;  --parchment:#f1e0bd;  --parchment-2:#d9bf8a;  --sepia:#8a6a43;  --sepia-2:#b38a52;  --terra:#a2481f;  --gold:#e8a21c;  --sanguigna:#c8321e;  --verde:#3fae95;  --ink:#2a1b0f;  --maxw:1380px;  --header-h:4.4rem;  --ticker-h:44px;}
+*{
+box-sizing:border-box;margin:0;padding:0}
+html{
+scroll-behavior:smooth}
+body{
+font-family:'IM Fell English',Georgia,serif;  background:var(--bg-darker);  color:var(--parchment);  line-height:1.65;  overflow-x:hidden;  cursor:none;}
+@media (hover:none){
+body{
+cursor:auto}
+}
+::selection{
+background:var(--gold);color:var(--ink)}
+:focus-visible{
+outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+button{
+font:inherit;cursor:none}
+a{
+cursor:none;color:inherit}
+input,select,textarea{
+cursor:text;font:inherit}
+h1,h2,h3{
+font-family:'Cinzel',Georgia,serif;line-height:1.05;letter-spacing:.02em;font-weight:700}
+.mono{
+font-family:'JetBrains Mono',ui-monospace,monospace}
+.serif{
+font-family:'IM Fell English',Georgia,serif}
+canvas{
+display:block}
+img{
+max-width:100%}
+/* ============ Background / cursor layers ============ */#bgCanvas{
+position:fixed;inset:0;z-index:-2;width:100%;height:100%;background:var(--bg-darker)}
+#inkCanvas{
+position:fixed;inset:0;z-index:9600;pointer-events:none;mix-blend-mode:screen}
+#cursor{
+position:fixed;left:0;top:0;z-index:9800;pointer-events:none;  width:34px;height:34px;margin:-17px 0 0 -17px;  transition:transform .08s linear;  will-change:transform;  display:flex;align-items:center;justify-content:center;}
+#cursor svg{
+width:100%;height:100%;filter:drop-shadow(0 0 4px rgba(232,162,28,.55))}
+#cursor.is-hover{
+transform:scale(1.35) rotate(-12deg)}
+#cursor .cursor-dot{
+position:absolute;width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+@media (hover:none){
+#cursor{
+display:none}
+}
+/* ============ Header ============ */.site-header{
+position:fixed;top:0;left:0;right:0;z-index:900;height:var(--header-h);  display:flex;align-items:center;justify-content:space-between;gap:1rem;  padding:0 clamp(.9rem,3vw,2rem);  background:rgba(18,11,6,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);  border-bottom:1px solid rgba(179,138,82,.28);  transition:background .35s;}
+.site-header.is-scrolled{
+background:rgba(18,11,6,.9)}
+.brand{
+display:flex;align-items:center;gap:.6rem;text-decoration:none;font-family:'Cinzel',serif;font-weight:700;letter-spacing:.24em;font-size:.92rem;color:var(--parchment);white-space:nowrap}
+.brand .brand-gear{
+display:block;animation:gear-spin 22s linear infinite}
+.brand:hover{
+color:var(--gold)}
+.gear-svg{
+width:26px;height:26px;stroke:var(--gold);fill:none;stroke-width:2}
+.site-nav{
+display:flex;align-items:center;gap:clamp(.4rem,1.4vw,1.25rem)}
+.site-nav a{
+display:flex;align-items:baseline;gap:.32rem;text-decoration:none;  font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;  color:rgba(241,224,189,.72);white-space:nowrap;transition:color .25s;}
+.site-nav a b{
+font-size:.58rem;color:var(--gold);font-weight:500}
+.site-nav a:hover,.site-nav a:focus-visible{
+color:var(--gold)}
+.site-nav a.is-active{
+color:var(--gold)}
+.site-nav a.is-active b{
+color:var(--sanguigna)}
+.header-actions{
+display:flex;align-items:center;gap:.5rem}
+.ghost-btn{
+font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;  background:transparent;color:var(--parchment-2);border:1px solid rgba(179,138,82,.5);  border-radius:6px;padding:.42rem .7rem;transition:all .25s;white-space:nowrap;}
+.ghost-btn:hover,.ghost-btn:focus-visible{
+color:var(--gold);border-color:var(--gold);background:rgba(232,162,28,.08)}
+.ghost-btn.is-on{
+color:var(--verde);border-color:var(--verde);background:rgba(63,174,149,.1)}
+#burger{
+display:none}
+@media (max-width:1060px){
+.site-nav{
+display:none;position:absolute;top:var(--header-h);right:0;left:0;z-index:899;    flex-direction:column;align-items:stretch;gap:0;    background:rgba(18,11,6,.97);border-bottom:1px solid rgba(179,138,82,.35);    padding:.6rem 0;  }
+.site-nav.is-open{
+display:flex}
+.site-nav a{
+padding:.85rem 1.4rem;border-bottom:1px solid rgba(179,138,82,.14);font-size:.85rem}
+#burger{
+display:inline-block}
+}
+/* ============ Rail progress ============ */#rail{
+position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:850;  display:flex;flex-direction:column;align-items:center;gap:.55rem;  padding:.7rem .5rem;border:1px solid rgba(179,138,82,.35);border-radius:12px;  background:rgba(18,11,6,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+#rail svg.minivitruvio{
+width:34px;height:74px;opacity:.85}
+.rail-track{
+position:relative;width:6px;height:110px;border-radius:99px;background:rgba(179,138,82,.22);overflow:hidden}
+.rail-fill{
+position:absolute;top:0;left:0;right:0;height:0%;background:linear-gradient(var(--gold),var(--terra));border-radius:99px;transition:height .2s linear}
+.rail-meta{
+display:flex;flex-direction:column;align-items:center;gap:.1rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--parchment-2);letter-spacing:.1em}
+.rail-meta #railPct{
+color:var(--gold);font-size:.72rem;font-weight:700}
+.rail-curio{
+font-family:'JetBrains Mono',monospace;font-size:.66rem;color:var(--gold);letter-spacing:.12em;border-top:1px solid rgba(179,138,82,.3);padding-top:.4rem}
+@media (max-width:1280px){
+#rail{
+display:none}
+}
+/* ============ Shared section ============ */main{
+position:relative;z-index:1}
+section{
+position:relative;scroll-margin-top:var(--header-h)}
+.section-pad{
+padding:clamp(4.5rem,9vw,7.5rem) clamp(1.1rem,6vw,4.5rem)}
+.wrap{
+max-width:var(--maxw);margin:0 auto}
+.eyebrow{
+font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);display:flex;align-items:center;gap:.7rem}
+.eyebrow::before{
+content:"";display:block;width:36px;height:1px;background:var(--gold)}
+h2{
+font-size:clamp(1.9rem,4.6vw,3.3rem);color:var(--parchment);margin:.7rem 0 1.2rem}
+.parchment-sec{
+background:linear-gradient(180deg,rgba(241,224,189,.06),rgba(217,191,138,.03));border-block:1px solid rgba(179,138,82,.22)}
+.parchment-sec h2{
+color:var(--parchment)}
+.parchment-sec .lead{
+color:rgba(241,224,189,.78)}
+/* ============ Hero / Intro ============ */#intro{
+min-height:100vh;display:flex;align-items:center;padding:calc(var(--header-h) + 1rem) clamp(1.1rem,4vw,3rem) 6rem;overflow:hidden}
+.hero-grid{
+max-width:var(--maxw);margin:0 auto;width:100%;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(1.5rem,4vw,3.5rem);align-items:center}
+@media (max-width:980px){
+.hero-grid{
+grid-template-columns:1fr}
+}
+.boot{
+background:rgba(14,9,4,.78);border:1px solid rgba(179,138,82,.45);  border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 10px 40px rgba(0,0,0,.45);  max-width:520px;margin-bottom:1.4rem;}
+.boot-bar{
+display:flex;align-items:center;gap:.4rem;padding:.45rem .6rem;background:rgba(60,36,16,.5);border-bottom:1px solid rgba(179,138,82,.3);font-family:'JetBrains Mono',monospace;font-size:.62rem;color:rgba(241,224,189,.6);letter-spacing:.08em}
+.boot-bar .dot{
+width:9px;height:9px;border-radius:50%;background:var(--sanguigna)}
+.boot-bar .dot:nth-child(2){
+background:var(--gold)}
+.boot-bar .dot:nth-child(3){
+background:var(--verde)}
+.boot-bar span.title{
+margin-left:.4rem}
+.boot-body{
+padding:.7rem .8rem;min-height:118px}
+#bootLines{
+font-family:'JetBrains Mono',monospace;font-size:.74rem;color:var(--parchment-2);line-height:1.9;min-height:78px}
+.mirror-line{
+display:block;opacity:0;transform:scaleX(-1);transform-origin:center;color:var(--parchment);transition:opacity .7s ease;font-size:.72rem;line-height:1.9;text-align:left}
+.mirror-line .ok{
+color:var(--verde)}
+.mirror-line .pct{
+color:var(--gold)}
+.boot-hud{
+display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;border-top:1px dashed rgba(179,138,82,.35);padding:.5rem .7rem}
+#introPct{
+color:var(--gold);font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:.1em;font-size:.8rem}
+#coords{
+font-family:'JetBrains Mono',monospace;font-size:.66rem;color:rgba(241,224,189,.62);letter-spacing:.08em}
+#audioBtn{
+font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.12em;background:rgba(63,174,149,.12);color:var(--verde);border:1px solid rgba(63,174,149,.5);border-radius:6px;padding:.3rem .55rem;transition:all .25s}
+#audioBtn[aria-pressed="true"]{
+background:rgba(194,50,30,.14);color:var(--sanguigna);border-color:rgba(194,50,30,.5)}
+h1.hero-title{
+font-size:clamp(2.4rem,6.4vw,4.6rem);font-weight:900;letter-spacing:.04em;line-height:.98;margin:.2rem 0 .6rem;color:var(--parchment)}
+h1 .glitch{
+position:relative;display:inline-block}
+.glitch::before,.glitch::after{
+content:attr(data-text);position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.glitch::before{
+color:var(--terra);animation:glitch-a 2.7s infinite steps(1)}
+.glitch::after{
+color:var(--verde);animation:glitch-b 3.1s infinite steps(1)}
+@keyframes glitch-a{
+0%,84%,100%{
+transform:translate(0);clip-path:inset(0 0 0 0);opacity:0}
+85%{
+transform:translate(-5px,1px);clip-path:inset(12% 0 40% 0);opacity:.9}
+88%{
+transform:translate(4px,-2px);clip-path:inset(58% 0 8% 0);opacity:.8}
+91%{
+transform:translate(-3px,2px);clip-path:inset(30% 0 55% 0);opacity:.85}
+}
+@keyframes glitch-b{
+0%,72%,100%{
+transform:translate(0);clip-path:inset(0 0 0 0);opacity:0}
+74%{
+transform:translate(5px,-1px);clip-path:inset(50% 0 22% 0);opacity:.75}
+79%{
+transform:translate(-4px,2px);clip-path:inset(4% 0 70% 0);opacity:.85}
+85%{
+transform:translate(2px,-3px);clip-path:inset(74% 0 4% 0);opacity:.7}
+}
+.ink-bleed::before,.ink-bleed::after{
+content:attr(data-text);position:absolute;inset:0;pointer-events:none;opacity:0}
+.ink-bleed:hover::after{
+opacity:.5;color:var(--sanguigna);animation:ink-bleed .5s ease-out}
+@keyframes ink-bleed{
+0%{
+transform:scale(1);filter:blur(0)}
+100%{
+transform:scale(1.015);filter:blur(1px)}
+}
+.subtitle{
+font-family:'IM Fell English',serif;font-style:italic;font-size:clamp(1rem,1.9vw,1.35rem);color:var(--parchment-2);letter-spacing:.06em}
+.scroll-hint{
+margin-top:1.7rem;display:flex;align-items:center;gap:.7rem;font-family:'JetBrains Mono',monospace;letter-spacing:.3em;font-size:.66rem;color:var(--gold);text-transform:uppercase;text-decoration:none}
+.scroll-hint i{
+font-style:normal;animation:bob 1.3s ease-in-out infinite}
+@keyframes bob{
+0%,100%{
+transform:translateY(0)}
+50%{
+transform:translateY(7px)}
+}
+.hero-vitruvio{
+position:relative;display:flex;flex-direction:column;align-items:center}
+#vitruvio{
+width:min(420px,88vw);height:auto;max-height:74vh;filter:drop-shadow(0 0 24px rgba(232,162,28,.16))}
+.vitruvio-caption{
+display:flex;flex-direction:column;align-items:center;gap:.2rem;margin-top:.6rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.18em;color:var(--parchment-2);text-align:center}
+#vitMode{
+color:var(--gold)}
+.vitruvio-caption .hint{
+color:rgba(241,224,189,.42);letter-spacing:.1em}
+.mobile-hint{
+display:none}
+/* ============ Section transition ============ */.section-flip{
+transform-origin:top center}
+/* ============ Cards (Cosa faceva) ============ */.cards-grid{
+display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:1.1rem;margin-top:2.2rem}
+.card{
+position:relative;border:1px solid rgba(179,138,82,.4);border-radius:14px;overflow:hidden;  background:linear-gradient(160deg,#241709 0%,#1a110a 70%);  padding:1.25rem 1.1rem 1.4rem;text-decoration:none;color:var(--parchment);  transition:transform .35s ease,border-color .35s,box-shadow .35s;}
+.card:hover,.card:focus-visible{
+transform:translateY(-6px);border-color:var(--gold);box-shadow:0 18px 44px rgba(0,0,0,.5),0 0 0 1px rgba(232,162,28,.3)}
+.card .ico{
+height:86px;display:flex;align-items:center;justify-content:center;margin-bottom:.6rem;color:var(--gold)}
+.card h3{
+font-size:1.05rem;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.35rem}
+.card p{
+font-size:.92rem;color:rgba(241,224,189,.8);line-height:1.5}
+.card .num{
+position:absolute;top:.55rem;right:.8rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:rgba(179,138,82,.85);letter-spacing:.2em}
+.svg-anim{
+width:100%;height:100%;color:inherit}
+.gear-spin{
+animation:gear-spin 5s linear infinite;transform-origin:center;transform-box:fill-box}
+@keyframes gear-spin{
+to{
+transform:rotate(360deg)}
+}
+.wing-flap{
+animation:wing-flap 0.9s ease-in-out infinite;transform-origin:center bottom;transform-box:fill-box}
+@keyframes wing-flap{
+0%,100%{
+transform:rotate(-10deg) scaleY(1)}
+50%{
+transform:rotate(14deg) scaleY(.92)}
+}
+.stroke-draw{
+stroke-dasharray:320;stroke-dashoffset:320;animation:draw 2.6s ease-in-out infinite alternate}
+@keyframes draw{
+to{
+stroke-dashoffset:0}
+}
+.wave-move{
+animation:wave-move 2.4s ease-in-out infinite alternate}
+@keyframes wave-move{
+to{
+transform:translateX(-26px)}
+}
+.note-float{
+animation:note-float 2.2s ease-in-out infinite}
+@keyframes note-float{
+0%,100%{
+transform:translateY(0);opacity:.4}
+50%{
+transform:translateY(-12px);opacity:1}
+}
+.strings-vib{
+animation:strings-vib 1.1s linear infinite alternate}
+@keyframes strings-vib{
+to{
+transform:scaleY(1.06)}
+}
+.brush-swipe{
+animation:brush-swipe 3s ease-in-out infinite alternate}
+@keyframes brush-swipe{
+to{
+transform:translateX(34px)}
+}
+/* ============ Competenze ============ */.skills-layout{
+display:grid;grid-template-columns:1.35fr .85fr;gap:clamp(1.2rem,3vw,2.6rem);margin-top:2rem;align-items:start}
+@media (max-width:980px){
+.skills-layout{
+grid-template-columns:1fr}
+}
+.skill{
+margin-bottom:1.35rem}
+.skill-head{
+display:flex;justify-content:space-between;align-items:baseline;font-family:'JetBrains Mono',monospace;font-size:.78rem;letter-spacing:.1em;color:var(--parchment);margin-bottom:.4rem}
+.skill-head b{
+color:var(--gold);font-weight:700}
+.skill-track{
+height:12px;border-radius:99px;background:rgba(179,138,82,.18);border:1px solid rgba(179,138,82,.4);overflow:hidden;position:relative}
+.skill-fill{
+height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--terra),var(--gold));box-shadow:0 0 12px rgba(232,162,28,.5);transition:width 1.6s cubic-bezier(.16,1,.3,1)}
+.skill-sub{
+font-family:'JetBrains Mono',monospace;font-size:.6rem;color:rgba(241,224,189,.45);letter-spacing:.14em;margin-top:.3rem;text-transform:uppercase}
+.warnings-box{
+border:1px solid rgba(194,50,30,.55);border-radius:14px;padding:1.3rem 1.3rem 1.1rem;background:linear-gradient(170deg,rgba(194,50,30,.12),rgba(194,50,30,.03));position:relative}
+.warnings-box h3{
+font-size:1rem;color:var(--sanguigna);letter-spacing:.22em;text-transform:uppercase;margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem}
+.warnings-box ul{
+list-style:none;font-family:'IM Fell English',serif;color:rgba(241,224,189,.85);font-size:1rem}
+.warnings-box li{
+padding:.5rem 0;border-bottom:1px dashed rgba(179,138,82,.25);display:flex;gap:.55rem}
+.warnings-box li:last-child{
+border-bottom:none}
+.warnings-box li .sym{
+color:var(--terra);flex:none}
+/* ============ Opere ============ */.opere-grid{
+display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.4rem;margin-top:2.2rem}
+.opera{
+position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(179,138,82,.4);  background:linear-gradient(180deg,#241709,#181008);  text-align:left;padding:0;transition:border-color .3s,box-shadow .3s;transform-style:preserve-3d;will-change:transform;}
+.opera:hover{
+border-color:var(--gold);box-shadow:0 22px 50px rgba(0,0,0,.5)}
+.opera .thumb{
+position:relative;height:200px;background:  radial-gradient(ellipse at 30% 20%,rgba(217,191,138,.16),transparent 60%),  radial-gradient(ellipse at 70% 85%,rgba(162,72,31,.18),transparent 55%),#2a1b0f;  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.opera .thumb svg{
+width:100%;height:100%}
+.opera .meta{
+padding:.9rem 1rem 1.05rem;border-top:1px solid rgba(179,138,82,.28)}
+.opera .meta h3{
+font-size:.98rem;color:var(--parchment);letter-spacing:.06em;text-transform:uppercase}
+.opera .meta p{
+font-size:.82rem;color:rgba(241,224,189,.62);margin-top:.2rem}
+.opera .cta{
+display:inline-flex;margin-top:.6rem;font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.2em;color:var(--gold);text-transform:uppercase}
+/* ============ Taccuini ============ */.taccuini-list{
+display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin-top:2rem}
+.taccuino{
+position:relative;display:block;text-decoration:none;border:1px solid rgba(179,138,82,.35);border-radius:12px;padding:1.3rem 1.2rem .95rem;background:#1c120a;overflow:hidden;transition:transform .3s,border-color .3s,background .3s}
+.taccuino::after{
+content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold);transform:scaleY(0);transform-origin:top;transition:transform .4s}
+.taccuino:hover,.taccuino:focus-visible{
+transform:translateX(6px);border-color:var(--gold);background:#251a0e}
+.taccuino:hover::after{
+transform:scaleY(1)}
+.taccuino .tick{
+font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.25em;color:var(--gold);text-transform:uppercase;display:block;margin-bottom:.45rem}
+.taccuino h3{
+font-size:1.15rem;color:var(--parchment);letter-spacing:.05em}
+.taccuino p{
+font-size:.86rem;color:rgba(241,224,189,.66);margin-top:.4rem}
+.taccuino .arrow{
+position:absolute;right:1rem;bottom:.85rem;font-family:'JetBrains Mono',monospace;color:var(--sepia-2);transition:transform .3s,color .3s}
+.taccuino:hover .arrow{
+transform:translateX(8px);color:var(--gold)}
+/* ============ Manifesto ============ */#manifesto{
+text-align:center;overflow:hidden}
+.manifesto-line{
+font-family:'Cinzel',serif;font-weight:700;font-size:clamp(1.7rem,4.6vw,3.6rem);line-height:1.28;max-width:22rem;margin:0 auto;color:var(--parchment)}
+.manifesto-line .w{
+display:inline-block;opacity:0;transform:translateY(14px);margin-right:.32em;transition:opacity .4s,transform .4s}
+.manifesto-line .w.lit{
+opacity:1;transform:none}
+.manifesto-line .gold{
+color:var(--gold)}
+.manifesto-sub{
+margin-top:1.6rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.3em;color:var(--parchment-2);text-transform:uppercase}
+/* ============ Contatti ============ */.contatti-grid{
+display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(1.5rem,3.5vw,2.8rem);align-items:start;margin-top:1.4rem}
+@media (max-width:920px){
+.contatti-grid{
+grid-template-columns:1fr}
+}
+.contatti-info p{
+color:rgba(241,224,189,.75);margin-bottom:1.2rem;font-size:1.02rem}
+.contatti-info .mono-chip{
+display:inline-block;font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.16em;color:var(--gold);border:1px solid rgba(232,162,28,.5);border-radius:99px;padding:.35rem .8rem;margin:.25rem 0 .25rem 0}
+.form-card{
+border:1px solid rgba(179,138,82,.45);border-radius:16px;background:rgba(14,9,4,.7);backdrop-filter:blur(6px);padding:clamp(1.2rem,2.6vw,1.9rem);box-shadow:0 14px 50px rgba(0,0,0,.4)}
+.steps-dots{
+display:flex;gap:.5rem;justify-content:center;margin-bottom:1.2rem}
+.steps-dots i{
+width:26px;height:6px;border-radius:99px;background:rgba(179,138,82,.3);transition:background .3s}
+.steps-dots i.on{
+background:var(--gold)}
+.step{
+display:none}
+.step.active{
+display:block;animation:step-in .45s ease}
+@keyframes step-in{
+from{
+opacity:0;transform:translateY(10px)}
+to{
+opacity:1;transform:none}
+}
+.step h3{
+font-size:1.25rem;color:var(--parchment);margin-bottom:.2rem}
+.step .step-desc{
+font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.2em;color:var(--gold);text-transform:uppercase;margin-bottom:1.1rem}
+.field{
+margin-bottom:1rem}
+.field label{
+display:block;font-family:'JetBrains Mono',monospace;font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--parchment-2);margin-bottom:.4rem}
+.field input,.field select,.field textarea{
+width:100%;background:rgba(18,11,6,.9);color:var(--parchment);border:1px solid rgba(179,138,82,.45);  border-radius:8px;padding:.7rem .8rem;font-size:.95rem;transition:border-color .25s,box-shadow .25s;}
+.field input:focus,.field select:focus,.field textarea:focus{
+outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,162,28,.22)}
+.field textarea{
+min-height:110px;resize:vertical;font-family:'IM Fell English',serif}
+.radio-row{
+display:flex;gap:.6rem;flex-wrap:wrap}
+.radio-row label{
+display:flex;align-items:center;gap:.4rem;border:1px solid rgba(179,138,82,.4);border-radius:8px;padding:.5rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.1em;color:var(--parchment-2);cursor:none;transition:all .25s;margin-bottom:0}
+.radio-row input{
+accent-color:var(--gold)}
+.radio-row label.sel{
+border-color:var(--gold);color:var(--gold);background:rgba(232,162,28,.1)}
+.form-error{
+min-height:1.4rem;font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.08em;color:var(--sanguigna);margin:.5rem 0}
+.btn-primary{
+display:inline-flex;align-items:center;justify-content:center;gap:.55rem;border:none;border-radius:9px;background:linear-gradient(135deg,var(--gold),#c8860e);color:#221302;font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:.78rem;padding:.85rem 1.4rem;transition:transform .25s,box-shadow .25s;box-shadow:0 8px 24px rgba(232,162,28,.25)}
+.btn-primary:hover,.btn-primary:focus-visible{
+transform:translateY(-2px);box-shadow:0 14px 32px rgba(232,162,28,.35)}
+.btn-primary:disabled{
+opacity:.55;transform:none}
+.btn-ghost{
+display:inline-flex;align-items:center;gap:.5rem;background:transparent;color:var(--parchment-2);border:1px solid rgba(179,138,82,.45);border-radius:9px;padding:.85rem 1.3rem;font-family:'JetBrains Mono',monospace;letter-spacing:.14em;font-size:.72rem;text-transform:uppercase;transition:all .25s}
+.btn-ghost:hover{
+color:var(--gold);border-color:var(--gold)}
+.form-actions{
+display:flex;gap:.7rem;justify-content:space-between;align-items:center;margin-top:.4rem}
+.confirm{
+display:none;text-align:center;padding:1.5rem .5rem;animation:step-in .5s ease}
+.confirm.show{
+display:block}
+.confirm h3{
+font-size:1.4rem;color:var(--verde);margin:.9rem 0 .4rem}
+.confirm p{
+color:rgba(241,224,189,.78)}
+.confirm svg{
+width:74px;height:74px;margin:0 auto;display:block}
+.confirm .check-circle{
+stroke:var(--verde);stroke-width:4;fill:none;stroke-dasharray:230;stroke-dashoffset:230;animation:draw 1s .2s forwards ease-out}
+.confirm .check-mark{
+stroke:var(--verde);stroke-width:6;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .6s .8s forwards ease-out}
+/* ============ Footer ============ */footer{
+position:relative;z-index:2;border-top:1px solid rgba(179,138,82,.28);background:rgba(12,7,3,.85);padding:1.6rem clamp(1.1rem,6vw,4.5rem) calc(var(--ticker-h) + 1.4rem);display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+footer .foot-note{
+font-family:'JetBrains Mono',monospace;font-size:.64rem;letter-spacing:.16em;color:rgba(241,224,189,.55);text-transform:uppercase}
+footer nav{
+display:flex;gap:1.3rem;align-items:center}
+footer a{
+font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--parchment-2);text-decoration:none;transition:color .25s}
+footer a:hover{
+color:var(--gold)}
+/* ============ Ticker ============ */#ticker{
+position:fixed;bottom:0;left:0;right:0;z-index:900;height:var(--ticker-h);overflow:hidden;border-top:1px solid rgba(179,138,82,.35);background:linear-gradient(180deg,rgba(18,11,6,.92),rgba(12,7,3,.96));display:flex;align-items:center}
+.ticker-track{
+display:flex;white-space:nowrap;animation:ticker 46s linear infinite;will-change:transform}
+.ticker-track span{
+font-family:'JetBrains Mono',monospace;font-size:.68rem;letter-spacing:.18em;color:var(--parchment-2);padding:0 1.4rem;text-transform:uppercase}
+.ticker-track span b{
+color:var(--gold);font-weight:500}
+@keyframes ticker{
+to{
+transform:translateX(-50%)}
+}
+/* ============ Toast / HUD ============ */#toast{
+position:fixed;left:50%;bottom:calc(var(--ticker-h) + 1rem);transform:translate(-50%,140%);z-index:9500;  background:linear-gradient(135deg,rgba(30,19,8,.96),rgba(24,15,6,.96));border:1px solid var(--gold);  color:var(--parchment);font-family:'JetBrains Mono',monospace;letter-spacing:.2em;text-transform:uppercase;font-size:.7rem;  padding:.7rem 1.4rem;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 0 1px rgba(232,162,28,.35);  transition:transform .5s cubic-bezier(.16,1,.3,1);display:flex;gap:.6rem;align-items:center;white-space:nowrap;}
+#toast.show{
+transform:translate(-50%,0)}
+#toast .star{
+color:var(--gold);animation:spin-pulse 1.2s ease-in-out infinite}
+@keyframes spin-pulse{
+0%,100%{
+transform:scale(1) rotate(0)}
+50%{
+transform:scale(1.35) rotate(45deg)}
+}
+/* ============ Modal ============ */#modal{
+position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;padding:1.2rem}
+#modal[hidden]{
+display:none}
+#modal .backdrop{
+position:absolute;inset:0;background:rgba(10,6,2,.78);backdrop-filter:blur(6px)}
+.modal-card{
+position:relative;max-width:640px;width:100%;background:linear-gradient(170deg,#241709,#17100a);border:1px solid rgba(232,162,28,.5);border-radius:16px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:step-in .4s ease}
+.modal-head{
+display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:1.4rem 1.5rem .4rem}
+.modal-head h3{
+font-size:1.35rem;color:var(--gold);letter-spacing:.06em}
+#modalClose{
+background:transparent;border:1px solid rgba(179,138,82,.5);color:var(--parchment);border-radius:8px;width:38px;height:38px;font-size:1.1rem;transition:all .25s;flex:none}
+#modalClose:hover{
+color:var(--sanguigna);border-color:var(--sanguigna);transform:rotate(90deg)}
+.modal-body{
+padding:.6rem 1.5rem 1.5rem}
+.modal-body .thumb{
+height:190px;border-radius:10px;overflow:hidden;border:1px solid rgba(179,138,82,.35);background:#2a1b0f;margin-bottom:.9rem}
+.modal-body .thumb svg{
+width:100%;height:100%}
+.modal-meta{
+display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-bottom:.9rem}
+.modal-meta div{
+border:1px solid rgba(179,138,82,.3);border-radius:9px;padding:.6rem .7rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.12em;color:rgba(241,224,189,.55);text-transform:uppercase}
+.modal-meta b{
+display:block;color:var(--parchment);font-size:.85rem;letter-spacing:.05em;margin-top:.25rem}
+.modal-body p{
+color:rgba(241,224,189,.82);font-size:1rem;font-style:italic}
+/* ============ Easter egg ============ */#easterEgg{
+position:fixed;z-index:9400;left:-320px;top:30vh;width:300px;pointer-events:none;opacity:0;transform:translateY(0)}
+#easterEgg.fly{
+animation:fly-by 6s linear forwards}
+@keyframes fly-by{
+0%{
+opacity:0;transform:translate(0,0) rotate(-3deg)}
+6%{
+opacity:1}
+92%{
+opacity:1}
+100%{
+opacity:0;transform:translate(calc(100vw + 640px),-26vh) rotate(6deg)}
+}
+#easterEgg .wing{
+animation:egg-flap .5s ease-in-out infinite alternate;transform-origin:center bottom;transform-box:fill-box}
+@keyframes egg-flap{
+to{
+transform:rotate(-18deg)}
+}
+/* ============ JS-gated entrance reveals ============ */
+body.has-js .reveal{
+opacity:0;transform:translateY(34px);transition:opacity .8s ease,transform .8s cubic-bezier(.16,1,.3,1)}
+body.has-js .reveal.is-in{
+opacity:1;transform:none}
+body.has-js .manifesto-line .w{
+opacity:0;transform:translateY(14px)}
+body.has-js .manifesto-line .w.lit{
+opacity:1;transform:none}
+body.has-js .skill-fill{
+width:0%}
+/* ============ Reduced motion ============ */@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{
+animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+html{
+scroll-behavior:auto}
+.glitch::before,.glitch::after{
+animation:none !important;opacity:0}
+.ticker-track{
+animation:none}
+}
+/* ============ Responsive ============ */@media (max-width:1060px){
+.brand span{
+display:none}
+.site-nav{
+gap:.2rem}
+}
+@media (max-width:720px){
+.modal-meta{
+grid-template-columns:1fr 1fr}
+.footer-inner{
+flex-direction:column;align-items:flex-start;gap:.4rem}
+}
+</style>
+<body>
+<script>document.body.classList.add('has-js')</script>
+<canvas id="bgCanvas" aria-hidden="true">
+</canvas>
+<canvas id="inkCanvas" aria-hidden="true">
+</canvas>
+<div id="cursor" aria-hidden="true">
+<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M8 32 L26 8 L30 12 L12 33 Z" fill="#e8a21c" stroke="#120b06" stroke-width="1.4"/>
+<path d="M27 9 L31 13" stroke="#f1e0bd" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M9 33 L5 37" stroke="#120b06" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
+<span class="cursor-dot">
+</span>
+</div>
+<header class="site-header" id="siteHeader">
+<a class="brand" href="#intro" aria-label="Leonardo da Vinci — home">
+<svg class="gear-svg brand-gear" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M12 2l1.6 2.6 3.2-.6.7 3.1 2.9 1.4-1.5 2.9 2.1 2.5-2.6 2 .1 3.3-3.2.5-1.7 2.7-2-2.2-2.7 2-.6-3.2L5.6 19.9 3.8 17l2.2-2.4-2-2.3 2.6-1.8L5.3 7.4l3.1-.7 1.6-2.9 2.3 2.1 2.3-2.1 1.6 2.9 3.1.7-1.5 2.6 2 2.3-2.6 2z" stroke-linejoin="round"/>
+<circle cx="12" cy="12" r="3.2"/>
+</svg>
+<span>LEONARDO&nbsp;DA&nbsp;VINCI</span>
+</a>
+<nav class="site-nav" id="siteNav" aria-label="Navigazione principale">
+<a href="#intro">
+<b>01</b>Intro</a>
+<a href="#cosa-faceva">
+<b>02</b>Cosa faceva</a>
+<a href="#competenze">
+<b>03</b>Competenze</a>
+<a href="#opere">
+<b>04</b>Opere</a>
+<a href="#taccuini">
+<b>05</b>Taccuini</a>
+<a href="#manifesto">
+<b>06</b>Manifesto</a>
+<a href="#contatti">
+<b>07</b>Contatti</a>
+</nav>
+<div class="header-actions">
+<button id="mirrorBtn" class="ghost-btn" aria-pressed="false" title="Modalità specchio: riflette il sito in orizzontale">Specchio</button>
+<button id="burger" class="ghost-btn" aria-expanded="false" aria-controls="siteNav">Menu</button>
+</div>
+</header>
+<aside id="rail" aria-hidden="true">
+<svg class="minivitruvio" viewBox="0 0 60 120" aria-hidden="true">
+<circle cx="30" cy="55" r="34" fill="none" stroke="#b38a52" stroke-width="1.4"/>
+<rect x="8" y="20" width="44" height="68" fill="none" stroke="#b38a52" stroke-width="1.4"/>
+<g stroke="#e8a21c" stroke-width="2" stroke-linecap="round" fill="none">
+<circle cx="30" cy="15" r="7"/>
+<path d="M30 22v34M30 26l-18-4M30 26l18-4M30 56l-10 26M30 56l10 26"/>
+</g>
+</svg>
+<div class="rail-track">
+<div class="rail-fill" id="railFill">
+</div>
+</div>
+<div class="rail-meta">
+<span id="railPct">0%</span>
+<span id="railSec">01</span>
+</div>
+<div class="rail-curio" id="railCurio">✦ 0</div>
+</aside>
+<main>
+<!-- ============ 01 INTRO ============ -->
+<section id="intro" class="section-pad" aria-labelledby="introTitle">
+<div class="hero-grid">
+<div>
+<div class="boot" role="status" aria-live="polite">
+<div class="boot-bar">
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="dot">
+</span>
+<span class="title">codex_os — taccuino_01</span>
+</div>
+<div class="boot-body">
+<div id="bootLines" class="mono">
+</div>
+<div class="boot-hud">
+<span id="introPct">INTRO 000%</span>
+<span id="coords">X 0.00&nbsp;Y 0.00&nbsp;Z 0.00</span>
+<button id="audioBtn" aria-pressed="false">AUDIO OFF</button>
+</div>
+</div>
+</div>
+<h1 class="hero-title" id="introTitle">
+<span class="glitch" data-text="LEONARDO">LEONARDO</span>
+<br>
+<span class="glitch" data-text="DA VINCI">DA VINCI</span>
+</h1>
+<p class="subtitle">Pittore · ingegnere · anatomista · inventore</p>
+<a class="scroll-hint" href="#cosa-faceva">SCORRI <i>▼</i>
+</a>
+</div>
+<div class="hero-vitruvio">
+<svg id="vitruvio" viewBox="0 0 400 400" role="img" aria-label="Uomo Vitruviano interattivo di Leonardo da Vinci">
+<g id="circleRect" class="vit-orbits">
+<circle id="orbitCircle" cx="200" cy="200" r="160" fill="none" stroke="#e8a21c" stroke-width="2.4"/>
+<rect id="orbitSquare" x="90" y="90" width="220" height="220" fill="none" stroke="#b38a52" stroke-width="2"/>
+</g>
+<g id="vitLines" style="opacity:0" stroke="#f1e0bd" stroke-width="1" fill="none">
+<line class="dim-line" x1="90" y1="120" x2="310" y2="120" stroke-dasharray="4 4"/>
+<line class="dim-line" x1="310" y1="90" x2="310" y2="230" stroke-dasharray="4 4"/>
+</g>
+<g id="vitMeasures" style="opacity:0" font-family="JetBrains Mono, monospace" font-size="11" fill="#e8a21c">
+</g>
+<g id="vitFigure" stroke="#f1e0bd" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<circle id="vitHead" cx="200" cy="118" r="24"/>
+<path id="vitTorso" d="M200 142 L200 210"/>
+<path id="vitArmL" d="M200 160 L140 150"/>
+<path id="vitArmR" d="M200 160 L260 150"/>
+<path id="vitLegL" d="M200 210 L162 320"/>
+<path id="vitLegR" d="M200 210 L238 320"/>
+<path id="vitArmL2" d="M200 160 L120 110" style="stroke-opacity:.65"/>
+<path id="vitArmR2" d="M200 160 L280 110" style="stroke-opacity:.65"/>
+<path id="vitLegL2" d="M200 210 L145 145" style="stroke-opacity:.4"/>
+<path id="vitLegR2" d="M200 210 L255 145" style="stroke-opacity:.4"/>
+</g>
+<g id="vitMuscle" style="opacity:0" stroke="#c8321e" stroke-width="1.4" fill="none">
+<path d="M200 150 L186 176 M200 150 L214 176" />
+<path d="M188 190 L200 186 L212 190" />
+<path d="M186 118 q14 -10 28 0" />
+<path d="M150 155 q10 12 20 18" />
+<path d="M250 155 q-10 12 -20 18" />
+<path d="M172 250 q16 14 28 66" />
+<path d="M228 250 q-16 14 -28 66" />
+</g>
+<g id="vitMachine" style="opacity:0" stroke="#e8a21c" stroke-width="1.6" fill="none">
+<circle id="gearA" cx="96" cy="96" r="14"/>
+<circle id="gearB" cx="312" cy="112" r="11"/>
+<circle id="gearC" cx="300" cy="300" r="15"/>
+<circle id="gearD" cx="104" cy="300" r="10"/>
+</g>
+<g id="vitLabels" font-family="JetBrains Mono, monospace" font-size="9" fill="#b38a52" letter-spacing="1">
+<text x="200" y="40" text-anchor="middle">FIG. 01 — HOMO MENSURABILIS</text>
+<text x="200" y="372" text-anchor="middle">quattro pose · cerchio e quadrato · 1:8</text>
+</g>
+</svg>
+<div class="vitruvio-caption">
+<span id="vitMode">MODALITÀ: STATICO</span>
+<span class="hint">click sull'uomo: anatomia / macchina</span>
+</div>
+</div>
+</div>
+</section>
+<!-- ============ 02 COSA FACEVA ============ -->
+<section id="cosa-faceva" class="section-pad parchment-sec" aria-labelledby="cosaTitle">
+<div class="wrap">
+<p class="eyebrow">02 — Discipline</p>
+<h2 id="cosaTitle">Cosa faceva</h2>
+<p class="subtitle lead">Non è stato solo un pittore: Leonardo era poliedrico come pochi. Ogni disciplina, una macchina.</p>
+<div class="cards-grid">
+<a class="card reveal" href="#opere">
+<span class="num">02.01</span>
+<div class="ico">
+<svg class="svg-anim" viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="2.4">
+<circle cx="50" cy="35" r="14"/>
+<circle cx="50" cy="35" r="5"/>
+<g class="gear-spin" stroke-width="2">
+<path d="M50 6v10M50 54v10M20 35h10M70 35h10M28 13l7 7M65 52l7 7M72 13l-7 7M35 52l-7 7"/>
+</g>
+</svg>
+</div>
+<h3>Ingegneria</h3>
+<p>Macchine volanti, pompe d'acqua, armature, paracadute e disegni di macchine mai costruite: l'ingegneria nella testa prima che nella realtà.</p>
+</a>
+<a class="card reveal" href="#opere">
+<span class="num">02.02</span>
+<div class="ico">
+<svg class="svg-anim" viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="2.2">
+<path class="wing-flap" d="M10 44 Q40 18 60 38 Q40 48 10 44 Z" fill="rgba(232,162,28,.18)"/>
+<path d="M60 38 L92 55 M70 33 L80 22"/>
+</svg>
+</div>
+<h3>Volo</h3>
+<p>L'ornitottero: un artefatto di braccia che batte ali. Leonardo lo disegnò prima di Novalis e di ogni flight di cera.</p>
+</a>
+<a class="card reveal" href="#taccuini">
+<span class="num">02.03</span>
+<div class="ico">
+<svg class="svg-anim" viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="2.2">
+<path class="wave-move" d="M-20 28 q10 -10 20 0 t20 0 t20 0 t20 0 t20 0" stroke-linecap="round"/>
+<path class="wave-move" d="M-20 44 q10 -10 20 0 t20 0 t20 0 t20 0 t20 0" stroke-dasharray="2 6" stroke-linecap="round"/>
+</svg>
+</div>
+<h3>Idraulica</h3>
+<p>Pompe a spirale, fontane automatiche e canali: scienze del flusso applicate a ville, giardini e castelli.</p>
+</a>
+<a class="card reveal" href="#opere">
+<span class="num">02.04</span>
+<div class="ico">
+<svg class="svg-anim" viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="2.2">
+<path class="brush-swipe" d="M8 44 h20 M32 44 h14" stroke-linecap="round"/>
+<path d="M58 20 c8 12 4 24 -6 30 c2 -12 0 -22 -8 -30 c-6 -7 10 -16 14 -0 z"/>
+<path d="M18 56 q30 10 64 0" stroke-dasharray="3 5"/>
+</svg>
+</div>
+<h3>Pittura</h3>
+<p>Sfumato, prospettiva, luci d'obliquo: il pittore che non ripeteva mai lo stesso accidente. Sfuma, ventila, conquista.</p>
+</a>
+<a class="card reveal" href="#manifesto">
+<span class="num">02.05</span>
+<div class="ico">
+<svg class="svg-anim" viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="2.2">
+<path class="note-float" d="M22 48 a5 4 0 1 1 0.1 0 Z" fill="rgba(232,162,28,.2)"/>
+<path d="M27 46 L27 14 L58 24 L58 44 a5 4 0 1 1 -0.1 0 Z"/>
+<path d="M58 24 L78 20" stroke-linecap="round"/>
+</svg>
+</div>
+<h3>Musica</h3>
+<p>Studiò il suono, le corde, i rapporti: un liutista di osso e un matematico di tonalità insieme.</p>
+</a>
+<a class="card reveal" href="#opere">
+<span class="num">02.06</span>
+<div class="ico">
+<svg class="svg-anim" viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="2.2">
+<path d="M50 14 v40 M50 20 l-22 24 M50 20 l22 24" stroke-linecap="round"/>
+<path class="stroke-draw" d="M14 50 h72" stroke-linecap="round"/>
+<circle cx="50" cy="14" r="3"/>
+</svg>
+</div>
+<h3>Architettura</h3>
+<p>Ville, palazzi, castelli: le proporzioni degli edifici come modulazione del corpo umano.</p>
+</a>
+<a class="card reveal" href="#taccuini">
+<span class="num">02.07</span>
+<div class="ico">
+<svg class="svg-anim" viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="2.2">
+<path d="M20 12 q24 -10 60 0" stroke-linecap="round"/>
+<path d="M20 30 q24 10 60 0" stroke-linecap="round"/>
+<path d="M20 48 q24 -10 60 0" stroke-linecap="round"/>
+<path d="M74 14 l8 8 M82 14 l-8 8" stroke-linecap="round"/>
+</svg>
+</div>
+<h3>Anatomia</h3>
+<p>Disegni interi di ossa e muscoli, ventila il corpo come un ingranaggio vivo.</p>
+</a>
+</div>
+</div>
+</section>
+<!-- ============ 03 COMPETENZE ============ -->
+<section id="competenze" class="section-pad" aria-labelledby="compTitle">
+<div class="wrap">
+<p class="eyebrow">03 — Skill tree</p>
+<h2 id="compTitle">Competenze</h2>
+<p class="subtitle lead">Un albero di abilità da RPG, disegnato a punta d'argento. I valori si riempiono allo scroll.</p>
+<div class="skills-layout">
+<div class="skills-list" id="skillsList">
+<div class="skill">
+<div class="skill-head">
+<span>Osservazione</span>
+<b>98</b>
+</div>
+<div class="skill-track">
+<div class="skill-fill" data-value="98">
+</div>
+</div>
+<div class="skill-sub">Sopra ogni invenzione: guarda tre secondi, misura la prima forma</div>
+</div>
+<div class="skill">
+<div class="skill-head">
+<span>Disegno</span>
+<b>94</b>
+</div>
+<div class="skill-track">
+<div class="skill-fill" data-value="94">
+</div>
+</div>
+<div class="skill-sub">La macchina è la forma; il disegno è la verità</div>
+</div>
+<div class="skill">
+<div class="skill-head">
+<span>Matematica</span>
+<b>88</b>
+</div>
+<div class="skill-track">
+<div class="skill-fill" data-value="88">
+</div>
+</div>
+<div class="skill-sub">Proporzioni, ombre, sezioni coniche: il corpo è una pagina</div>
+</div>
+<div class="skill">
+<div class="skill-head">
+<span>Sperimentazione</span>
+<b>91</b>
+</div>
+<div class="skill-track">
+<div class="skill-fill" data-value="91">
+</div>
+</div>
+<div class="skill-sub">Prova, ridisegna, fallisce in pubblico, corregge al contrario</div>
+</div>
+<div class="skill">
+<div class="skill-head">
+<span>Curiosità</span>
+<b>99</b>
+</div>
+<div class="skill-track">
+<div class="skill-fill" data-value="99">
+</div>
+</div>
+<div class="skill-sub">Un taccuino, cinque anni, migliaia di annotazioni</div>
+</div>
+<div class="skill">
+<div class="skill-head">
+<span>Musica</span>
+<b>72</b>
+</div>
+<div class="skill-track">
+<div class="skill-fill" data-value="72">
+</div>
+</div>
+<div class="skill-sub">Le corde come le proporzioni del corpo</div>
+</div>
+</div>
+<aside class="warnings-box reveal" aria-label="Avvertenze ironiche">
+<h3>⚠ Avvertenze</h3>
+<ul>
+<li>
+<span class="sym">◆</span> Lascia le opere incompiute. Il futuro può finirle.</li>
+<li>
+<span class="sym">◆</span> Scrive al contrario. I critici moderni, spesso, no.</li>
+<li>
+<span class="sym">◆</span> Dipende tutto dal tempo. Il fresco secca prima del pensiero.</li>
+<li>
+<span class="sym">◆</span> Non corregge mai un dubbio: lo disegna come se fosse vero.</li>
+<li>
+<span class="sym">◆</span> Consegna il risultato per puro decoro, non per perfezione.</li>
+</ul>
+</aside>
+</div>
+</div>
+</section>
+<!-- ============ 04 OPERE ============ -->
+<section id="opere" class="section-pad parchment-sec" aria-labelledby="opereTitle">
+<div class="wrap">
+<p class="eyebrow">04 — Opere</p>
+<h2 id="opereTitle">Opere</h2>
+<p class="subtitle lead">Schizzi di punta d'argento. Passa il mouse per inclinare la scheda, clicca per aprire la scheda di dettaglio.</p>
+<div class="opere-grid" id="opereGrid">
+<!-- Gioconda -->
+<button class="opera" data-opera="gioconda" aria-haspopup="dialog" aria-controls="modal">
+<div class="thumb">
+<svg viewBox="0 0 200 130" aria-hidden="true">
+<ellipse cx="100" cy="66" rx="32" ry="38" fill="none" stroke="#d9bf8a" stroke-width="2"/>
+<path d="M78 52 q10 -10 22 0" fill="none" stroke="#d9bf8a" stroke-width="2"/>
+<path d="M56 96 q44 -14 88 0 l0 20 -88 0 Z" fill="rgba(179,138,82,.25)" stroke="#d9bf8a" stroke-width="2"/>
+<path d="M86 116 q14 8 28 0" fill="none" stroke="#d9bf8a" stroke-width="2" stroke-linecap="round"/>
+</svg>
+</div>
+<div class="meta">
+<h3>Gioconda</h3>
+<p>Musica, sfumato, un sorriso impossibile</p>
+<span class="cta">Vedi scheda →</span>
+</div>
+</button>
+<!-- Ultima Cena -->
+<button class="opera" data-opera="ultima" aria-haspopup="dialog" aria-controls="modal">
+<div class="thumb">
+<svg viewBox="0 0 200 130" aria-hidden="true">
+<rect x="20" y="34" width="160" height="18" fill="rgba(179,138,82,.25)" stroke="#d9bf8a" stroke-width="2"/>
+<circle cx="60" cy="46" r="6" fill="none" stroke="#d9bf8a" stroke-width="1.6"/>
+<circle cx="100" cy="46" r="8" fill="none" stroke="#e8a21c" stroke-width="2"/>
+<circle cx="140" cy="46" r="6" fill="none" stroke="#d9bf8a" stroke-width="1.6"/>
+<path d="M30 62 v34 M60 62 v34 M100 62 v34 M140 62 v34 M170 62 v34" stroke="#d9bf8a" stroke-width="1.6"/>
+<path d="M40 96 h120" stroke="#b38a52" stroke-width="2"/>
+</svg>
+</div>
+<div class="meta">
+<h3>Ultima Cena</h3>
+<p>Dieci figure, una prospettiva, un gesto</p>
+<span class="cta">Vedi scheda →</span>
+</div>
+</button>
+<!-- Dama con l'ermellino -->
+<button class="opera" data-opera="ermellino" aria-haspopup="dialog" aria-controls="modal">
+<div class="thumb">
+<svg viewBox="0 0 200 130" aria-hidden="true">
+<path d="M50 108 q50 -30 100 0 l0 22 -100 0 Z" fill="rgba(179,138,82,.25)" stroke="#d9bf8a" stroke-width="2"/>
+<circle cx="100" cy="42" r="18" fill="none" stroke="#d9bf8a" stroke-width="2"/>
+<path d="M74 50 q26 -22 52 0" fill="none" stroke="#d9bf8a" stroke-width="2"/>
+<circle cx="136" cy="72" r="8" fill="none" stroke="#e8a21c" stroke-width="2"/>
+<circle cx="118" cy="58" r="2.4" fill="#e8a21c"/>
+<circle cx="146" cy="56" r="2.4" fill="#e8a21c"/>
+</svg>
+</div>
+<div class="meta">
+<h3>Dama con l'ermellino</h3>
+<p>L'ermellino segue in posa</p>
+<span class="cta">Vedi scheda →</span>
+</div>
+</button>
+<!-- Uomo Vitruviano -->
+<button class="opera" data-opera="vitruviano" aria-haspopup="dialog" aria-controls="modal">
+<div class="thumb">
+<svg viewBox="0 0 200 130" aria-hidden="true">
+<circle cx="100" cy="56" r="40" fill="none" stroke="#d9bf8a" stroke-width="1.8"/>
+<rect x="56" y="14" width="88" height="88" fill="none" stroke="#d9bf8a" stroke-width="1.8"/>
+<g stroke="#e8a21c" stroke-width="2" stroke-linecap="round" fill="none">
+<circle cx="100" cy="38" r="6"/>
+<path d="M100 46 v34 M100 50 l-24 -8 M100 50 l24 -8 M100 80 l-14 30 M100 80 l14 30"/>
+</g>
+</svg>
+</div>
+<div class="meta">
+<h3>Uomo Vitruviano</h3>
+<p>Proporzioni perpetue, quattro pose</p>
+<span class="cta">Vedi scheda →</span>
+</div>
+</button>
+<!-- Codice Atlantico -->
+<button class="opera" data-opera="atlantico" aria-haspopup="dialog" aria-controls="modal">
+<div class="thumb">
+<svg viewBox="0 0 200 130" aria-hidden="true">
+<path d="M40 30 h100 l0 78 -100 0 Z" fill="rgba(217,191,138,.16)" stroke="#d9bf8a" stroke-width="2"/>
+<path d="M50 44 h80 M50 58 h80 M50 72 h60" stroke="#b38a52" stroke-width="2" stroke-linecap="round"/>
+<path d="M70 86 q30 0 40 -14" fill="none" stroke="#e8a21c" stroke-width="2"/>
+</svg>
+</div>
+<div class="meta">
+<h3>Codice Atlantico</h3>
+<p>Migliaia di fogli, scrittura speculare</p>
+<span class="cta">Vedi scheda →</span>
+</div>
+</button>
+<!-- Annunciazione -->
+<button class="opera" data-opera="annunciazione" aria-haspopup="dialog" aria-controls="modal">
+<div class="thumb">
+<svg viewBox="0 0 200 130" aria-hidden="true">
+<path d="M100 20 l14 18 -3 24 -11 8 -11 -8 -3 -24 Z" fill="none" stroke="#d9bf8a" stroke-width="2"/>
+<path d="M40 96 q60 -18 120 0" fill="none" stroke="#d9bf8a" stroke-width="2"/>
+<path d="M36 70 q64 -26 128 0" fill="none" stroke="#e8a21c" stroke-width="2" stroke-linecap="round"/>
+</svg>
+</div>
+<div class="meta">
+<h3>Annunciazione</h3>
+<p>L'angelo e la Vergine, una grazia muto</p>
+<span class="cta">Vedi scheda →</span>
+</div>
+</button>
+</div>
+</div>
+</section>
+<!-- ============ 05 TACCUINI ============ -->
+<section id="taccuini" class="section-pad" aria-labelledby="taccuiniTitle">
+<div class="wrap">
+<p class="eyebrow">05 — Luoghi e codici</p>
+<h2 id="taccuiniTitle">Taccuini</h2>
+<p class="subtitle lead">I luoghi e i codici legati a Leonardo: i suoi taccuini e le città che li conservano.</p>
+<div class="taccuini-list">
+<a class="taccuino" href="#">
+<span class="tick">Codice 01</span>
+<h3>Codice Atlantico</h3>
+<p>Codice più ricco: progetti di ingegneria, mappe e annotazioni speculari.</p>
+<span class="arrow">→</span>
+</a>
+<a class="taccuino" href="#">
+<span class="tick">Codice 02</span>
+<h3>Codice Leicester</h3>
+<p>Studiare la vita: disegni di anatomia, sezioni coniche e Volo.</p>
+<span class="arrow">→</span>
+</a>
+<a class="taccuino" href="#">
+<span class="tick">Codice 03</span>
+<h3>Codice sul Volo</h3>
+<p>Ornitottero e macchine di volo: schizzi primordiali.</p>
+<span class="arrow">→</span>
+</a>
+<a class="taccuino" href="#">
+<span class="tick">Codice 04</span>
+<h3>Vinci</h3>
+<p>La sua città: botteghe, mulini e logica di proporzioni.</p>
+<span class="arrow">→</span>
+</a>
+<a class="taccuino" href="#">
+<span class="tick">Codice 05</span>
+<h3>Amboise</h3>
+<p>Ultimo rifugio: l'eredità di codici spediti al duca.</p>
+<span class="arrow">→</span>
+</a>
+<a class="taccuino" href="#">
+<span class="tick">Codice 06</span>
+<h3>Il Cigno</h3>
+<p>Collezioni pubbliche: la scritta speculare che dura.</p>
+<span class="arrow">→</span>
+</a>
+</div>
+</div>
+</section>
+<!-- ============ 06 MANIFESTO ============ -->
+<section id="manifesto" class="section-pad parchment-sec" aria-labelledby="manifestoTitle">
+<div class="wrap">
+<p class="eyebrow" style="justify-content:center">06 — Manifesto</p>
+<h2 id="manifestoTitle" style="display:none">Manifesto</h2>
+<div class="manifesto-line" id="manifestoLine">
+<span class="w">La</span>
+<span class="w">semplicità</span>
+<span class="w gold">è</span>
+<span class="w">la</span>
+<span class="w">suprema</span>
+<span class="w gold">sofisticazione</span>
+</div>
+<div class="manifesto-line" style="font-size:clamp(1.1rem,2.2vw,1.7rem);color:var(--parchment-2);margin-top:1.4rem">
+<span class="w">Studia</span>
+<span class="w">prima</span>
+<span class="w">la</span>
+<span class="w gold">scienza</span>
+<span class="w">,</span>
+<span class="w">poi</span>
+<span class="w">segui</span>
+<span class="w">la</span>
+<span class="w">pratica</span>
+<span class="w">che</span>
+<span class="w">nasce</span>
+<span class="w">da</span>
+<span class="w gold">essa</span>
+</div>
+<p class="manifesto-sub">— da un taccuino, s.d.</p>
+</div>
+</section>
+<!-- ============ 07 CONTATTI ============ -->
+<section id="contatti" class="section-pad" aria-labelledby="contattiTitle">
+<div class="wrap">
+<p class="eyebrow">07 — Contatti</p>
+<h2 id="contattiTitle">Scrivi alla bottega</h2>
+<p class="subtitle lead">Un form a 3 step. Scrivi come Leonardo: chiaro, specchiato, onesto.</p>
+<div class="contatti-grid">
+<div class="contatti-info">
+<p>La bottega è chiusa ma la penna non dorme. Mandami un'idea, una domanda, un disegno finito.</p>
+<span class="mono-chip">STEP 01 / 03 — CHI SEI</span>
+<span class="mono-chip">STEP 02 / 03 — IL PROGETTO</span>
+<span class="mono-chip">STEP 03 / 03 — COME TI RICONTATTO</span>
+<p style="margin-top:1rem;font-family:'JetBrains Mono',monospace;font-size:.72rem;letter-spacing:.14em;color:rgba(241,224,189,.5);line-height:1.9">
+▸ Risposta entro 2-3 giorni<br>
+▸ nessuna newsletter di venditori<br>
+▸ qualche schizzo di ritorno
+</p>
+</div>
+<form class="form-card" id="contactForm" novalidate aria-label="Scrivi alla bottega">
+<div class="steps-dots" aria-hidden="true">
+<i class="on" id="dot1">
+</i>
+<i id="dot2">
+</i>
+<i id="dot3">
+</i>
+</div>
+<div class="step active" data-step="1">
+<h3>Chi sei?</h3>
+<p class="step-desc">Il tuo nome, il tuo ruolo</p>
+<div class="field">
+<label for="fName">Nome</label>
+<input id="fName" name="nome" type="text" autocomplete="name" placeholder="Alessandro Moreni" required>
+</div>
+<div class="field">
+<label for="fRole">Ruolo</label>
+<input id="fRole" name="ruolo" type="text" autocomplete="organization-title" placeholder="Ingegnere, illustratore, studioso…">
+</div>
+<div class="form-error" id="err1" role="alert">
+</div>
+<div class="form-actions">
+<button type="button" class="btn-ghost" id="toStep2">Avanti →</button>
+</div>
+</div>
+<div class="step" data-step="2">
+<h3>Il progetto</h3>
+<p class="step-desc">Cosa vuoi realizzare</p>
+<div class="field">
+<label for="fType">Tipo di progetto</label>
+<select id="fType" name="tipo">
+<option value="">— Scegli —</option>
+<option value="museo">Museo / mostra</option>
+<option value="didattica">Didattica / corso</option>
+<option value="invenzione">Invenzione / progetto</option>
+<option value="studio">Studio / ricerca</option>
+<option value="altro">Altro</option>
+</select>
+</div>
+<div class="field">
+<label for="fDesc">Descrizione</label>
+<textarea id="fDesc" name="descrizione" placeholder="Parlami del tuo progetto…">
+</textarea>
+</div>
+<div class="form-error" id="err2" role="alert">
+</div>
+<div class="form-actions">
+<button type="button" class="btn-ghost" id="toStep1b">← Indietro</button>
+<button type="button" class="btn-primary" id="toStep3">Avanti →</button>
+</div>
+</div>
+<div class="step" data-step="3">
+<h3>Come ti ricontatto?</h3>
+<p class="step-desc">Email, telefono, vocale</p>
+<div class="field">
+<label for="fEmail">Email</label>
+<input id="fEmail" name="email" type="email" autocomplete="email" placeholder="nome@studio.it" required>
+</div>
+<div class="field">
+<label>Preferenza</label>
+<div class="radio-row" role="radiogroup" aria-label="Preferenza di contatto" id="prefRow">
+<label>
+<input type="radio" name="pref" value="email" checked> Email</label>
+<label>
+<input type="radio" name="pref" value="telefono"> Telefono</label>
+<label>
+<input type="radio" name="pref" value="posta"> Posta</label>
+</div>
+</div>
+<div class="form-error" id="err3" role="alert">
+</div>
+<div class="form-actions">
+<button type="button" class="btn-ghost" id="toStep2b">← Indietro</button>
+<button type="submit" class="btn-primary" id="submitBtn">Invia alla bottega ✎</button>
+</div>
+</div>
+<div class="confirm" id="confirmBox" role="status">
+<svg viewBox="0 0 100 100" aria-hidden="true">
+<circle class="check-circle" cx="50" cy="50" r="34"/>
+<path class="check-mark" d="M32 52 l12 12 24 -28"/>
+</svg>
+<h3>Messaggio spedito.</h3>
+<p id="confirmText">La bottega ha ricevuto la tua richiesta. Rispondono prima di alba.</p>
+<button type="button" class="btn-ghost" id="newMsg" style="margin-top:1.2rem">Scrivi un altro messaggio</button>
+</div>
+</form>
+</div>
+<a class="btn-primary" href="#" style="margin-top:1.2rem">💬 Chatta con me</a>
+</div>
+</section>
+</main>
+<footer>
+<div class="foot-note">© MMXXVI Codex Interattivo — da un taccuino di Vinci</div>
+<nav>
+<a id="topBtn" href="#intro">TORNA SU ↑</a>
+<a href="#">Privacy e cookie</a>
+</nav>
+</footer>
+<div id="ticker" aria-hidden="true">
+<div class="ticker-track" id="tickerTrack">
+</div>
+</div>
+<div id="toast" role="status" aria-live="polite">
+<span class="star">★</span>
+<span id="toastText">LIVELLO SUPERATO</span>
+</div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+<div class="backdrop" id="modalBackdrop">
+</div>
+<div class="modal-card" role="document">
+<div class="modal-head">
+<div>
+<h3 id="modalTitle">Scheda opera</h3>
+<p class="mono" style="font-size:.62rem;color:rgba(241,224,189,.5);letter-spacing:.14em;margin-top:.3rem">FIG. <span id="modalNum">—</span> · punta d'argento</p>
+</div>
+<button id="modalClose" aria-label="Chiudi scheda">✕</button>
+</div>
+<div class="modal-body">
+<div class="thumb" id="modalThumb">
+</div>
+<div class="modal-meta">
+<div>Anno<b id="modalYear">—</b>
+</div>
+<div>Tecnica<b id="modalTech">—</b>
+</div>
+<div>Luogo<b id="modalPlace">—</b>
+</div>
+</div>
+<p id="modalNote">—</p>
+</div>
+</div>
+</div>
+<div id="easterEgg" aria-hidden="true">
+<svg viewBox="0 0 300 160" width="300">
+<path class="wing" d="M150 80 Q100 10 60 90 Q110 100 150 80" fill="rgba(217,191,138,.2)" stroke="#d9bf8a" stroke-width="2"/>
+<path class="wing" d="M150 80 Q200 10 245 92 Q195 100 150 80" fill="rgba(217,191,138,.2)" stroke="#d9bf8a" stroke-width="2" style="animation-delay:-.25s"/>
+<path d="M74 96 L226 70" stroke="#e8a21c" stroke-width="3" stroke-linecap="round"/>
+<circle cx="150" cy="80" r="10" fill="none" stroke="#e8a21c" stroke-width="3"/>
+</svg>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js">
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js">
+</script>
+<script>
+"use strict";
+/* ============ Cursor + ink trail + background ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let mouseX = innerWidth / 2, mouseY = innerHeight / 2, parallax = {x: 0, y: 0};
+/* ---------- Cursor ---------- */
+const cursorEl = $("#cursor");
+const inkCanvas = $("#inkCanvas");
+const inkCtx = inkCanvas.getContext("2d");
+let inkTrail = [];
+function resizeInk(){
+inkCanvas.width = innerWidth * devicePixelRatio;
+inkCanvas.height = innerHeight * devicePixelRatio;
+inkCanvas.style.width = innerWidth + "px";
+inkCanvas.style.height = innerHeight + "px";
+inkCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+function initInk(){
+resizeInk();
+addEventListener("resize", resizeInk);
+addEventListener("mousemove", e => {
+mouseX = e.clientX; mouseY = e.clientY;
+cursorEl.style.transform = `translate(${mouseX}px, ${mouseY}px)`;
+if(!reduceMotion) inkTrail.push({x: mouseX, y: mouseY, life: 1});
+});
+(function inkLoop(){
+inkCtx.clearRect(0, 0, innerWidth, innerHeight);
+for(let i = inkTrail.length - 1; i >= 0; i--){
+const p = inkTrail[i];
+p.life -= 0.035;
+if(p.life <= 0){ inkTrail.splice(i, 1); continue; }
+inkCtx.beginPath();
+inkCtx.arc(p.x, p.y, 3.4 * p.life, 0, Math.PI * 2);
+inkCtx.fillStyle = `rgba(232,162,28,${(p.life * 0.5).toFixed(3)})`;
+inkCtx.fill();
+}
+if(inkTrail.length > 90) inkTrail.splice(0, inkTrail.length - 90);
+requestAnimationFrame(inkLoop);
+})();
+}
+document.addEventListener("mouseover", e => {
+if(e.target.closest("a,button,.opera,.taccuino,input,textarea,select,label")) cursorEl.classList.add("is-hover");
+});
+document.addEventListener("mouseout", e => {
+if(e.target.closest("a,button,.opera,.taccuino,input,textarea,select,label")) cursorEl.classList.remove("is-hover");
+});
+/* ---------- Background canvas ---------- */
+const bg = $("#bgCanvas");
+const bgCtx = bg.getContext("2d");
+let bgW = 0, bgH = 0;
+const floating = [
+{type:"gear", x:0.12, y:0.20, r:70, speed:0.00035, phase:0, amp:18, rot:0},
+{type:"gear", x:0.86, y:0.32, r:46, speed:0.0005, phase:1.4, amp:26, rot:0.4},
+{type:"wing", x:0.78, y:0.72, r:120, speed:0.0003, phase:2.1, amp:14, rot:0.2},
+{type:"gear", x:0.30, y:0.74, r:36, speed:0.0007, phase:3.6, amp:20, rot:0.8},
+{type:"wing", x:0.16, y:0.58, r:80, speed:0.00025, phase:0.5, amp:16, rot:-0.3},
+];
+function resizeBg(){
+bgW = innerWidth; bgH = innerHeight;
+bg.width = bgW * devicePixelRatio; bg.height = bgH * devicePixelRatio;
+bg.style.width = bgW + "px"; bg.style.height = bgH + "px";
+bgCtx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+function drawGear(ctx, x, y, r, rot, alpha, col){
+ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+const teeth = 8;
+for(let i = 0; i < teeth; i++){
+const a = (i / teeth) * Math.PI * 2;
+ctx.moveTo(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92);
+ctx.lineTo(Math.cos(a) * r * 1.18, Math.sin(a) * r * 1.18);
+}
+ctx.moveTo(r, 0); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+ctx.beginPath(); ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2); ctx.stroke();
+ctx.restore();
+}
+function drawWing(ctx, x, y, r, rot, alpha, col){
+ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha;
+ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+ctx.moveTo(-r * 0.7, 0); ctx.quadraticCurveTo(0, -r * 0.85, r * 0.7, 0);
+ctx.quadraticCurveTo(0, r * 0.25, -r * 0.7, 0); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.5); ctx.stroke();
+ctx.restore();
+}
+function bgLoop(t){
+bgCtx.clearRect(0, 0, bgW, bgH);
+const g = bgCtx.createLinearGradient(0, 0, 0, bgH);
+g.addColorStop(0, "#1a110a"); g.addColorStop(0.55, "#160e07"); g.addColorStop(1, "#0e0805");
+bgCtx.fillStyle = g; bgCtx.fillRect(0, 0, bgW, bgH);
+bgCtx.globalAlpha = 0.05;
+for(let i = 0; i < 130; i++){
+const x = (i * 97) % bgW, y = (i * 53) % bgH;
+bgCtx.fillStyle = i % 2 ? "#f1e0bd" : "#8a6a43";
+bgCtx.fillRect(x, y, 1.6, 1.6);
+}
+bgCtx.globalAlpha = 1;
+const target = {x: (mouseX / bgW - 0.5) * 22, y: (mouseY / bgH - 0.5) * 18};
+parallax.x += (target.x - parallax.x) * 0.06;
+parallax.y += (target.y - parallax.y) * 0.06;
+for(const f of floating){
+const x = f.x * bgW + Math.sin(t * f.speed + f.phase) * f.amp + parallax.x * 0.6;
+const y = f.y * bgH + Math.cos(t * f.speed * 1.3 + f.phase) * f.amp + parallax.y * 0.6;
+const rot = t * 0.00012 + f.rot;
+if(f.type === "gear") drawGear(bgCtx, x, y, f.r, rot, 0.16, "#e8a21c");
+else drawWing(bgCtx, x, y, f.r, Math.sin(t * 0.0004 + f.phase) * 0.25, 0.13, "#d9bf8a");
+}
+requestAnimationFrame(bgLoop);
+}
+function initBg(){
+resizeBg();
+addEventListener("resize", resizeBg);
+requestAnimationFrame(bgLoop);
+}
+</script>
+<script>
+"use strict";
+/* ============ Codex Interattivo — main script ============ */
+/* ---------- HUD / coords ---------- */
+const bootLinesEl = $("#bootLines");
+const introPct = $("#introPct");
+const coordsEl = $("#coords");
+let introDisplayed = 0;
+const currentTarget = 100;
+const LINES = [
+'> avvio codex_os <span class="ok">v1452</span>',
+'> accordo il liuto ........ <span class="ok">OK</span>',
+'> mescolo i pigmenti ..... <span class="ok">OK</span>',
+'> calibro le proporzioni .. <span class="pct">100%</span>',
+];
+/* ---------- Audio engine (Web Audio API) ---------- */
+let audio = null;
+let audioOn = false;
+const audioBtn = $("#audioBtn");
+function buildAudio(){
+const AC = window.AudioContext || window.webkitAudioContext;
+if(!AC) return null;
+const ctx = new AC();
+const master = ctx.createGain(); master.gain.value = 0.0001; master.connect(ctx.destination);
+const droneGain = ctx.createGain(); droneGain.gain.value = 0.05;
+const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420;
+const nodes = [];
+[82.4, 123.5].forEach((f, i) => { const o = ctx.createOscillator(); o.type = i === 0 ? "sine" : "sine"; o.frequency.value = f; o.connect(droneGain); o.start(); nodes.push(o); });
+const o3 = ctx.createOscillator(); o3.type = "triangle"; o3.frequency.value = 164.8;
+const o3g = ctx.createGain(); o3g.gain.value = 0.35; o3.connect(o3g); o3g.connect(droneGain); o3.start(); nodes.push(o3);
+droneGain.connect(lp); lp.connect(master);
+const lfo = ctx.createOscillator(); lfo.frequency.value = 0.16;
+const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.02;
+lfo.connect(lfoGain); lfoGain.connect(droneGain.gain); lfo.start(); nodes.push(lfo);
+function pluck(freq){
+const t = ctx.currentTime;
+const g = ctx.createGain();
+g.gain.setValueAtTime(0.0001, t);
+g.gain.exponentialRampToValueAtTime(0.5, t + 0.012);
+g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+[freq, freq * 2.01].forEach((f, i) => {
+const o = ctx.createOscillator(); o.type = i === 0 ? "triangle" : "sine"; o.frequency.setValueAtTime(f, t);
+o.connect(g); o.start(t); o.stop(t + 0.75);
+});
+g.connect(master);
+}
+return { ctx, master, pluck, nodes };
+}
+audioBtn.addEventListener("click", () => {
+if(!audio) audio = buildAudio();
+if(!audio){ toast("Web Audio non supportato"); return; }
+if(audio.ctx.state === "suspended") audio.ctx.resume();
+audioOn = !audioOn;
+audioBtn.textContent = audioOn ? "AUDIO ON" : "AUDIO OFF";
+audioBtn.setAttribute("aria-pressed", String(audioOn));
+audio.master.gain.value = audioOn ? 0.18 : 0.0001;
+if(audioOn) audio.pluck(196);
+toast(audioOn ? "Audio attivato" : "Audio disattivato");
+});
+document.addEventListener("mouseover", e => {
+if(!audioOn || !audio) return;
+if(e.target.closest("a,button,.opera,.taccuino,.card")) audio.pluck(Math.random() < .5 ? 392 : 330);
+});
+document.addEventListener("click", e => {
+if(!audioOn || !audio) return;
+if(e.target.closest("a,button")) audio.pluck(494);
+});
+/* ---------- Boot sequence + counter ---------- */
+function startBoot(){
+if(reduceMotion){
+bootLinesEl.innerHTML = LINES.map(l => `<span class="mirror-line" style="opacity:1">${l}</span>`).join("");
+introPct.textContent = "INTRO 100%";
+return;
+}
+let i = 0;
+function next(){
+if(i >= LINES.length){
+setTimeout(() => { introPct.textContent = "INTRO 100%"; }, 250);
+return;
+}
+const span = document.createElement("span");
+span.className = "mirror-line";
+span.innerHTML = LINES[i];
+bootLinesEl.appendChild(span);
+requestAnimationFrame(() => span.style.opacity = "1");
+i++;
+setTimeout(next, 620);
+}
+next();
+(function tick(){
+introDisplayed += (currentTarget - introDisplayed) * 0.085;
+if(Math.abs(currentTarget - introDisplayed) < 0.5) introDisplayed = currentTarget;
+introPct.textContent = "INTRO " + String(Math.round(introDisplayed)).padStart(3, "0") + "%";
+if(introDisplayed < 100) requestAnimationFrame(tick);
+})();
+}
+function updateCoords(){
+if(!coordsEl) return;
+const x = (mouseX / innerWidth).toFixed(2);
+const y = (mouseY / innerHeight).toFixed(2);
+const z = ((mouseX / innerWidth + mouseY / innerHeight) / 2).toFixed(2);
+coordsEl.textContent = `X ${x}  Y ${y}  Z ${z}`;
+}
+setInterval(updateCoords, 120);
+/* ---------- Toast + curiosities ---------- */
+let toastTimer = null;
+function toast(msg){
+const t = $("#toast"); if(!t) return;
+$("#toastText").textContent = msg;
+t.classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+let curioCount = 0;
+function addCuriosity(msg){
+curioCount++;
+$("#railCurio").textContent = "✦ " + String(curioCount).padStart(2, "0");
+if(msg) toast(msg);
+}
+/* ---------- Easter egg keypress ---------- */
+let keybuf = "";
+addEventListener("keydown", e => {
+if(e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) return;
+keybuf = (keybuf + e.key.toLowerCase()).slice(-5);
+if(keybuf === "vinci"){
+keybuf = "";
+const egg = $("#easterEgg");
+egg.classList.remove("fly");
+void egg.offsetWidth;
+egg.classList.add("fly");
+toast("L'ornitottero decolla");
+addCuriosity("ORNITOTTERO SCATTO");
+}
+});
+/* ---------- Scroll rail ---------- */
+const SECTION_IDS = ["intro","cosa-faceva","competenze","opere","taccuini","manifesto","contatti"];
+const navLinks = $$("#siteNav a");
+function onScrollRail(){
+const doc = document.documentElement;
+const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
+$("#railFill").style.height = pct + "%";
+$("#railPct").textContent = Math.round(pct) + "%";
+let activeIdx = 0;
+SECTION_IDS.forEach((id, i) => {
+const el = document.getElementById(id);
+if(el && el.getBoundingClientRect().top <= window.innerHeight * 0.38) activeIdx = i;
+});
+$("#railSec").textContent = String(activeIdx + 1).padStart(2, "0");
+navLinks.forEach((a, i) => a.classList.toggle("is-active", i === activeIdx));
+}
+addEventListener("scroll", onScrollRail, {passive: true});
+addEventListener("resize", onScrollRail);
+/* ---------- Section unlocks + reveals ---------- */
+const seen = new Set();
+function initObservers(){
+const io = new IntersectionObserver(entries => {
+entries.forEach(en => {
+if(!en.isIntersecting) return;
+const id = en.target.id;
+if(id && SECTION_IDS.includes(id) && !seen.has(id)){
+seen.add(id);
+addCuriosity("LIVELLO SUPERATO — " + id.toUpperCase());
+}
+if(en.target.matches(".reveal") && !en.target.dataset.counted){
+en.target.dataset.counted = "1";
+addCuriosity();
+}
+if(en.target.matches(".reveal")) en.target.classList.add("is-in");
+});
+}, {threshold: 0.16});
+$$("section").forEach(s => io.observe(s));
+$$(".reveal").forEach(r => io.observe(r));
+}
+/* ---------- Skills fill on scroll ---------- */
+function initSkills(){
+$$(".skill-fill").forEach(fill => {
+const io = new IntersectionObserver(entries => {
+entries.forEach(en => {
+if(!en.isIntersecting) return;
+fill.style.width = fill.dataset.value + "%";
+io.disconnect();
+});
+}, {threshold: 0.4});
+io.observe(fill);
+});
+}
+/* ---------- Tilt cards ---------- */
+function initTilt(){
+$$(".opera").forEach(card => {
+card.addEventListener("mousemove", e => {
+if(reduceMotion) return;
+const r = card.getBoundingClientRect();
+const px = (e.clientX - r.left) / r.width - .5;
+const py = (e.clientY - r.top) / r.height - .5;
+card.style.transform = `perspective(900px) rotateX(${(-py*10).toFixed(2)}deg) rotateY(${(px*10).toFixed(2)}deg) translateY(-4px)`;
+});
+card.addEventListener("mouseleave", () => { card.style.transform = ""; });
+});
+}
+/* ---------- Opere data + modal ---------- */
+const OPERA = {
+gioconda: { t:"Gioconda", num:"01", year:"1503–1519", tech:"Olio su tavola", place:"Louvre, Parigi", note:"Il sorriso sfumato: Leonardo non ridipingeva mai il naso, lo sfumava. La sua mano è ancora dentro il quadro." },
+ultima: { t:"Ultima Cena", num:"02", year:"1495–1498", tech:"Fresco parziale", place:"Santa Maria delle Grazie, Milano", note:"Dieci apostoli intorno a un tavolo: la più perfetta scena di tensione. Oggi il fresco è documentato come prima scena di prospettiva rigorosa." },
+ermellino: { t:"Dama con l'ermellino", num:"03", year:"1489–1490", tech:"Olio su tavola", place:"Musée du Louvre, Parigi", note:"L'ermellino segue in posa la donna: un piccolo trattato di sospensione e di luce." },
+vitruviano: { t:"Uomo Vitruviano", num:"04", year:"1487", tech:"Inchiostro e guazzo", place:"Galleria dell'Accademia, Venezia", note:"Le quattro pose: cerchio e quadrato in equilibrio. La geometria del corpo come strumento di pratica." },
+atlantico: { t:"Codice Atlantico", num:"05", year:"1452–1519", tech:"Inchiostro speculare", place:"Biblioteca Reale, Torino", note:"Migliaia di fogli, scritti al contrario. Il laboratorio di Leonardo: macchine, anatomia, ingegneria, mappe." },
+annunciazione: { t:"Annunciazione", num:"06", year:"1472–1475", tech:"Olio e tempera", place:"Musée du Louvre, Parigi", note:"Un angelo che vola dentro una grazia muto. Il pittore più silenzioso dell'arte italiana." },
+};
+const modal = $("#modal");
+function openModal(key){
+const d = OPERA[key]; if(!d) return;
+$("#modalTitle").textContent = d.t;
+$("#modalNum").textContent = d.num;
+$("#modalYear").textContent = d.year;
+$("#modalTech").textContent = d.tech;
+$("#modalPlace").textContent = d.place;
+$("#modalNote").textContent = d.note;
+const thumb = $("#modalThumb");
+thumb.innerHTML = "";
+const src = $(`.opera[data-opera="${key}"] .thumb svg`);
+if(src) thumb.appendChild(src.cloneNode(true));
+modal.hidden = false;
+document.body.style.overflow = "hidden";
+$("#modalClose").focus({preventScroll:true});
+}
+function closeModal(){ modal.hidden = true; document.body.style.overflow = ""; }
+$("#modalBackdrop").addEventListener("click", closeModal);
+$("#modalClose").addEventListener("click", closeModal);
+addEventListener("keydown", e => { if(e.key === "Escape" && !modal.hidden) closeModal(); });
+$$(".opera").forEach(card => card.addEventListener("click", () => openModal(card.dataset.opera)));
+/* ---------- Ticker ---------- */
+function buildTicker(){
+const tickerTexts = [
+"✎ La semplicità è la suprema sofisticazione",
+"✎ Studia prima la scienza, poi segui la pratica",
+"✎ Il disegno è il primo passaggio del conoscere",
+"✎ Guarda, misura, ridisegna",
+"✎ Il corpo è la prima macchina moderna",
+"✎ La forma sopra la materia",
+"✎ L'osservazione è la più antica di tutte le arti",
+];
+const seq = tickerTexts.map(t => `<span>${t}</span>`).join("");
+$("#tickerTrack").innerHTML = seq + seq;
+}
+/* ---------- Manifesto ---------- */
+function initManifesto(){
+$$(".manifesto-line").forEach(line => {
+const io = new IntersectionObserver(entries => {
+entries.forEach(en => {
+if(!en.isIntersecting) return;
+const ws = [...en.target.querySelectorAll(".w")];
+ws.forEach((w, i) => setTimeout(() => w.classList.add("lit"), reduceMotion ? 0 : i * 90));
+io.disconnect();
+});
+}, {threshold: 0.35});
+io.observe(line);
+});
+}
+/* ---------- Section page-flip (optional, GSAP/ScrollTrigger) ---------- */
+function initFlips(){
+if(!(window.gsap && window.ScrollTrigger) || reduceMotion) return;
+try{
+gsap.registerPlugin(ScrollTrigger);
+$$("main section").forEach(sec => {
+gsap.from(sec, {
+opacity: 0, y: 50,
+clipPath: "inset(35% 0 35% 0 round 14px)",
+duration: 1.1, ease: "power2.out",
+scrollTrigger: { trigger: sec, start: "top 84%", once: true }
+});
+});
+} catch(e) {}
+}
+/* ---------- Uomo Vitruviano interactive ---------- */
+const vit = { mouse: {x: 0, y: 0}, target: {x: 0, y: 0}, mode: 0, lastMeasure: 0 };
+function initVitruvio(){
+const svg = $("#vitruvio"); if(!svg) return;
+const orbits = $("#circleRect");
+const arms = [$("#vitArmL"), $("#vitArmR")];
+const arms2 = [$("#vitArmL2"), $("#vitArmR2")];
+const legs = [$("#vitLegL"), $("#vitLegR")];
+const legs2 = [$("#vitLegL2"), $("#vitLegR2")];
+const measures = $("#vitMeasures");
+const muscle = $("#vitMuscle");
+const machine = $("#vitMachine");
+const modeEl = $("#vitMode");
+svg.setAttribute("tabindex", "0");
+svg.setAttribute("role", "button");
+svg.setAttribute("aria-label", "Uomo Vitruviano interattivo. Premi Invio per cambiare modalità.");
+addEventListener("mousemove", e => {
+const r = svg.getBoundingClientRect();
+if(r.width === 0) return;
+const cx = r.left + r.width/2, cy = r.top + r.height/2;
+vit.target.x = Math.max(-1, Math.min(1, (e.clientX - cx) / (r.width/2)));
+vit.target.y = Math.max(-1, Math.min(1, (e.clientY - cy) / (r.height/2)));
+});
+function draw(t){
+vit.mouse.x += (vit.target.x - vit.mouse.x) * 0.11;
+vit.mouse.y += (vit.target.y - vit.mouse.y) * 0.11;
+const mx = vit.mouse.x, my = vit.mouse.y;
+const leftX = 140 + mx*30, leftY = 150 - my*22;
+const rightX = 260 - mx*30, rightY = 150 - my*22;
+const leftX2 = 120 + mx*22, leftY2 = 110 - my*18;
+const rightX2 = 280 - mx*22, rightY2 = 110 - my*18;
+const legLx = 162 + mx*12, legRx = 238 - mx*12;
+const legLy = 320 + my*14;
+arms[0].setAttribute("d", `M200 160 L${leftX.toFixed(1)} ${leftY.toFixed(1)}`);
+arms[1].setAttribute("d", `M200 160 L${rightX.toFixed(1)} ${rightY.toFixed(1)}`);
+arms2[0].setAttribute("d", `M200 160 L${leftX2.toFixed(1)} ${leftY2.toFixed(1)}`);
+arms2[1].setAttribute("d", `M200 160 L${rightX2.toFixed(1)} ${rightY2.toFixed(1)}`);
+legs[0].setAttribute("d", `M200 210 L${legLx.toFixed(1)} ${legLy.toFixed(1)}`);
+legs[1].setAttribute("d", `M200 210 L${legRx.toFixed(1)} ${legLy.toFixed(1)}`);
+legs2[0].setAttribute("d", `M200 210 L${(145 + mx*10).toFixed(1)} ${(145 - my*8).toFixed(1)}`);
+legs2[1].setAttribute("d", `M200 210 L${(255 - mx*10).toFixed(1)} ${(145 - my*8).toFixed(1)}`);
+if(orbits && !reduceMotion) orbits.setAttribute("transform", `rotate(${(t*0.00012)%360} 200 200)`);
+if(t - vit.lastMeasure > 150 && measures){
+vit.lastMeasure = t;
+measures.innerHTML = `<text x="118" y="115" text-anchor="middle">${(2.1 + Math.abs(my)*1.4).toFixed(1)} palmi</text>
+<text x="312" y="150" text-anchor="start">
+</text>`;
+}
+if(machine && machine.style.opacity === "1" && !reduceMotion){
+[$("#gearA"), $("#gearB"), $("#gearC"), $("#gearD")].forEach((el, i) => {
+if(!el) return;
+const cx = +el.getAttribute("cx"), cy = +el.getAttribute("cy");
+const rot = (t * 0.0009 * (i % 2 ? 1 : -1)) % 360;
+el.setAttribute("transform", `rotate(${rot} ${cx} ${cy})`);
+});
+}
+requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+function toggle(){
+vit.mode = (vit.mode + 1) % 3;
+modeEl.textContent = ["MODALITÀ: STATICO","MODALITÀ: ANATOMIA","MODALITÀ: MACCHINA"][vit.mode];
+if(muscle) muscle.style.opacity = vit.mode === 1 ? "1" : "0";
+if(machine) machine.style.opacity = vit.mode === 2 ? "1" : "0";
+toast(["Solo geometria","Anatomia sovrapposta","Ingranaggi attivi"][vit.mode]);
+addCuriosity(vit.mode === 1 ? "ANATOMIA SVOLTA" : vit.mode === 2 ? "MACCHINA ATTIVA" : null);
+}
+svg.addEventListener("click", toggle);
+svg.addEventListener("keydown", e => {
+if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(); }
+});
+/* figure always visible: keep it a clean static diagram */
+if($("#vitMeasures")) $("#vitMeasures").style.opacity = "1";
+if($("#vitLines")) $("#vitLines").style.opacity = "1";
+}
+/* ---------- Header / burger ---------- */
+function initHeader(){
+const burger = $("#burger"), nav = $("#siteNav");
+burger.addEventListener("click", () => {
+const open = nav.classList.toggle("is-open");
+burger.setAttribute("aria-expanded", String(open));
+burger.textContent = open ? "Chiudi" : "Menu";
+});
+nav.addEventListener("click", e => {
+if(e.target.tagName === "A"){
+nav.classList.remove("is-open");
+burger.setAttribute("aria-expanded", "false");
+burger.textContent = "Menu";
+}
+});
+addEventListener("scroll", () => {
+$("#siteHeader").classList.toggle("is-scrolled", window.scrollY > 30);
+}, {passive: true});
+}
+/* ---------- Mirror mode ---------- */
+$("#mirrorBtn").addEventListener("click", () => {
+const on = !document.body.classList.contains("mirror");
+document.body.classList.toggle("mirror", on);
+$$(".site-header, #rail, main, footer, #ticker, #modal, #toast, #easterEgg").forEach(el => {
+el.style.transform = on ? "scaleX(-1)" : "";
+if(on){ el.style.transformOrigin = "center center"; }
+});
+const btn = $("#mirrorBtn");
+btn.setAttribute("aria-pressed", String(on));
+btn.textContent = on ? "Specchio ON" : "Specchio";
+btn.classList.toggle("is-on", on);
+toast(on ? "Modalità specchio attiva" : "Specchio disattivato");
+});
+/* ---------- Contact form ---------- */
+function initForm(){
+const form = $("#contactForm");
+let dots = $$(".steps-dots i");
+function setStep(n){
+$$(".step").forEach(s => s.classList.toggle("active", s.dataset.step === String(n)));
+dots = $$(".steps-dots i");
+dots.forEach((d, i) => d.classList.toggle("on", i < n));
+}
+function validate(n){
+const err = $("#err" + n);
+err.textContent = "";
+if(n === 1){
+const name = $("#fName").value.trim();
+if(!name){ err.textContent = "⚠ Inserisci il tuo nome."; return false; }
+if(name.length < 2){ err.textContent = "⚠ Nome troppo corto."; return false; }
+}
+if(n === 2){
+const type = $("#fType").value;
+const desc = $("#fDesc").value.trim();
+if(!type){ err.textContent = "⚠ Scegli il tipo di progetto."; return false; }
+if(desc.length < 12){ err.textContent = "⚠ Descrivi il progetto (almeno 12 caratteri)."; return false; }
+}
+if(n === 3){
+const email = $("#fEmail").value.trim();
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = "⚠ Email non valida (es. nome@dominio.it)."; return false; }
+}
+return true;
+}
+$("#toStep2").addEventListener("click", () => { if(validate(1)) setStep(2); });
+$("#toStep1b").addEventListener("click", () => setStep(1));
+$("#toStep3").addEventListener("click", () => { if(validate(2)) setStep(3); });
+$("#toStep2b").addEventListener("click", () => setStep(2));
+function refreshRadios(){
+$$("#prefRow label").forEach(l => l.classList.toggle("sel", l.querySelector("input").checked));
+}
+$$("#prefRow label").forEach(l => l.addEventListener("click", () => setTimeout(refreshRadios, 0)));
+$$("#prefRow input").forEach(r => r.addEventListener("change", refreshRadios));
+refreshRadios();
+form.addEventListener("submit", e => {
+e.preventDefault();
+if(!validate(3)) return;
+const name = $("#fName").value.trim().split(" ")[0] || "amico";
+$("#confirmText").textContent = `Grazie ${name}! La bottega ha ricevuto il messaggio. Risponderemo prima dell'alba.`;
+$$(".step").forEach(s => s.classList.remove("active"));
+$("#confirmBox").classList.add("show");
+dots.forEach(d => d.classList.add("on"));
+addCuriosity("MESSAGGIO INVIATO");
+if(audioOn && audio) audio.pluck(523);
+});
+$("#newMsg").addEventListener("click", () => {
+form.reset();
+$("#confirmBox").classList.remove("show");
+$$("#prefRow label").forEach((x, i) => x.classList.toggle("sel", i === 0));
+const firstRadio = $("#prefRow input"); if(firstRadio) firstRadio.checked = true;
+setStep(1);
+});
+}
+/* ---------- Mirror: keep body normal, flip only visible chrome ---------- */
+/* ---------- Boot all ---------- */
+initInk();
+initBg();
+startBoot();
+initHeader();
+initObservers();
+initSkills();
+initTilt();
+initManifesto();
+initFlips();
+initVitruvio();
+initForm();
+buildTicker();
+onScrollRail();
+</script>
+</body>
+</html>

@@ -91,6 +91,7 @@ src/
   tictactoe24/  → batch di test con Fable 5.2 (vedi nota)
   tictactoe25/  → batch di test con Qwen 3.8 27B IQ2_XSS (UD 3.1) (vedi nota)
   tictactoe26/  → batch di test con Qwen4 Max (vedi nota)
+  tictactoe27/  → batch di test con Inkling 2 Mini IQ2_XXS (UD) (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -123,6 +124,7 @@ src/
 | `tictactoe24` | Fable 5.2 — città di Minas Tirith in Blender, tris3d, snake3d, diorama 3D Natale, vedi nota |
 | `tictactoe25` | Qwen 3.8 27B IQ2_XSS (UD 3.1, Unsloth) — batch di test multipli (hello world, tris JS vanilla, tris3d rifatto con il LoRA di Harness-Hub), QA di GPT-6-Astra, vedi nota |
 | `tictactoe26` | Qwen4 Max — batch di test multipli (diorama Natale, snake3d, sito Valsesia, landing page "Redline City", modello Blender di Babbo Natale), vedi nota |
+| `tictactoe27` | Inkling 2 Mini IQ2_XXS (UD) — batch di test multipli (sito Leonardo da Vinci, snake3d, sito Valsesia, modello Blender), vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -370,6 +372,20 @@ tictactoe25/
   tris.html        → tris in JS vanilla, single-file
   tris-qa.md        → QA sul tris
   tris3d.html        → tris 3D minecraft-style (JS vanilla + three.js), rifatto con il LoRA di Harness-Hub
+```
+
+## tictactoe27 — batch di test con Inkling 2 Mini IQ2_XXS (UD)
+
+Come le altre cartelle batch, raccoglie più task eseguiti dallo stesso
+modello, **Inkling 2 Mini** alla quantizzazione **IQ2_XXS (UD, Unsloth
+Dynamic)**:
+
+```
+tictactoe27/
+  leonardo.html → sito one-page "Leonardo da Vinci — Codex Interattivo"
+  snake3d.html   → snake 3D minecraft-style (JS vanilla + three.js)
+  valsesia.html   → sito one-page "Valsesia/SP299"
+  engine.blend     → modello 3D in Blender
 ```
 
 ## tictactoe26 — batch di test con Qwen4 Max

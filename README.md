@@ -420,7 +420,7 @@ tictactoe28/
   helloworld.html → file di prova minimo, verifica scrittura file
   tris3d.html      → tris 3D minecraft-style "Mondo di Blocchi" (JS vanilla + three.js)
   natale.html       → villaggio 3D di Natale "Natale in blocchi" (JS vanilla + three.js)
-  natale-ud.html     → sito one-page "Natale a Udine — La magia ha una casa" (con three.js)
+  natale-site.html   → sito one-page "Natale a Udine — La magia ha una casa" (con three.js)
 ```
 
 ## Altre demo

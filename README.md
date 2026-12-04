@@ -92,6 +92,7 @@ src/
   tictactoe25/  → batch di test con Qwen 3.8 27B IQ2_XSS (UD 3.1) (vedi nota)
   tictactoe26/  → batch di test con Qwen4 Max (vedi nota)
   tictactoe27/  → batch di test con Inkling 2 Mini IQ2_XXS (UD) (vedi nota)
+  tictactoe28/  → batch di test con Amazon Ergo 1.0, via OpenCode e Unsloth Studio (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -125,6 +126,7 @@ src/
 | `tictactoe25` | Qwen 3.8 27B IQ2_XSS (UD 3.1, Unsloth) — batch di test multipli (hello world, tris JS vanilla, tris3d rifatto con il LoRA di Harness-Hub), QA di GPT-6-Astra, vedi nota |
 | `tictactoe26` | Qwen4 Max — batch di test multipli (diorama Natale, snake3d, sito Valsesia, landing page "Redline City", modello Blender di Babbo Natale), vedi nota |
 | `tictactoe27` | Inkling 2 Mini IQ2_XXS (UD) — batch di test multipli (sito Leonardo da Vinci, snake3d, sito Valsesia, modello Blender), vedi nota |
+| `tictactoe28` | Amazon Ergo 1.0 — batch di test multipli via **OpenCode** e **Unsloth Studio** (hello world, tris3d, villaggio 3D di Natale, sito "Natale a Udine"), vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -405,6 +407,20 @@ tictactoe26/
   redline-assets/         → immagini generate usate dalla landing page
   santa.blend             → modello 3D di Babbo Natale (Blender)
   santa_preview.png       → render di anteprima del modello
+```
+
+## tictactoe28 — batch di test con Amazon Ergo 1.0
+
+Come le altre cartelle batch, raccoglie più task eseguiti dallo stesso
+modello, **Amazon Ergo 1.0**, provato sia con **OpenCode** sia con
+**Unsloth Studio**:
+
+```
+tictactoe28/
+  helloworld.html → file di prova minimo, verifica scrittura file
+  tris3d.html      → tris 3D minecraft-style "Mondo di Blocchi" (JS vanilla + three.js)
+  natale.html       → villaggio 3D di Natale "Natale in blocchi" (JS vanilla + three.js)
+  natale-ud.html     → sito one-page "Natale a Udine — La magia ha una casa" (con three.js)
 ```
 
 ## Altre demo

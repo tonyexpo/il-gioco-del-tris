@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Tris 3D — Mondo di Blocchi</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #79bdec; }
+  body { font-family: "Courier New", monospace; color: #fff; }
+  canvas { display: block; touch-action: none; }
+  #ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  .panel {
+    background: rgba(20, 24, 28, .72);
+    border: 3px solid rgba(255,255,255,.22);
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.45), 0 5px 0 rgba(0,0,0,.25);
+    backdrop-filter: blur(4px);
+  }
+  #title {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    padding: 10px 22px; text-align: center; min-width: 270px;
+  }
+  h1 {
+    margin: 0 0 5px; font-size: clamp(20px, 3.4vw, 32px); letter-spacing: 4px;
+    color: #ffe082; text-shadow: 3px 3px 0 #6b4318, -1px -1px 0 #3b280e;
+  }
+  #status { font-weight: bold; font-size: clamp(12px, 1.8vw, 16px); text-shadow: 2px 2px #000; }
+  #score {
+    position: absolute; top: 14px; left: 14px; padding: 10px 14px;
+    font-size: 13px; line-height: 1.65; white-space: nowrap;
+  }
+  #score b { color: #ffe082; }
+  #buttons { position: absolute; top: 14px; right: 14px; display: flex; flex-direction: column; gap: 8px; }
+  button {
+    pointer-events: auto; cursor: pointer; font-family: inherit; font-weight: bold;
+    color: #fff; background: #5c6b73; border: 3px solid #20262b;
+    box-shadow: inset 2px 2px 0 rgba(255,255,255,.25), inset -2px -2px 0 rgba(0,0,0,.3);
+    padding: 9px 12px; font-size: 13px; text-shadow: 2px 2px #222;
+  }
+  button:hover { filter: brightness(1.18); transform: translateY(-1px); }
+  button:active { transform: translateY(2px); box-shadow: inset 2px 2px 0 rgba(0,0,0,.3); }
+  #reset { background: #4f8a3c; }
+  #hint {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    padding: 8px 14px; font-size: 12px; text-align: center; white-space: nowrap;
+  }
+  #start {
+    position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: rgba(8, 14, 20, .62); transition: opacity .35s;
+  }
+  #start.hide { opacity: 0; pointer-events: none; }
+  #startCard { padding: 30px 36px; text-align: center; max-width: 92vw; }
+  #startCard h2 { color: #ffe082; font-size: clamp(25px, 5vw, 42px); margin: 0 0 12px; text-shadow: 4px 4px #5b3b12; }
+  #startCard p { font-size: 14px; line-height: 1.7; margin: 8px 0 20px; }
+  #play { font-size: 19px; padding: 13px 34px; background: #4f8a3c; }
+  .x { color: #ffd54a; } .o { color: #63e6ef; }
+  @media (max-width: 650px) {
+    #score { top: auto; bottom: 58px; left: 10px; font-size: 11px; }
+    #buttons { top: auto; bottom: 58px; right: 10px; }
+    #hint { bottom: 10px; font-size: 10px; width: max-content; max-width: 94vw; white-space: normal; }
+    #title { top: 8px; }
+  }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div id="title" class="panel"><h1>TRIS 3D</h1><div id="status">Benvenuto nel mondo di blocchi!</div></div>
+  <div id="score" class="panel">
+    <span class="x">Tu (X): <b id="scoreX">0</b></span><br>
+    Pareggi: <b id="scoreD">0</b><br>
+    <span class="o">PC (O): <b id="scoreO">0</b></span>
+  </div>
+  <div id="buttons">
+    <button id="reset">⛏ Nuova partita</button>
+    <button id="music">🎵 Musica: ON</button>
+    <button id="sound">🔊 Audio: ON</button>
+  </div>
+  <div id="hint" class="panel">Trascina per ruotare · Rotellina/pinch per zoom · Clicca una casella</div>
+</div>
+<div id="start">
+  <div id="startCard" class="panel">
+    <h2>TRIS 3D</h2>
+    <p>Sei sempre <span class="x"><b>X</b></span>, il PC è <span class="o"><b>O</b></span>.<br>
+    Allinea 3 simboli per vincere.<br>Il PC gioca in modalità <b>facile</b>.</p>
+    <button id="play">▶ GIOCA</button>
+    <p style="font-size:11px;opacity:.75;margin-bottom:0">Audio sintetizzato con WebAudio · Nessun file esterno oltre Three.js</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Renderer, scena e camera ----------
+  const scene = new THREE.Scene();
+  const SKY = 0x87c9ec;
+  scene.background = new THREE.Color(SKY);
+  scene.fog = new THREE.Fog(SKY, 20, 52);
+
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 120);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  document.body.appendChild(renderer.domElement);
+
+  scene.add(new THREE.HemisphereLight(0xcceaff, 0x60753c, 0.8));
+  const sun = new THREE.DirectionalLight(0xfff4d6, 0.95);
+  sun.position.set(9, 16, 7);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -13; sun.shadow.camera.right = 13;
+  sun.shadow.camera.top = 13; sun.shadow.camera.bottom = -13;
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 45;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  const sunBall = new THREE.Mesh(
+    new THREE.BoxGeometry(3, 3, 3),
+    new THREE.MeshBasicMaterial({ color: 0xfff2a0, fog: false })
+  );
+  sunBall.position.set(-24, 22, -38);
+  scene.add(sunBall);
+
+  // ---------- Texture pixel-art generate su canvas ----------
+  function pixelTexture(base, palette, painter) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 16;
+    const g = c.getContext("2d");
+    g.fillStyle = base;
+    g.fillRect(0, 0, 16, 16);
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = palette[(Math.random() * palette.length) | 0];
+      g.fillRect((Math.random() * 16) | 0, (Math.random() * 16) | 0, 1, 1);
+    }
+    if (painter) painter(g);
+    const t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+
+  const dirtTex = pixelTexture("#8a5a32", ["#754a28", "#9c6a3b", "#6b4225", "#a87446"]);
+  const grassTopTex = pixelTexture("#62a844", ["#4f9136", "#74b94f", "#3f7f2e", "#86c45a"]);
+  const sandTex = pixelTexture("#dcd294", ["#cfc284", "#ebe0a5", "#c2b578"]);
+  const stoneTex = pixelTexture("#888888", ["#737373", "#9a9a9a", "#666666", "#aaaaaa"]);
+  const brickTex = pixelTexture("#8c8c8c", ["#7a7a7a", "#999999"], g => {
+    g.fillStyle = "#5d5d5d";
+    for (let y = 0; y < 16; y += 4) {
+      g.fillRect(0, y, 16, 1);
+      const off = (y / 4) % 2 ? 4 : 0;
+      for (let x = off; x < 16; x += 8) g.fillRect(x, y, 1, 4);
+    }
+  });
+  const logTex = pixelTexture("#76502c", ["#634122", "#8a6136", "#54371d"], g => {
+    g.fillStyle = "rgba(40,20,5,.25)";
+    for (let x = 1; x < 16; x += 4) g.fillRect(x, 0, 1, 16);
+  });
+  const leavesTex = pixelTexture("#3d8b32", ["#2f7328", "#4da33e", "#276321", "#5bb349"]);
+  const goldTex = pixelTexture("#e0ad2c", ["#f5ce45", "#bd871c", "#ffe174"]);
+  const diamondTex = pixelTexture("#35bdc9", ["#57e2e5", "#2196a8", "#8bf4ef"]);
+  const grassSideTex = pixelTexture("#8a5a32", ["#754a28", "#9c6a3b"], g => {
+    g.fillStyle = "#62a844"; g.fillRect(0, 0, 16, 4);
+    g.fillStyle = "#4f9136";
+    for (let x = 0; x < 16; x++) if (Math.random() < .55) g.fillRect(x, 4, 1, 1 + ((Math.random() * 3) | 0));
+  });
+
+  const lambert = t => new THREE.MeshLambertMaterial({ map: t });
+  const dirtMat = lambert(dirtTex);
+  const grassSideMat = lambert(grassSideTex);
+  const grassMats = [grassSideMat, grassSideMat, lambert(grassTopTex), dirtMat, grassSideMat, grassSideMat];
+  const sandMat = lambert(sandTex);
+  const stoneMat = lambert(stoneTex);
+  const brickMat = lambert(brickTex);
+  const logMat = lambert(logTex);
+  const leavesMat = lambert(leavesTex);
+  const cubeGeo = new THREE.BoxGeometry(1, 1, 1);
+
+  function block(x, y, z, material, parent) {
+    const m = new THREE.Mesh(cubeGeo, material);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    (parent || scene).add(m);
+    return m;
+  }
+
+  // ---------- Acqua ----------
+  const waterTex = pixelTexture("#3b78d0", ["#4385dc", "#336bc2", "#5494e5"]);
+  waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+  waterTex.repeat.set(28, 28);
+  const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(160, 160),
+    new THREE.MeshPhongMaterial({ map: waterTex, color: 0x75aef0, transparent: true, opacity: .82, shininess: 110 })
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = -.72;
+  water.receiveShadow = true;
+  scene.add(water);
+
+  // ---------- Isola voxel (InstancedMesh per prestazioni) ----------
+  const buckets = { grass: [], dirt: [], stone: [], sand: [] };
+  function rnd2(x, z) {
+    const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  for (let x = -9; x <= 9; x++) {
+    for (let z = -9; z <= 9; z++) {
+      const d = Math.hypot(x, z);
+      const wobble = (rnd2(x, z) - .5) * .9;
+      if (d > 7.1 + wobble) continue;
+      const beach = d > 5.5 + wobble;
+      const topY = beach ? -1 : -.5;
+      buckets[beach ? "sand" : "grass"].push([x, topY, z]);
+      for (let y = topY - 1; y >= -3; y--) {
+        let type;
+        if (y < topY - 1.2) type = "stone";
+        else type = beach ? "sand" : "dirt";
+        buckets[type].push([x, y, z]);
+      }
+    }
+  }
+  const matrix = new THREE.Matrix4();
+  Object.keys(buckets).forEach(type => {
+    const arr = buckets[type];
+    if (!arr.length) return;
+    const mat = type === "grass" ? grassMats : type === "dirt" ? dirtMat : type === "sand" ? sandMat : stoneMat;
+    const im = new THREE.InstancedMesh(cubeGeo, mat, arr.length);
+    arr.forEach((p, i) => { matrix.makeTranslation(p[0], p[1], p[2]); im.setMatrixAt(i, matrix); });
+    im.instanceMatrix.needsUpdate = true;
+    im.castShadow = true;
+    im.receiveShadow = true;
+    scene.add(im);
+  });
+
+  // ---------- Alberi, fiori, nuvole ----------
+  function tree(x, z) {
+    block(x, .5, z, logMat); block(x, 1.5, z, logMat); block(x, 2.5, z, logMat);
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        for (let dy = 2; dy <= 3; dy++) {
+          if (dx === 0 && dz === 0 && dy === 2) continue;
+          if (Math.abs(dx) === 2 && Math.abs(dz) === 2 && Math.random() < .7) continue;
+          block(x + dx, dy + .5, z + dz, leavesMat);
+        }
+      }
+    }
+    [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(p => block(x + p[0], 4.5, z + p[1], leavesMat));
+  }
+  tree(-4, -3); tree(4, -3); tree(-4, 3); tree(4, 4);
+
+  const stemMat = new THREE.MeshLambertMaterial({ color: 0x3f8b2e });
+  const flowerMats = [0xe33b3b, 0xffdf3c, 0xeeeeee, 0xb065e0].map(c => new THREE.MeshLambertMaterial({ color: c }));
+  for (let i = 0; i < 24; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = 2.9 + Math.random() * 2.4;
+    const x = Math.round(Math.cos(a) * r), z = Math.round(Math.sin(a) * r);
+    if (Math.hypot(x, z) > 5.1) continue;
+    const stem = new THREE.Mesh(new THREE.BoxGeometry(.07, .38, .07), stemMat);
+    stem.position.set(x, .19, z);
+    scene.add(stem);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2), flowerMats[i % flowerMats.length]);
+    head.position.set(x, .47, z);
+    head.castShadow = true;
+    scene.add(head);
+  }
+
+  const clouds = [];
+  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  for (let i = 0; i < 7; i++) {
+    const g = new THREE.Group();
+    const pieces = 3 + ((Math.random() * 4) | 0);
+    for (let j = 0; j < pieces; j++) {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(1.6 + Math.random() * 2.4, .65, 1.2 + Math.random() * 1.8), cloudMat);
+      c.position.set(j * 1.6 - pieces * .7, Math.random() * .35, (Math.random() - .5) * 1.5);
+      g.add(c);
+    }
+    g.position.set(-28 + Math.random() * 56, 8 + Math.random() * 4, -14 + Math.random() * 26);
+    scene.add(g);
+    clouds.push(g);
+  }
+
+  // ---------- Tabellone ----------
+  const base = new THREE.Mesh(new THREE.BoxGeometry(4, .4, 4), brickMat);
+  base.position.y = .2;
+  base.castShadow = base.receiveShadow = true;
+  scene.add(base);
+
+  const TILE_Y = .575;
+  const TILE_TOP = .75;
+  const tileGeo = new THREE.BoxGeometry(1.06, .34, 1.06);
+  const tiles = [];
+  const pieces = [];
+  const pos = [-1.18, 0, 1.18];
+  for (let i = 0; i < 9; i++) {
+    const mat = new THREE.MeshLambertMaterial({ map: brickTex, emissive: 0x000000 });
+    const tile = new THREE.Mesh(tileGeo, mat);
+    const x = pos[i % 3], z = pos[(i / 3) | 0];
+    tile.position.set(x, TILE_Y, z);
+    tile.castShadow = tile.receiveShadow = true;
+    tile.userData.index = i;
+    scene.add(tile);
+    tiles.push(tile);
+  }
+
+  // Torce decorative agli angoli
+  const flames = [];
+  const torchMat = new THREE.MeshLambertMaterial({ color: 0x6b4322 });
+  const flameMat = new THREE.MeshLambertMaterial({ color: 0xffc233, emissive: 0xff7b00 });
+  [[-2.35,-2.35],[2.35,-2.35],[-2.35,2.35],[2.35,2.35]].forEach((p, i) => {
+    const stick = new THREE.Mesh(new THREE.BoxGeometry(.13, .85, .13), torchMat);
+    stick.position.set(p[0], .42, p[1]);
+    stick.castShadow = true;
+    scene.add(stick);
+    const flame = new THREE.Mesh(new THREE.BoxGeometry(.24, .28, .24), flameMat);
+    flame.position.set(p[0], .98, p[1]);
+    scene.add(flame);
+    flames.push(flame);
+    if (i < 2) {
+      const light = new THREE.PointLight(0xffa63d, .65, 6, 2);
+      light.position.set(p[0], 1.25, p[1]);
+      scene.add(light);
+      flame.userData.light = light;
+    }
+  });
+
+  // ---------- Audio: effetti e musica sintetizzati ----------
+  const AudioSys = {
+    ctx: null, master: null, sfxBus: null, musicBus: null,
+    musicOn: true, soundOn: true, timer: null, nextNote: 0, step: 0,
+    init() {
+      if (this.ctx) { this.ctx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = this.ctx = new AC();
+      this.master = ctx.createGain();
+      this.master.gain.value = .75;
+      this.master.connect(ctx.destination);
+      this.sfxBus = ctx.createGain();
+      this.sfxBus.gain.value = this.soundOn ? 1 : 0;
+      this.sfxBus.connect(this.master);
+      this.musicBus = ctx.createGain();
+      this.musicBus.gain.value = this.musicOn ? .8 : 0;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 2400;
+      this.musicBus.connect(filter);
+      filter.connect(this.master);
+      const delay = ctx.createDelay(1);
+      delay.delayTime.value = .28;
+      const feedback = ctx.createGain();
+      feedback.gain.value = .24;
+      const wet = ctx.createGain();
+      wet.gain.value = .22;
+      this.musicBus.connect(delay);
+      delay.connect(feedback); feedback.connect(delay);
+      delay.connect(wet); wet.connect(this.master);
+      this.nextNote = ctx.currentTime + .1;
+      this.timer = setInterval(() => this.schedule(), 90);
+    },
+    tone(o) {
+      if (!this.ctx) return;
+      const ctx = this.ctx, t = Math.max(o.t || ctx.currentTime, ctx.currentTime);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = o.type || "sine";
+      osc.frequency.setValueAtTime(o.f, t);
+      if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t + o.dur);
+      gain.gain.setValueAtTime(.0001, t);
+      gain.gain.exponentialRampToValueAtTime(o.vol || .1, t + (o.attack || .012));
+      gain.gain.exponentialRampToValueAtTime(.0001, t + o.dur);
+      osc.connect(gain);
+      gain.connect(o.dest || this.sfxBus);
+      osc.start(t);
+      osc.stop(t + o.dur + .05);
+    },
+    sfx(type) {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      if (type === "X") this.tone({ f: 520, f2: 920, dur: .15, type: "square", vol: .11, t });
+      else if (type === "O") this.tone({ f: 340, f2: 175, dur: .22, type: "triangle", vol: .18, t });
+      else if (type === "bad") this.tone({ f: 120, f2: 80, dur: .1, type: "sawtooth", vol: .09, t });
+      else if (type === "click") this.tone({ f: 600, dur: .05, type: "square", vol: .07, t });
+      else if (type === "win") [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+        this.tone({ f, dur: .32, type: "square", vol: .1, t: t + i * .11 }));
+      else if (type === "lose") [392, 329.63, 261.63, 174.61].forEach((f, i) =>
+        this.tone({ f, dur: .3, type: "sawtooth", vol: .08, t: t + i * .13 }));
+      else if (type === "draw") [440, 440].forEach((f, i) =>
+        this.tone({ f, dur: .22, type: "triangle", vol: .12, t: t + i * .2 }));
+    },
+    schedule() {
+      if (!this.ctx) return;
+      if (this.nextNote < this.ctx.currentTime - 1) this.nextNote = this.ctx.currentTime + .05;
+      const stepDur = 60 / 88 / 2; // ottavi, tempo tranquillo
+      while (this.nextNote < this.ctx.currentTime + .3) {
+        this.playStep(this.step, this.nextNote);
+        this.nextNote += stepDur;
+        this.step++;
+      }
+    },
+    playStep(step, t) {
+      const chords = [
+        [261.63, 329.63, 392.00], // Do
+        [220.00, 261.63, 329.63], // Lam
+        [174.61, 220.00, 261.63], // Fa
+        [196.00, 246.94, 293.66]  // Sol
+      ];
+      const chord = chords[Math.floor(step / 8) % 4];
+      const dest = this.musicBus;
+      if (step % 8 === 0) chord.forEach(f => this.tone({ f: f / 2, dur: 2.7, type: "sine", vol: .035, t, dest, attack: .35 }));
+      if (step % 4 === 0) this.tone({ f: chord[0] / 2, dur: .7, type: "triangle", vol: .06, t, dest, attack: .02 });
+      if (Math.random() < .52) {
+        const pentatonic = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2];
+        const base = chord[(Math.random() * chord.length) | 0];
+        const f = base * pentatonic[(Math.random() * pentatonic.length) | 0];
+        this.tone({ f, dur: .9 + Math.random() * .8, type: "sine", vol: .055, t, dest, attack: .015 });
+        if (Math.random() < .3) this.tone({ f: f * 2, dur: .5, type: "triangle", vol: .018, t: t + .06, dest });
+      }
+    },
+    toggleMusic() {
+      this.musicOn = !this.musicOn;
+      if (this.ctx) this.musicBus.gain.setTargetAtTime(this.musicOn ? .8 : 0, this.ctx.currentTime, .04);
+      return this.musicOn;
+    },
+    toggleSound() {
+      this.soundOn = !this.soundOn;
+      if (this.ctx) this.sfxBus.gain.setTargetAtTime(this.soundOn ? 1 : 0, this.ctx.currentTime, .02);
+      return this.soundOn;
+    }
+  };
+
+  // ---------- Logica di gioco ----------
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const statusEl = document.getElementById("status");
+  let board = Array(9).fill("");
+  let turn = "X", active = false, started = false, pcTimer = null;
+  let winLine = null, winColor = 0x55ff55;
+  let scores = { X: 0, O: 0, D: 0 };
+
+  function getWin(b) {
+    for (const line of LINES) {
+      const [a, c, d] = line;
+      if (b[a] && b[a] === b[c] && b[a] === b[d]) return { winner: b[a], line };
+    }
+    return null;
+  }
+  function setStatus(t) { statusEl.innerHTML = t; }
+
+  function makePiece(player, index) {
+    const group = new THREE.Group();
+    const x = pos[index % 3], z = pos[(index / 3) | 0];
+    group.position.set(x, 0, z);
+    const pattern = player === "X" ? [[0,0],[2,0],[1,1],[0,2],[2,2]] : [[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]];
+    const unit = .27, step = .29;
+    const mat = new THREE.MeshLambertMaterial({
+      map: player === "X" ? goldTex : diamondTex,
+      emissive: player === "X" ? 0x302000 : 0x063038
+    });
+    pattern.forEach((cell, k) => {
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(unit, unit, unit), mat);
+      const baseY = TILE_TOP + unit / 2 + .015;
+      cube.position.set((cell[0] - 1) * step, baseY + 4 + Math.random() * 2, (cell[1] - 1) * step);
+      cube.castShadow = true;
+      cube.receiveShadow = true;
+      cube.userData.baseY = baseY;
+      cube.userData.delay = k * 45;
+      cube.userData.born = performance.now();
+      cube.userData.done = false;
+      group.add(cube);
+    });
+    scene.add(group);
+    pieces[index] = group;
+  }
+
+  function place(player, index) {
+    board[index] = player;
+    makePiece(player, index);
+    AudioSys.sfx(player);
+    const result = getWin(board);
+    if (result) {
+      active = false;
+      winLine = result.line;
+      if (result.winner === "X") {
+        scores.X++;
+        winColor = 0x44ff66;
+        setStatus("🎉 Hai vinto! Tre X in fila!");
+        AudioSys.sfx("win");
+      } else {
+        scores.O++;
+        winColor = 0xff5544;
+        setStatus("🤖 Vince il PC… riprova!");
+        AudioSys.sfx("lose");
+      }
+      updateScore();
+      return true;
+    }
+    if (board.every(Boolean)) {
+      active = false;
+      scores.D++;
+      setStatus("🤝 Pareggio! Nessun vincitore.");
+      AudioSys.sfx("draw");
+      updateScore();
+      return true;
+    }
+    return false;
+  }
+
+  function updateScore() {
+    document.getElementById("scoreX").textContent = scores.X;
+    document.getElementById("scoreO").textContent = scores.O;
+    document.getElementById("scoreD").textContent = scores.D;
+  }
+
+  function playerMove(i) {
+    if (!started || !active || turn !== "X") return;
+    if (board[i]) { AudioSys.sfx("bad"); setStatus("Casella occupata: scegline un'altra!"); return; }
+    if (place("X", i)) return;
+    turn = "O";
+    setStatus("Il PC <span class='o'>(O)</span> sta pensando…");
+    pcTimer = setTimeout(pcMove, 500 + Math.random() * 550);
+  }
+
+  // Minimax completo, ma con il 35% di mosse casuali: difficoltà facile.
+  function bestMove() {
+    let best = -Infinity, moves = [];
+    for (let i = 0; i < 9; i++) {
+      if (board[i]) continue;
+      board[i] = "O";
+      const score = minimax(board, false, 0);
+      board[i] = "";
+      if (score > best) { best = score; moves = [i]; }
+      else if (score === best) moves.push(i);
+    }
+    return moves[(Math.random() * moves.length) | 0];
+  }
+  function minimax(b, maximizing, depth) {
+    const result = getWin(b);
+    if (result) return result.winner === "O" ? 10 - depth : depth - 10;
+    if (b.every(Boolean)) return 0;
+    let best = maximizing ? -Infinity : Infinity;
+    for (let i = 0; i < 9; i++) {
+      if (b[i]) continue;
+      b[i] = maximizing ? "O" : "X";
+      const score = minimax(b, !maximizing, depth + 1);
+      b[i] = "";
+      best = maximizing ? Math.max(best, score) : Math.min(best, score);
+    }
+    return best;
+  }
+  function pcMove() {
+    if (!active) return;
+    const empty = board.map((v, i) => v ? null : i).filter(v => v !== null);
+    if (!empty.length) return;
+    let choice;
+    if (Math.random() < .35) choice = empty[(Math.random() * empty.length) | 0];
+    else choice = bestMove();
+    if (!place("O", choice)) {
+      turn = "X";
+      setStatus("Tocca a te: piazza una <span class='x'>X</span>");
+    }
+  }
+
+  function resetGame() {
+    if (pcTimer) clearTimeout(pcTimer);
+    pieces.forEach(p => { if (p) scene.remove(p); });
+    pieces.length = 0;
+    board = Array(9).fill("");
+    turn = "X";
+    active = true;
+    winLine = null;
+    tiles.forEach(t => { t.position.y = TILE_Y; t.material.emissive.setHex(0x000000); });
+    hoverIndex = -1;
+    setStatus("Tocca a te: piazza una <span class='x'>X</span>");
+  }
+
+  // ---------- Controlli orbitali (mouse, touch, pinch) ----------
+  let theta = .55, phi = .92, radius = 11.5;
+  const target = new THREE.Vector3(0, .7, 0);
+  let autoRotate = true;
+  function updateCamera() {
+    camera.position.set(
+      target.x + radius * Math.sin(phi) * Math.sin(theta),
+      target.y + radius * Math.cos(phi),
+      target.z + radius * Math.sin(phi) * Math.cos(theta)
+    );
+    camera.lookAt(target);
+  }
+  updateCamera();
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const pointers = new Map();
+  let downInfo = null, lastPinch = 0, hoverIndex = -1;
+
+  function setPointer(e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+  }
+  function pick(e) {
+    if (!started || !active || turn !== "X") return;
+    setPointer(e);
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(tiles, false)[0];
+    if (hit) playerMove(hit.object.userData.index);
+  }
+  function updateHover(e) {
+    if (pointers.size || !started || !active || turn !== "X") { hoverIndex = -1; return; }
+    setPointer(e);
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(tiles, false)[0];
+    hoverIndex = hit ? hit.object.userData.index : -1;
+    renderer.domElement.style.cursor = hoverIndex >= 0 && !board[hoverIndex] ? "pointer" : "grab";
+  }
+
+  const dom = renderer.domElement;
+  dom.addEventListener("pointerdown", e => {
+    AudioSys.init();
+    dom.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) downInfo = { x: e.clientX, y: e.clientY, moved: 0, time: performance.now() };
+    autoRotate = false;
+    hoverIndex = -1;
+  });
+  dom.addEventListener("pointermove", e => {
+    if (!pointers.has(e.pointerId)) { updateHover(e); return; }
+    const prev = pointers.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1 && downInfo) {
+      downInfo.moved += Math.abs(dx) + Math.abs(dy);
+      theta -= dx * .0055;
+      phi = Math.max(.32, Math.min(1.45, phi - dy * .005));
+    } else if (pointers.size === 2) {
+      const pts = [...pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinch > 0) radius = Math.max(6, Math.min(21, radius * lastPinch / dist));
+      lastPinch = dist;
+    }
+  });
+  function pointerUp(e) {
+    const wasClick = downInfo && pointers.size === 1 && downInfo.moved < 7 && performance.now() - downInfo.time < 600;
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) lastPinch = 0;
+    if (wasClick) pick(e);
+    if (!pointers.size) downInfo = null;
+  }
+  dom.addEventListener("pointerup", pointerUp);
+  dom.addEventListener("pointercancel", e => { pointers.delete(e.pointerId); downInfo = null; lastPinch = 0; });
+  dom.addEventListener("pointerleave", () => { hoverIndex = -1; });
+  dom.addEventListener("wheel", e => {
+    e.preventDefault();
+    autoRotate = false;
+    radius = Math.max(6, Math.min(21, radius * (1 + e.deltaY * .001)));
+  }, { passive: false });
+  dom.addEventListener("contextmenu", e => e.preventDefault());
+
+  // ---------- UI ----------
+  document.getElementById("play").addEventListener("click", () => {
+    AudioSys.init();
+    AudioSys.sfx("click");
+    started = true;
+    document.getElementById("start").classList.add("hide");
+    resetGame();
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    AudioSys.init(); AudioSys.sfx("click");
+    if (started) resetGame();
+  });
+  document.getElementById("music").addEventListener("click", function () {
+    AudioSys.init(); AudioSys.sfx("click");
+    this.textContent = "🎵 Musica: " + (AudioSys.toggleMusic() ? "ON" : "OFF");
+  });
+  document.getElementById("sound").addEventListener("click", function () {
+    AudioSys.init();
+    const on = AudioSys.toggleSound();
+    this.textContent = "🔊 Audio: " + (on ? "ON" : "OFF");
+    if (on) AudioSys.sfx("click");
+  });
+
+  addEventListener("resize", () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  // ---------- Loop ----------
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), .05);
+    const t = clock.elapsedTime;
+
+    if (autoRotate && started) theta += dt * .055;
+    updateCamera();
+
+    waterTex.offset.x += dt * .008;
+    waterTex.offset.y += dt * .005;
+    clouds.forEach(c => {
+      c.position.x += dt * .32;
+      if (c.position.x > 30) c.position.x = -30;
+    });
+    flames.forEach((f, i) => {
+      const s = 1 + Math.sin(t * 11 + i * 2) * .12;
+      f.scale.set(s, 1 + Math.sin(t * 14 + i) * .18, s);
+      if (f.userData.light) f.userData.light.intensity = .6 + Math.sin(t * 13 + i) * .1;
+    });
+
+    // Animazione di caduta delle pedine
+    pieces.forEach(group => {
+      if (!group) return;
+      group.children.forEach(c => {
+        if (c.userData.done) return;
+        const age = performance.now() - c.userData.born - c.userData.delay;
+        if (age < 0) return;
+        const d = 420, p = Math.min(age / d, 1);
+        const bounce = p < 1 ? 1 - Math.pow(1 - p, 3) * Math.cos(p * Math.PI * 2.2) : 1;
+        c.position.y = c.userData.baseY + (1 - bounce) * 5;
+        if (p >= 1) { c.position.y = c.userData.baseY; c.userData.done = true; }
+      });
+    });
+
+    // Hover e rilancio della casella
+    tiles.forEach((tile, i) => {
+      const targetY = TILE_Y + (i === hoverIndex && !board[i] ? .08 : 0);
+      tile.position.y += (targetY - tile.position.y) * Math.min(1, dt * 12);
+      if (pieces[i]) pieces[i].position.y = tile.position.y - TILE_Y;
+      if (!winLine) tile.material.emissive.setHex(i === hoverIndex && !board[i] ? 0x24351c : 0x000000);
+    });
+
+    if (winLine) {
+      const pulse = .28 + Math.sin(t * 5) * .2;
+      winLine.forEach((idx, k) => {
+        tiles[idx].material.emissive.setHex(winColor).multiplyScalar(pulse);
+        const group = pieces[idx];
+        if (group) group.children.forEach((c, j) => {
+          if (c.userData.done) c.position.y = c.userData.baseY + Math.abs(Math.sin(t * 4 + j * .35 + k)) * .2;
+        });
+      });
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>

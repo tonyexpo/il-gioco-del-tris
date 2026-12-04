@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071d26">
+  <meta name="description" content="Natale a Udine: un viaggio immersivo tra le luci della città, il laboratorio di Babbo Natale e la tua letterina dei desideri.">
+  <title>Natale a Udine — La magia ha una casa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Italiana&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --night: #071d26;
+      --night-soft: #0d2b34;
+      --pine: #123c35;
+      --red: #a82e3d;
+      --red-bright: #d64b53;
+      --cream: #f6f0e4;
+      --paper: #fffaf0;
+      --gold: #d8b778;
+      --gold-light: #f2d9a4;
+      --ink: #18302f;
+      --muted: #a9b8b5;
+      --serif: "Italiana", Georgia, serif;
+      --sans: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --page: min(1240px, calc(100vw - 96px));
+      --ease: cubic-bezier(.22, 1, .36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--night); }
+    body {
+      margin: 0;
+      color: var(--cream);
+      background: var(--night);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.menu-open { overflow: hidden; }
+    button, input, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    img, svg { display: block; max-width: 100%; }
+    ::selection { color: var(--night); background: var(--gold-light); }
+    :focus-visible { outline: 2px solid var(--gold-light); outline-offset: 5px; }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 1000;
+      padding: 10px 18px;
+      color: var(--night);
+      background: var(--cream);
+      border-radius: 100px;
+      transform: translateY(-160%);
+      transition: transform .2s;
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      opacity: .035;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+    }
+    #snow { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 300;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold), var(--red-bright));
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+    .cursor-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 40%), rgba(216,183,120,.055), transparent 65%);
+    }
+
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 200;
+      width: 100%;
+      border-bottom: 1px solid transparent;
+      transition: background .4s, border-color .4s, backdrop-filter .4s;
+    }
+    .site-header.scrolled {
+      background: rgba(7,29,38,.76);
+      border-color: rgba(255,255,255,.08);
+      backdrop-filter: blur(18px);
+    }
+    .nav {
+      width: var(--page);
+      height: 88px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 12px; flex-shrink: 0; }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      color: var(--gold-light);
+      border: 1px solid rgba(216,183,120,.45);
+      border-radius: 50%;
+      transition: transform .6s var(--ease), background .3s;
+    }
+    .brand:hover .brand-mark { transform: rotate(45deg); background: rgba(216,183,120,.1); }
+    .brand-mark svg { width: 18px; }
+    .brand-type { display: grid; line-height: 1.05; }
+    .brand-type strong { font-family: var(--serif); font-size: 19px; font-weight: 400; letter-spacing: .04em; }
+    .brand-type small { margin-top: 5px; color: var(--gold); font-size: 8px; letter-spacing: .28em; text-transform: uppercase; }
+    .nav-links { display: flex; align-items: center; gap: 34px; }
+    .nav-links a {
+      position: relative;
+      padding: 8px 0;
+      color: rgba(246,240,228,.68);
+      font-size: 12px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      transition: color .25s;
+    }
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: 2px;
+      left: 0;
+      height: 1px;
+      background: var(--gold);
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform .4s var(--ease);
+    }
+    .nav-links a:hover, .nav-links a[aria-current="true"] { color: var(--cream); }
+    .nav-links a:hover::after, .nav-links a[aria-current="true"]::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-button {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      cursor: pointer;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 50%;
+      transition: border-color .25s, background .25s;
+    }
+    .icon-button:hover { border-color: var(--gold); background: rgba(216,183,120,.08); }
+    .icon-button svg { width: 17px; height: 17px; }
+    .sound-waves { opacity: 0; transition: opacity .2s; }
+    .sound-on .sound-waves { opacity: 1; }
+    .sound-on .sound-mute { opacity: 0; }
+    .menu-toggle { display: none; }
+
+    .hero { position: relative; height: 145svh; }
+    .hero-sticky {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      min-height: 650px;
+      overflow: hidden;
+      isolation: isolate;
+      background:
+        radial-gradient(circle at 76% 24%, rgba(70,112,126,.22), transparent 28%),
+        linear-gradient(180deg, #061821 0%, #0a2832 56%, #17414a 100%);
+    }
+    .stars { position: absolute; inset: 0; z-index: -1; }
+    .star {
+      position: absolute;
+      width: var(--size);
+      height: var(--size);
+      background: #fff8df;
+      border-radius: 50%;
+      opacity: var(--opacity);
+      animation: twinkle var(--duration) ease-in-out infinite alternate;
+      animation-delay: var(--delay);
+    }
+    @keyframes twinkle { to { opacity: .15; transform: scale(.6); } }
+    .moon {
+      position: absolute;
+      top: 14%;
+      right: 11%;
+      width: clamp(130px, 16vw, 240px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #f7e8bd;
+      box-shadow: 0 0 60px rgba(247,232,189,.2), 0 0 150px rgba(247,232,189,.12);
+      transform: translateY(calc(var(--hero-progress, 0) * 90px));
+    }
+    .moon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      opacity: .16;
+      background: radial-gradient(circle at 30% 35%, #a89469 0 5%, transparent 6%), radial-gradient(circle at 65% 60%, #a89469 0 8%, transparent 9%), radial-gradient(circle at 42% 76%, #a89469 0 4%, transparent 5%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 4;
+      width: var(--page);
+      height: 100%;
+      margin: auto;
+      padding-top: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      transform: translateY(calc(var(--hero-progress, 0) * -70px));
+      opacity: calc(1 - var(--hero-progress, 0) * 1.25);
+    }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 24px;
+      color: var(--gold-light);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 34px; height: 1px; background: currentColor; }
+    .hero h1 { max-width: 850px; margin: 0; font-family: var(--serif); font-size: clamp(68px, 9.2vw, 142px); font-weight: 400; line-height: .86; letter-spacing: -.045em; }
+    .hero h1 .line { display: block; }
+    .hero h1 .accent { margin-left: .65em; color: var(--gold-light); font-style: italic; }
+    .hero-lead { max-width: 490px; margin: 34px 0 0; color: rgba(246,240,228,.7); font-size: clamp(15px, 1.3vw, 18px); line-height: 1.8; }
+    .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+    .button {
+      min-height: 54px;
+      padding: 0 26px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      transition: transform .35s var(--ease), background .3s, border-color .3s, box-shadow .3s;
+    }
+    .button svg { width: 16px; transition: transform .35s var(--ease); }
+    .button:hover { transform: translateY(-3px); }
+    .button:hover svg { transform: translateX(4px); }
+    .button-primary { color: #fff8eb; background: var(--red); box-shadow: 0 12px 35px rgba(168,46,61,.22); }
+    .button-primary:hover { background: #bd3948; box-shadow: 0 16px 45px rgba(168,46,61,.35); }
+    .button-ghost { background: rgba(255,255,255,.035); border-color: rgba(255,255,255,.2); backdrop-filter: blur(8px); }
+    .button-ghost:hover { border-color: var(--gold); background: rgba(216,183,120,.08); }
+    .hero-note { position: absolute; right: 0; bottom: 150px; display: flex; align-items: center; gap: 14px; color: rgba(255,255,255,.55); font-size: 10px; letter-spacing: .15em; text-transform: uppercase; writing-mode: vertical-rl; }
+    .hero-note::after { content: ""; width: 1px; height: 54px; background: rgba(255,255,255,.25); }
+    .scroll-cue { position: absolute; bottom: 30px; left: 50%; z-index: 6; display: grid; justify-items: center; gap: 9px; color: rgba(255,255,255,.55); font-size: 8px; letter-spacing: .25em; text-transform: uppercase; transform: translateX(-50%); }
+    .scroll-cue i { position: relative; width: 1px; height: 38px; overflow: hidden; background: rgba(255,255,255,.16); }
+    .scroll-cue i::after { content: ""; position: absolute; inset: 0; background: var(--gold); animation: scrollLine 2s var(--ease) infinite; }
+    @keyframes scrollLine { 0% { transform: translateY(-100%); } 55%, 100% { transform: translateY(100%); } }
+    .village { position: absolute; right: 0; bottom: -2px; left: 0; z-index: 2; width: 100%; pointer-events: none; transform: translateY(calc(var(--hero-progress, 0) * 45px)) scale(calc(1 + var(--hero-progress, 0) * .05)); transform-origin: bottom; }
+    .hero-sleigh { position: absolute; top: 24%; left: 57%; z-index: 3; width: 150px; color: #09151b; opacity: .9; animation: sleighFloat 5s ease-in-out infinite; }
+    @keyframes sleighFloat { 50% { transform: translate(20px, -12px) rotate(-2deg); } }
+    .window-light { animation: windowGlow 4s ease-in-out infinite alternate; }
+    @keyframes windowGlow { to { opacity: .55; } }
+
+    .ticker { position: relative; z-index: 5; overflow: hidden; color: var(--night); background: var(--gold-light); border-block: 1px solid rgba(7,29,38,.12); transform: rotate(-1.2deg) scale(1.02); }
+    .ticker-track { width: max-content; padding: 14px 0; display: flex; align-items: center; animation: ticker 30s linear infinite; }
+    .ticker-track span { display: flex; align-items: center; gap: 28px; padding-right: 28px; font-family: var(--serif); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+    .ticker-track b { font-size: 12px; font-weight: 400; }
+    @keyframes ticker { to { transform: translateX(-50%); } }
+
+    .story { position: relative; height: 360svh; background: var(--night); }
+    .story-sticky {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      min-height: 700px;
+      overflow: hidden;
+      isolation: isolate;
+      background: radial-gradient(circle at 20% 70%, rgba(26,80,75,.28), transparent 35%), var(--night);
+    }
+    .story-sticky::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: .2;
+      background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 80px 80px;
+      mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+    .story-inner { width: var(--page); height: 100%; margin: auto; padding: 110px 0 54px; display: flex; flex-direction: column; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 30px; }
+    .section-heading h2 { margin: 0; font-family: var(--serif); font-size: clamp(40px, 4.5vw, 68px); font-weight: 400; line-height: 1; letter-spacing: -.025em; }
+    .section-heading h2 em { color: var(--gold-light); font-weight: 400; }
+    .section-index { color: rgba(255,255,255,.4); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
+    .story-layout { min-height: 0; flex: 1; display: grid; grid-template-columns: 1.12fr .88fr; align-items: center; gap: clamp(50px, 7vw, 110px); padding-top: 34px; }
+    .story-visual { position: relative; height: min(62vh, 610px); min-height: 420px; perspective: 1200px; }
+    .visual-frame { position: absolute; inset: 0; overflow: hidden; background: #0c2830; border: 1px solid rgba(216,183,120,.22); border-radius: 2px; box-shadow: 0 40px 100px rgba(0,0,0,.32); transform-style: preserve-3d; transition: transform .3s ease-out; }
+    .visual-frame::after { content: ""; position: absolute; inset: 12px; z-index: 5; pointer-events: none; border: 1px solid rgba(255,255,255,.09); }
+    .art { position: absolute; inset: 0; opacity: 0; transform: scale(1.06); transition: opacity 1s var(--ease), transform 1.4s var(--ease); }
+    .art.active { opacity: 1; transform: scale(1); }
+    .art svg { width: 100%; height: 100%; object-fit: cover; }
+    .visual-caption { position: absolute; right: 26px; bottom: 24px; left: 26px; z-index: 7; display: flex; align-items: center; justify-content: space-between; color: rgba(255,255,255,.7); font-size: 9px; letter-spacing: .18em; text-transform: uppercase; }
+    .visual-caption span:last-child { color: var(--gold-light); }
+    .chapter-wrap { position: relative; min-height: 390px; }
+    .chapter { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; opacity: 0; pointer-events: none; transform: translateY(45px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+    .chapter.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .chapter-number { display: flex; align-items: center; gap: 14px; color: var(--gold); font-size: 10px; letter-spacing: .22em; text-transform: uppercase; }
+    .chapter-number::after { content: ""; width: 54px; height: 1px; background: rgba(216,183,120,.4); }
+    .chapter h3 { margin: 24px 0 20px; font-family: var(--serif); font-size: clamp(38px, 4vw, 60px); font-weight: 400; line-height: 1.04; }
+    .chapter p { max-width: 430px; margin: 0; color: rgba(246,240,228,.62); font-size: 15px; line-height: 1.9; }
+    .chapter-detail { margin-top: 28px; padding-top: 22px; display: flex; gap: 30px; border-top: 1px solid rgba(255,255,255,.1); }
+    .chapter-detail div { display: grid; gap: 3px; }
+    .chapter-detail small { color: rgba(255,255,255,.38); font-size: 8px; letter-spacing: .18em; text-transform: uppercase; }
+    .chapter-detail strong { color: var(--gold-light); font-size: 12px; font-weight: 500; }
+    .story-progress { position: absolute; right: 0; bottom: 52px; display: flex; align-items: center; gap: 9px; }
+    .story-progress i { width: 34px; height: 2px; overflow: hidden; background: rgba(255,255,255,.13); }
+    .story-progress i::after { content: ""; display: block; width: 100%; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); }
+    .story-progress i.active::after { transform: scaleX(1); }
+
+    .journey { position: relative; height: 380svh; background: #06151d; }
+    .journey-sticky { position: sticky; top: 0; height: 100svh; min-height: 700px; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 50% 100%, #174452 0%, #091f2b 45%, #050f18 100%); }
+    .journey-stars { position: absolute; inset: 0; opacity: .45; background-image: radial-gradient(circle, #fff 0 1px, transparent 1.4px), radial-gradient(circle, #d8e8ef 0 1px, transparent 1.3px); background-position: 0 0, 37px 53px; background-size: 113px 113px, 149px 149px; mask-image: linear-gradient(to bottom, black, transparent 80%); }
+    .journey-inner { position: relative; z-index: 2; width: var(--page); height: 100%; margin: auto; padding: 108px 0 40px; display: flex; flex-direction: column; }
+    .journey-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+    .journey-head h2 { margin: 0; font-family: var(--serif); font-size: clamp(42px, 5vw, 72px); font-weight: 400; line-height: 1; }
+    .journey-head h2 em { color: var(--gold-light); font-weight: 400; }
+    .flight-status { min-width: 210px; padding: 14px 18px; display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 4px; backdrop-filter: blur(10px); }
+    .status-dot { width: 7px; height: 7px; flex-shrink: 0; background: #8fd2ac; border-radius: 50%; box-shadow: 0 0 0 5px rgba(143,210,172,.1); animation: statusPulse 2s infinite; }
+    @keyframes statusPulse { 50% { box-shadow: 0 0 0 9px rgba(143,210,172,0); } }
+    .flight-status div { display: grid; }
+    .flight-status small { color: rgba(255,255,255,.4); font-size: 7px; letter-spacing: .2em; text-transform: uppercase; }
+    .flight-status strong { font-size: 11px; font-weight: 500; letter-spacing: .04em; }
+    .journey-map { position: relative; min-height: 0; flex: 1; margin-top: 10px; }
+    .journey-map > svg { width: 100%; height: 100%; overflow: visible; }
+    #flightPath { fill: none; stroke: rgba(216,183,120,.28); stroke-width: 1.2; stroke-dasharray: 5 10; }
+    #flightPathGlow { fill: none; stroke: url(#routeGradient); stroke-width: 2; stroke-linecap: round; }
+    .map-label { fill: rgba(255,255,255,.24); font-family: var(--sans); font-size: 9px; letter-spacing: .22em; text-transform: uppercase; }
+    .map-mountain { fill: rgba(121,164,172,.08); stroke: rgba(180,213,218,.12); stroke-width: 1; }
+    #flightSleigh { filter: drop-shadow(0 8px 12px rgba(0,0,0,.35)); }
+    .stop { position: absolute; width: 220px; padding: 17px 19px; opacity: .28; background: rgba(7,25,34,.55); border: 1px solid rgba(255,255,255,.1); border-radius: 3px; backdrop-filter: blur(10px); transform: translateY(12px); transition: opacity .6s, border-color .6s, transform .6s var(--ease); }
+    .stop.active { opacity: 1; border-color: rgba(216,183,120,.4); transform: translateY(0); }
+    .stop small { color: var(--gold); font-size: 8px; letter-spacing: .18em; text-transform: uppercase; }
+    .stop h3 { margin: 6px 0 5px; font-family: var(--serif); font-size: 23px; font-weight: 400; }
+    .stop p { margin: 0; color: rgba(255,255,255,.5); font-size: 11px; line-height: 1.6; }
+    .stop-one { top: 12%; left: 2%; }
+    .stop-two { top: 12%; right: 2%; }
+    .stop-three { right: 7%; bottom: 7%; }
+    .journey-bottom { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px; color: rgba(255,255,255,.4); font-size: 8px; letter-spacing: .18em; text-transform: uppercase; }
+    .flight-line { height: 1px; background: rgba(255,255,255,.12); }
+    .flight-line i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, var(--red-bright), var(--gold)); transform: scaleX(0); transform-origin: left; }
+
+    .finale { position: relative; z-index: 3; color: var(--ink); background: var(--cream); border-radius: 32px 32px 0 0; }
+    .letter-section { width: var(--page); margin: auto; padding: 120px 0 90px; display: grid; grid-template-columns: .85fr 1.15fr; gap: clamp(60px, 9vw, 140px); align-items: start; }
+    .finale .eyebrow { color: var(--red); }
+    .letter-intro { position: sticky; top: 140px; }
+    .letter-intro h2 { margin: 0; font-family: var(--serif); font-size: clamp(58px, 6.5vw, 94px); font-weight: 400; line-height: .95; letter-spacing: -.04em; }
+    .letter-intro h2 em { color: var(--red); font-weight: 400; }
+    .letter-intro > p { max-width: 410px; margin: 28px 0 0; color: #60706d; font-size: 15px; line-height: 1.9; }
+    .countdown { margin-top: 42px; padding-top: 25px; display: flex; gap: 30px; border-top: 1px solid rgba(24,48,47,.14); }
+    .countdown div { display: grid; gap: 2px; }
+    .countdown strong { font-family: var(--serif); font-size: 35px; font-weight: 400; line-height: 1; }
+    .countdown small { color: #7c8985; font-size: 8px; letter-spacing: .16em; text-transform: uppercase; }
+    .countdown-note { margin-top: 16px; color: var(--red); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+    .letter-card { position: relative; padding: clamp(28px, 4.5vw, 62px); background: var(--paper); border: 1px solid rgba(24,48,47,.09); border-radius: 3px; box-shadow: 0 30px 80px rgba(35,50,43,.1); }
+    .letter-card::before { content: ""; position: absolute; inset: 12px; pointer-events: none; border: 1px solid rgba(168,46,61,.1); }
+    .postmark { position: absolute; top: 28px; right: 30px; width: 72px; height: 84px; display: grid; place-items: center; color: var(--red); border: 1px dashed rgba(168,46,61,.45); text-align: center; font-family: var(--serif); font-size: 12px; line-height: 1.25; transform: rotate(4deg); }
+    .postmark svg { width: 23px; margin: 0 auto 4px; }
+    .form-kicker { margin: 0 0 8px; color: var(--red); font-size: 9px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+    .letter-card h3 { max-width: 330px; margin: 0 0 34px; font-family: var(--serif); font-size: 35px; font-weight: 400; line-height: 1.1; }
+    .form-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 24px 20px; }
+    .field { display: grid; gap: 8px; }
+    .field-full { grid-column: 1 / -1; }
+    .field label { color: #63716e; font-size: 9px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+    .field input, .field textarea { width: 100%; padding: 12px 0; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid rgba(24,48,47,.2); border-radius: 0; outline: none; font-family: var(--serif); font-size: 21px; transition: border-color .25s; resize: vertical; }
+    .field textarea { min-height: 100px; line-height: 1.5; }
+    .field input::placeholder, .field textarea::placeholder { color: #a5aea9; opacity: 1; }
+    .field input:focus, .field textarea:focus { border-color: var(--red); }
+    .promise { display: flex; align-items: flex-start; gap: 11px; color: #687571; font-size: 12px; line-height: 1.6; cursor: pointer; }
+    .promise input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--red); }
+    .form-footer { margin-top: 30px; display: flex; align-items: center; gap: 20px; }
+    .form-footer .button { border: 0; }
+    .form-footer small { max-width: 150px; color: #89928f; font-size: 9px; line-height: 1.6; }
+    .site-footer { color: rgba(246,240,228,.55); background: var(--night); }
+    .footer-inner { width: var(--page); min-height: 120px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 30px; border-top: 1px solid rgba(255,255,255,.08); }
+    .footer-inner p { margin: 0; font-size: 10px; letter-spacing: .08em; }
+    .footer-inner .footer-magic { color: var(--gold); font-family: var(--serif); font-size: 16px; letter-spacing: .03em; }
+    .back-top { display: inline-flex; align-items: center; gap: 10px; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; }
+    .back-top span { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.16); border-radius: 50%; }
+
+    dialog { width: min(620px, calc(100vw - 32px)); max-height: 90svh; padding: 0; color: var(--ink); background: var(--paper); border: 0; border-radius: 5px; box-shadow: 0 40px 120px rgba(0,0,0,.5); }
+    dialog::backdrop { background: rgba(3,15,20,.8); backdrop-filter: blur(10px); }
+    .dialog-inner { position: relative; padding: clamp(30px, 6vw, 62px); }
+    .dialog-close { position: absolute; top: 18px; right: 18px; color: var(--ink); border-color: rgba(24,48,47,.18); }
+    .dialog-star { width: 48px; height: 48px; margin-bottom: 22px; display: grid; place-items: center; color: var(--red); border: 1px solid rgba(168,46,61,.25); border-radius: 50%; }
+    .dialog-star svg { width: 21px; }
+    .dialog-inner h3 { margin: 0 0 8px; font-family: var(--serif); font-size: 42px; font-weight: 400; }
+    .dialog-subtitle { margin: 0 0 28px; color: #7a8581; font-size: 12px; }
+    .letter-preview { padding: 26px; color: #40504c; background: #f4eddd; border-left: 2px solid var(--red); font-family: var(--serif); font-size: 19px; line-height: 1.65; white-space: pre-line; }
+    .dialog-actions { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .dialog-actions .button { min-height: 48px; padding: 0 21px; font-size: 10px; }
+    .dialog-actions .button-ghost { color: var(--ink); border-color: rgba(24,48,47,.2); }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 500; padding: 13px 20px; color: var(--night); background: var(--gold-light); border-radius: 100px; box-shadow: 0 12px 40px rgba(0,0,0,.25); font-size: 12px; opacity: 0; pointer-events: none; transform: translateY(15px); transition: opacity .3s, transform .3s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    [data-reveal] { opacity: 0; transform: translateY(35px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+    [data-reveal].revealed { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1000px) {
+      :root { --page: min(100% - 48px, 1240px); }
+      .nav-links { gap: 20px; }
+      .nav-links a { font-size: 10px; }
+      .story-layout { gap: 45px; }
+      .chapter-detail { gap: 18px; }
+      .stop { width: 185px; }
+      .letter-section { gap: 60px; }
+    }
+    @media (max-width: 760px) {
+      :root { --page: calc(100% - 36px); }
+      .nav { height: 74px; }
+      .brand-type strong { font-size: 17px; }
+      .menu-toggle { display: grid; }
+      .nav-links { position: fixed; inset: 0; z-index: -1; padding: 120px 28px 40px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 20px; background: rgba(5,22,29,.97); opacity: 0; pointer-events: none; transform: translateY(-15px); transition: opacity .35s, transform .35s; }
+      .nav-links a { font-family: var(--serif); font-size: 40px; letter-spacing: 0; text-transform: none; }
+      .menu-open .nav-links { opacity: 1; pointer-events: auto; transform: translateY(0); }
+      .menu-open .menu-toggle { position: relative; z-index: 2; }
+      .hero-sticky { min-height: 620px; }
+      .hero-content { padding-top: 100px; justify-content: center; }
+      .hero h1 { font-size: clamp(60px, 18vw, 92px); }
+      .hero h1 .accent { margin-left: 0; }
+      .hero-lead { max-width: 90%; margin-top: 26px; font-size: 14px; }
+      .hero-note { display: none; }
+      .moon { top: 17%; right: -8%; width: 150px; }
+      .hero-sleigh { top: 27%; left: auto; right: 4%; width: 105px; }
+      .hero-actions { gap: 10px; }
+      .button { min-height: 51px; padding: 0 21px; font-size: 10px; }
+      .story { height: 330svh; }
+      .story-sticky { min-height: 650px; }
+      .story-inner { padding-top: 96px; }
+      .section-heading { align-items: start; }
+      .section-heading h2 { font-size: 39px; }
+      .section-index { display: none; }
+      .story-layout { display: block; position: relative; padding-top: 25px; }
+      .story-visual { height: 43%; min-height: 270px; }
+      .chapter-wrap { min-height: 0; height: 48%; position: absolute; right: 0; bottom: 30px; left: 0; }
+      .chapter { justify-content: flex-start; }
+      .chapter h3 { margin: 13px 0 10px; font-size: 36px; }
+      .chapter p { font-size: 13px; line-height: 1.7; }
+      .chapter-detail { margin-top: 17px; padding-top: 14px; }
+      .story-progress { bottom: 30px; }
+      .visual-caption { right: 18px; bottom: 16px; left: 18px; font-size: 7px; }
+      .journey { height: 350svh; }
+      .journey-sticky { min-height: 650px; }
+      .journey-inner { padding-top: 95px; }
+      .journey-head h2 { font-size: 40px; }
+      .flight-status { min-width: 0; padding: 11px; }
+      .flight-status strong { display: none; }
+      .journey-map { margin-top: 0; }
+      .stop { width: 160px; padding: 12px; }
+      .stop p { display: none; }
+      .stop h3 { margin: 4px 0 0; font-size: 18px; }
+      .stop-one { top: 17%; }
+      .stop-two { top: 17%; }
+      .stop-three { right: 2%; bottom: 12%; }
+      .journey-bottom { gap: 10px; font-size: 6px; }
+      .finale { border-radius: 20px 20px 0 0; }
+      .letter-section { padding: 80px 0 60px; grid-template-columns: 1fr; gap: 50px; }
+      .letter-intro { position: static; }
+      .letter-intro h2 { font-size: 65px; }
+      .letter-card { padding: 32px 25px; }
+      .postmark { top: 22px; right: 22px; width: 58px; height: 69px; font-size: 9px; }
+      .letter-card h3 { max-width: 240px; padding-right: 30px; font-size: 29px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field-full { grid-column: auto; }
+      .form-footer { align-items: flex-start; flex-direction: column; }
+      .footer-inner { min-height: 150px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; }
+      .back-top { position: absolute; right: 18px; }
+      .cursor-glow { display: none; }
+    }
+    @media (max-width: 420px) {
+      .brand-type small { display: none; }
+      .hero h1 { font-size: 58px; }
+      .hero-actions .button-ghost { display: none; }
+      .chapter-detail { display: none; }
+      .stop { width: 135px; }
+      .countdown { gap: 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .hero, .story, .journey { height: auto; min-height: 100svh; }
+      .hero-sticky, .story-sticky, .journey-sticky { position: relative; height: 100svh; }
+      .story-layout { min-height: 600px; }
+      [data-reveal] { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Vai al contenuto</a>
+  <div class="scroll-progress" aria-hidden="true"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="noise" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <header class="site-header" id="header">
+    <nav class="nav" aria-label="Navigazione principale">
+      <a class="brand" href="#home" aria-label="Natale a Udine, torna all'inizio">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2 4.2 19.8M12 5l-2-2m2 2 2-2m-2 16-2 2m2-2 2 2M5 12l-2-2m2 2-2 2m16-2 2-2m-2 2 2 2" stroke="currentColor" stroke-width="1"/></svg>
+        </span>
+        <span class="brand-type"><strong>Natale a Udine</strong><small>Una storia di magia</small></span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="#storia">La storia</a>
+        <a href="#viaggio">Il viaggio</a>
+        <a href="#letterina">La letterina</a>
+      </div>
+      <div class="nav-actions">
+        <button class="icon-button" id="soundToggle" type="button" aria-label="Attiva musica natalizia" aria-pressed="false" title="Musica natalizia">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 18V5l10-2v13M9 8l10-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" stroke="currentColor" stroke-width="1.5"/><circle class="sound-waves" cx="17.5" cy="16" r="2.5" stroke="currentColor" stroke-width="1.5"/><path class="sound-mute" d="m4 4 16 16" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <button class="icon-button menu-toggle" id="menuToggle" type="button" aria-label="Apri menu" aria-expanded="false" aria-controls="navLinks">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h16M4 16h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="home" aria-labelledby="heroTitle">
+      <div class="hero-sticky" id="heroSticky">
+        <div class="stars" id="stars" aria-hidden="true"></div>
+        <div class="moon" aria-hidden="true"></div>
+        <div class="hero-sleigh" aria-hidden="true">
+          <svg viewBox="0 0 180 80" fill="currentColor"><path d="M16 52c13 3 26 2 38-4l8-15h38c8 0 13 5 16 13l4 12h24c8 0 13-4 15-11h8c-1 13-10 21-25 21H25c-13 0-20-6-18-14 1-3 4-4 9-2Z"/><path d="M72 31c2-10 9-16 19-17l7 7c-7 2-11 6-13 12l-13-2Zm26-17c4-5 10-7 16-5l-2 9-14 4v-8Z"/><path d="M43 42 26 22m12 25L20 35m72 2L69 15m17 23L72 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="22" cy="18" r="4"/><circle cx="66" cy="11" r="4"/></svg>
+        </div>
+        <div class="hero-content">
+          <p class="eyebrow">Udine · 25 dicembre · Polo Nord</p>
+          <h1 id="heroTitle"><span class="line">La magia</span><span class="line accent">ha una casa.</span></h1>
+          <p class="hero-lead">Quando la città si addormenta, una luce resta accesa. Seguila: tra i tetti di Udine e le stelle del Polo Nord, il Natale sta per cominciare.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#storia">Inizia il viaggio <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            <a class="button button-ghost" href="#letterina">Scrivi a Babbo Natale</a>
+          </div>
+        </div>
+        <span class="hero-note">Scorri per credere</span>
+        <div class="village" aria-hidden="true">
+          <svg viewBox="0 0 1440 480" preserveAspectRatio="xMidYMax slice">
+            <path d="M0 280c190-75 330-58 477 12 202 96 381 70 535-6 151-75 274-71 428-10v204H0Z" fill="#b8cbc7" opacity=".18"/>
+            <path d="M0 344c174-72 340-60 481 9 186 91 370 71 536-8 152-72 279-64 423-7v142H0Z" fill="#d9e3dc" opacity=".22"/>
+            <g fill="#071820">
+              <path d="M80 290h150v150H80z"/><path d="m58 300 97-83 98 83Z" fill="#0b222a"/>
+              <path d="M305 326h112v114H305z"/><path d="m288 334 73-61 74 61Z" fill="#0b222a"/>
+              <path d="M1110 285h164v155h-164z"/><path d="m1085 296 107-91 108 91Z" fill="#0b222a"/>
+              <path d="M1280 330h105v110h-105z"/><path d="m1264 337 70-59 71 59Z" fill="#0b222a"/>
+              <path d="M590 260h205v180H590z"/><path d="m560 274 132-112 133 112Z" fill="#0a2028"/>
+              <path d="M675 142V88h28v80m-14-64 42 20-42 15" fill="#0a2028"/>
+            </g>
+            <g fill="#e8bb68">
+              <rect class="window-light" x="112" y="327" width="28" height="40" rx="13"/><rect class="window-light" x="169" y="327" width="28" height="40" rx="13"/>
+              <rect class="window-light" x="337" y="354" width="24" height="34" rx="12"/>
+              <rect class="window-light" x="1150" y="323" width="30" height="42" rx="14"/><rect class="window-light" x="1207" y="323" width="30" height="42" rx="14"/>
+              <rect class="window-light" x="625" y="306" width="30" height="44" rx="14"/><rect class="window-light" x="739" y="306" width="30" height="44" rx="14"/>
+              <rect class="window-light" x="1312" y="355" width="23" height="33" rx="11"/>
+            </g>
+            <g fill="#0a2429">
+              <path d="m480 390-45 90h90Zm0-45-34 70h68Z"/><path d="m970 385-48 95h96Zm0-50-36 74h72Z"/>
+              <path d="m245 388-35 92h70Zm0-36-27 60h54Z"/><path d="m1370 380-40 100h80Zm0-40-30 66h60Z"/>
+            </g>
+            <path d="M0 420c205-35 333-16 474 18 194 47 367 34 530-9 148-39 277-35 436-7v58H0Z" fill="#d7e2da" opacity=".42"/>
+            <path d="M0 456c246-30 390-14 566 14 183 29 369 20 535-10 122-22 230-20 339-7v27H0Z" fill="#edf0e7" opacity=".62"/>
+          </svg>
+        </div>
+        <div class="scroll-cue" aria-hidden="true"><span>Scorri</span><i></i></div>
+      </div>
+    </section>
+
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track">
+        <span>Una città da incantare <b>✦</b> Un sacco pieno di meraviglia <b>✦</b> Tre desideri, una sola notte <b>✦</b> Il Natale comincia da un gesto <b>✦</b></span>
+        <span>Una città da incantare <b>✦</b> Un sacco pieno di meraviglia <b>✦</b> Tre desideri, una sola notte <b>✦</b> Il Natale comincia da un gesto <b>✦</b></span>
+      </div>
+    </div>
+
+    <section class="story" id="storia" aria-labelledby="storyTitle">
+      <div class="story-sticky">
+        <div class="story-inner">
+          <div class="section-heading">
+            <div><p class="eyebrow">Dietro le quinte della notte</p><h2 id="storyTitle">Prima che arrivi <em>la magia.</em></h2></div>
+            <span class="section-index">Una storia in tre atti · 01—03</span>
+          </div>
+          <div class="story-layout">
+            <div class="story-visual">
+              <div class="visual-frame" id="visualFrame">
+                <div class="art active" data-art="0">
+                  <svg viewBox="0 0 700 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Udine addormentata sotto la neve">
+                    <defs><linearGradient id="citySky" x2="0" y2="1"><stop stop-color="#102f3d"/><stop offset="1" stop-color="#47717a"/></linearGradient><radialGradient id="cityMoon"><stop stop-color="#fff4ca"/><stop offset="1" stop-color="#e6cd91"/></radialGradient></defs>
+                    <rect width="700" height="700" fill="url(#citySky)"/><circle cx="535" cy="135" r="75" fill="url(#cityMoon)" opacity=".9"/>
+                    <g fill="#e9f3ed" opacity=".65"><circle cx="90" cy="100" r="2"/><circle cx="180" cy="160" r="1.5"/><circle cx="310" cy="80" r="2"/><circle cx="620" cy="210" r="1.5"/><circle cx="440" cy="60" r="1"/></g>
+                    <path d="M0 400 170 240l74 76 112-126 157 160 72-83 115 104v229H0Z" fill="#183b43"/><path d="m87 350 83-95 84 96m50-47 112-126 157 160" fill="none" stroke="#a8c2c1" stroke-opacity=".2"/>
+                    <path d="M0 460c150-60 267-37 370 25 119 72 224 61 330 8v207H0Z" fill="#d7e2d9" opacity=".25"/>
+                    <g transform="translate(110 280)"><path d="M0 150h390v230H0z" fill="#102a31"/><path d="m-25 160 220-160 220 160Z" fill="#0a2028"/><path d="M275 10V-75h40v125m-20-105 65 30-65 24" fill="#0a2028"/><path d="M50 220h300v160H50z" fill="#173840"/><g fill="#e6b968"><path d="M80 250h35v55H80zM145 250h35v55h-35zM275 250h35v55h-35z"/><path d="M80 335h35v35H80zM145 335h35v35h-35zM275 335h35v35h-35z" opacity=".55"/></g></g>
+                    <path d="M0 585c170-50 280-20 402 22 116 40 205 34 298 7v86H0Z" fill="#e8eee6" opacity=".7"/>
+                    <g fill="#f8f3df"><circle cx="80" cy="245" r="3"/><circle cx="570" cy="270" r="3"/><circle cx="370" cy="175" r="2"/><circle cx="240" cy="90" r="2"/><circle cx="640" cy="90" r="2"/></g>
+                  </svg>
+                </div>
+                <div class="art" data-art="1">
+                  <svg viewBox="0 0 700 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Il caldo laboratorio di Babbo Natale">
+                    <defs><radialGradient id="workshopGlow"><stop stop-color="#d8934c" stop-opacity=".5"/><stop offset="1" stop-color="#171f22" stop-opacity="0"/></radialGradient><linearGradient id="wood" x2="0" y2="1"><stop stop-color="#71452f"/><stop offset="1" stop-color="#3c2925"/></linearGradient></defs>
+                    <rect width="700" height="700" fill="#17272a"/><circle cx="350" cy="340" r="330" fill="url(#workshopGlow)"/>
+                    <path d="M0 0h700v85H0zM0 580h700v120H0z" fill="#2b2523"/><path d="M55 90h230v280H55z" fill="#102b38" stroke="#8b6746" stroke-width="15"/><path d="M170 90v280M55 230h230" stroke="#8b6746" stroke-width="10"/><circle cx="230" cy="145" r="35" fill="#f4e5b7"/><path d="M55 330c65-65 106-55 230 0v40H55Z" fill="#d5dfda" opacity=".75"/>
+                    <g transform="translate(420 115)"><path d="M0 70h180v170H0z" fill="#70432e"/><path d="M-15 75 90 0l105 75Z" fill="#a8323d"/><rect x="28" y="110" width="45" height="55" fill="#efc777"/><rect x="110" y="110" width="42" height="55" fill="none" stroke="#d7b77b" stroke-width="5"/><path d="M90 5v170M0 125h180" stroke="#d6b36e" stroke-width="8"/></g>
+                    <path d="M0 480h700v65H0z" fill="url(#wood)"/><path d="M70 540h55v160H70zM575 540h55v160h-55z" fill="#382923"/>
+                    <g transform="translate(100 370)"><rect width="125" height="110" fill="#a82e3d"/><path d="M62 0v110M0 45h125" stroke="#e0bc74" stroke-width="10"/><path d="M62 0c-35 0-47-38-22-40 17-1 25 22 22 40Zm0 0c35 0 47-38 22-40-17-1-25 22-22 40Z" fill="#e0bc74"/></g>
+                    <g transform="translate(300 400)"><rect width="92" height="80" fill="#d2a75e"/><path d="M46 0v80M0 32h92" stroke="#f2d99f" stroke-width="7"/></g>
+                    <g transform="translate(490 350)"><path d="M45 130V55m0 35c-35-35-38-60-20-78 28 8 38 35 20 78Zm0-20c30-30 35-52 20-70-25 8-35 32-20 70Z" fill="#6f9b72"/><path d="M10 130h70l-10 55H20Z" fill="#b66c43"/></g>
+                    <g stroke="#e5c788" stroke-width="3" fill="none" opacity=".6"><path d="M360 90v80m-25-55h50M335 115l50 50m0-50-50 50"/></g>
+                  </svg>
+                </div>
+                <div class="art" data-art="2">
+                  <svg viewBox="0 0 700 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Il sacco dei desideri pronto per il viaggio">
+                    <defs><radialGradient id="sackGlow"><stop stop-color="#e9bd71" stop-opacity=".4"/><stop offset="1" stop-color="#0c222b" stop-opacity="0"/></radialGradient><linearGradient id="sack" x2="1" y2="1"><stop stop-color="#b48a59"/><stop offset="1" stop-color="#634630"/></linearGradient></defs>
+                    <rect width="700" height="700" fill="#0c242e"/><circle cx="350" cy="350" r="340" fill="url(#sackGlow)"/>
+                    <g fill="#f5e7bd"><circle cx="110" cy="120" r="2"/><circle cx="580" cy="105" r="2"/><circle cx="610" cy="300" r="1.5"/><circle cx="150" cy="320" r="1.5"/></g>
+                    <path d="M0 580c150-45 254-25 350 15 109 46 221 40 350-4v109H0Z" fill="#d8e2d8" opacity=".15"/>
+                    <g transform="translate(175 100)"><path d="M115 90c-25 50-130 95-140 245-12 176 65 260 180 260 130 0 195-105 176-266-12-107-90-172-137-213Z" fill="url(#sack)"/><path d="M83 105c25-35 110-40 140 0l-18 62c-35-22-70-22-105 0Z" fill="#d2b27b"/><path d="M94 73c-40-30-60 10-25 28m112-28c40-30 60 10 25 28" fill="none" stroke="#d8bc88" stroke-width="10" stroke-linecap="round"/><path d="M65 210c-40 100-35 200 15 270m205-270c40 100 35 200-15 270" fill="none" stroke="#d7b783" stroke-opacity=".25" stroke-width="4" stroke-dasharray="8 12"/>
+                      <g transform="translate(55 260) rotate(-10)"><rect width="125" height="95" fill="#a82e3d"/><path d="M62 0v95M0 40h125" stroke="#e4c37e" stroke-width="9"/></g>
+                      <g transform="translate(180 350) rotate(12)"><rect width="105" height="120" fill="#e0c38c"/><path d="M52 0v120" stroke="#a82e3d" stroke-width="8"/><path d="M20 30h65M20 48h65M20 66h45" stroke="#725d43" stroke-width="3"/></g>
+                      <path d="m170 185 8 18 19 2-14 13 4 19-17-10-17 10 4-19-14-13 19-2Z" fill="#f4d896"/>
+                    </g>
+                    <g fill="#f4d896"><path d="m110 440 5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1Z"/><path d="m555 220 4 10 11 1-8 7 2 11-9-6-10 6 3-11-9-7 11-1Z"/></g>
+                  </svg>
+                </div>
+                <div class="visual-caption"><span id="visualCaption">23:47 · Udine dorme</span><span>Magia in preparazione ✦</span></div>
+              </div>
+            </div>
+            <div class="chapter-wrap" aria-live="polite">
+              <article class="chapter active" data-chapter="0">
+                <span class="chapter-number">Atto primo · La quiete</span>
+                <h3>La città si<br>addormenta.</h3>
+                <p>L'ultima luce si spegne in Piazza Libertà. Sotto i portici resta soltanto il profumo della neve e un silenzio pieno di aspettative. Da qualche parte, un desiderio sta per essere ascoltato.</p>
+                <div class="chapter-detail"><div><small>Ora locale</small><strong>23:47</strong></div><div><small>Temperatura</small><strong>−2°C</strong></div><div><small>Magia</small><strong>Al 34%</strong></div></div>
+              </article>
+              <article class="chapter" data-chapter="1">
+                <span class="chapter-number">Atto secondo · Il lavoro</span>
+                <h3>Mani piccole,<br>grandi meraviglie.</h3>
+                <p>Nel laboratorio il legno profuma di bosco e ogni nastro custodisce un nome. Gli elfi controllano due volte la lista: non esiste regalo più prezioso di sentirsi ricordati.</p>
+                <div class="chapter-detail"><div><small>Regali pronti</small><strong>8.421</strong></div><div><small>Nastri annodati</small><strong>16.842</strong></div><div><small>Magia</small><strong>Al 78%</strong></div></div>
+              </article>
+              <article class="chapter" data-chapter="2">
+                <span class="chapter-number">Atto terzo · La partenza</span>
+                <h3>Un desiderio<br>alla volta.</h3>
+                <p>Il sacco è pronto, le renne scalpitano. Babbo Natale rilegge l'ultima letterina arrivata da Udine e sorride: questa notte, qualcuno riceverà esattamente ciò che sperava.</p>
+                <div class="chapter-detail"><div><small>Destinazione</small><strong>Udine</strong></div><div><small>Partenza</small><strong>00:00</strong></div><div><small>Magia</small><strong>Al 100%</strong></div></div>
+              </article>
+            </div>
+          </div>
+          <div class="story-progress" aria-hidden="true"><i class="active"></i><i></i><i></i></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="journey" id="viaggio" aria-labelledby="journeyTitle">
+      <div class="journey-sticky">
+        <div class="journey-stars" aria-hidden="true"></div>
+        <div class="journey-inner">
+          <div class="journey-head">
+            <div><p class="eyebrow">Rotta polare · Volo 25/12</p><h2 id="journeyTitle">La notte è <em>la nostra strada.</em></h2></div>
+            <div class="flight-status"><span class="status-dot" aria-hidden="true"></span><div><small>Stato del volo</small><strong id="flightStatus">Preparazione al decollo</strong></div></div>
+          </div>
+          <div class="journey-map">
+            <svg viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+              <defs><linearGradient id="routeGradient" x1="0" y2="1"><stop stop-color="#d64b53"/><stop offset="1" stop-color="#f2d9a4"/></linearGradient></defs>
+              <path class="map-mountain" d="m0 510 155-175 65 79 114-132 143 177 91-103 81 88 116-151 133 165 80-99 222 142v109H0Z"/>
+              <path d="M0 540c210-50 345-27 490 12 164 44 319 36 470-7 92-26 164-27 240-12v67H0Z" fill="#d5e2dc" opacity=".06"/>
+              <g><circle cx="93" cy="142" r="6" fill="#d8b778"/><circle cx="93" cy="142" r="16" fill="none" stroke="#d8b778" stroke-opacity=".25"/><text class="map-label" x="118" y="146">Polo Nord · 90° N</text></g>
+              <g><circle cx="1080" cy="448" r="6" fill="#d8b778"/><circle cx="1080" cy="448" r="16" fill="none" stroke="#d8b778" stroke-opacity=".25"/><text class="map-label" x="925" y="490">Udine · 46° N</text></g>
+              <path id="flightPath" d="M93 142C230 35 405 80 490 210S710 405 842 330s171-44 238 118"/>
+              <path id="flightPathGlow" d="M93 142C230 35 405 80 490 210S710 405 842 330s171-44 238 118"/>
+              <g id="flightSleigh">
+                <path d="M-42 10c14 3 27 1 38-5l9-14h35c8 0 13 5 16 13l4 11h22c8 0 13-4 15-11h8c-1 13-10 21-25 21H-31c-13 0-20-6-18-14 1-2 3-3 7-1Z" fill="#e8d7b5"/>
+                <path d="M-18 1 9-23h22l8 7c-7 2-11 6-13 12l-12-2Zm25-17c4-5 10-7 16-5l-2 9-14 4v-8Z" fill="#e8d7b5"/>
+                <path d="m-37-4-17-19m12 25L-59-7m68 3L-14-26m17 23L-10-20" stroke="#e8d7b5" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="-61" cy="-26" r="4" fill="#d64b53"/><circle cx="-17" cy="-30" r="4" fill="#d64b53"/>
+              </g>
+            </svg>
+            <article class="stop stop-one active"><small>Tappa 01 · 00:00</small><h3>Polo Nord</h3><p>Un ultimo controllo alla lista. Poi, via: la notte più bella dell'anno può cominciare.</p></article>
+            <article class="stop stop-two"><small>Tappa 02 · 03:18</small><h3>Sopra le Alpi</h3><p>Le renne sfiorano le cime innevate. Laggiù, i camini iniziano a fumare.</p></article>
+            <article class="stop stop-three"><small>Tappa 03 · 05:42</small><h3>Udine</h3><p>Atterraggio morbido tra i tetti. Il primo desiderio è già sotto l'albero.</p></article>
+          </div>
+          <div class="journey-bottom"><span>Partenza · Polo Nord</span><div class="flight-line"><i id="flightProgress"></i></div><span>Arrivo · Udine</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="finale" id="letterina" aria-labelledby="letterTitle">
+    <div class="letter-section">
+      <div class="letter-intro" data-reveal>
+        <p class="eyebrow">L'ultima pagina è tua</p>
+        <h2 id="letterTitle">Un desiderio,<br><em>scritto bene.</em></h2>
+        <p>Non serve chiedere qualcosa di grande. Racconta a Babbo Natale ciò che ti farebbe sorridere: una persona da abbracciare, un sogno da inseguire, un momento da ricordare.</p>
+        <div class="countdown" id="countdown" aria-label="Tempo rimanente a Natale">
+          <div><strong id="days">000</strong><small>Giorni</small></div><div><strong id="hours">00</strong><small>Ore</small></div><div><strong id="minutes">00</strong><small>Minuti</small></div><div><strong id="seconds">00</strong><small>Secondi</small></div>
+        </div>
+        <p class="countdown-note" id="countdownNote">Il conto alla rovescia è iniziato</p>
+      </div>
+      <div class="letter-card" data-reveal>
+        <div class="postmark" aria-hidden="true"><div><svg viewBox="0 0 24 24" fill="none"><path d="m12 2 2.4 6.1L21 9l-5 4.5 1.5 6.5-5.5-3.4L6.5 20 8 13.5 3 9l6.6-.9L12 2Z" stroke="currentColor" stroke-width="1.2"/></svg>Udine<br>25 · 12</div></div>
+        <p class="form-kicker">Posta celere polare</p>
+        <h3>Caro Babbo Natale,<br>quest'anno vorrei…</h3>
+        <form id="letterForm">
+          <div class="form-grid">
+            <div class="field"><label for="childName">Il tuo nome</label><input id="childName" name="name" type="text" placeholder="Come ti chiami?" maxlength="40" autocomplete="name" required></div>
+            <div class="field"><label for="childCity">La tua città</label><input id="childCity" name="city" type="text" value="Udine" maxlength="50" autocomplete="address-level2" required></div>
+            <div class="field field-full"><label for="wish">Il tuo desiderio</label><textarea id="wish" name="wish" placeholder="Scrivilo con il cuore, anche solo in una riga…" maxlength="420" required></textarea></div>
+            <div class="field field-full"><label for="kindness">Una buona azione che prometti di fare</label><input id="kindness" name="kindness" type="text" placeholder="Aiutare qualcuno, ascoltare, condividere…" maxlength="100"></div>
+            <label class="promise field-full"><input type="checkbox" required><span>Prometto di lasciare vicino all'albero un biscotto e un bicchiere di latte per Babbo Natale.</span></label>
+          </div>
+          <div class="form-footer"><button class="button button-primary" type="submit">Sigilla la letterina <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14v10H3V5Zm0 1 7 5 7-5" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></button><small>La tua letterina resta privata e viene salvata solo su questo dispositivo.</small></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 1v22M1 12h22M4.2 4.2l15.6 15.6M19.8 4.2 4.2 19.8" stroke="currentColor" stroke-width="1"/></svg></span><span class="brand-type"><strong>Natale a Udine</strong><small>Fatto con meraviglia</small></span></a>
+      <p class="footer-magic">«Il Natale non è un giorno. È uno stato d'animo.»</p>
+      <p>© <span id="year"></span> · <a class="back-top" href="#home">Torna su <span>↑</span></a></p>
+    </div>
+  </footer>
+
+  <dialog id="letterDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-inner">
+      <button class="icon-button dialog-close" id="dialogClose" type="button" aria-label="Chiudi anteprima">✕</button>
+      <div class="dialog-star" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m12 2 2.4 6.1L21 9l-5 4.5 1.5 6.5-5.5-3.4L6.5 20 8 13.5 3 9l6.6-.9L12 2Z" stroke="currentColor" stroke-width="1.2"/></svg></div>
+      <h3 id="dialogTitle">È pronta per il Polo Nord.</h3>
+      <p class="dialog-subtitle">La tua letterina è stata sigillata con un pizzico di magia.</p>
+      <div class="letter-preview" id="letterPreview"></div>
+      <div class="dialog-actions"><button class="button button-primary" id="downloadLetter" type="button">Scarica la letterina</button><button class="button button-ghost" id="copyLetter" type="button">Copia il testo</button></div>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const $ = (selector, context = document) => context.querySelector(selector);
+      const $$ = (selector, context = document) => [...context.querySelectorAll(selector)];
+      const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const root = document.documentElement;
+      const header = $("#header");
+      const progressBar = $(".scroll-progress");
+      const hero = $("#home");
+      const story = $("#storia");
+      const journey = $("#viaggio");
+      const chapters = $$(".chapter");
+      const arts = $$(".art");
+      const storyDots = $$(".story-progress i");
+      const stops = $$(".stop");
+      const captions = ["23:47 · Udine dorme", "Laboratorio · Settore giochi", "Sacco polare · Pronto al volo"];
+      const statuses = ["Preparazione al decollo", "In volo sopra le Alpi", "Avvicinamento a Udine", "Regali consegnati ✦"];
+      let currentChapter = 0;
+      let currentStop = 0;
+      let ticking = false;
+
+      $("#year").textContent = new Date().getFullYear();
+
+      // Cielo stellato generato localmente.
+      const stars = $("#stars");
+      for (let i = 0; i < 90; i++) {
+        const star = document.createElement("i");
+        star.className = "star";
+        star.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 72}%;--size:${(Math.random() * 1.7 + .5).toFixed(1)}px;--opacity:${(Math.random() * .65 + .2).toFixed(2)};--duration:${(Math.random() * 3 + 2).toFixed(1)}s;--delay:-${(Math.random() * 5).toFixed(1)}s`;
+        stars.appendChild(star);
+      }
+
+      function sectionProgress(element) {
+        const rect = element.getBoundingClientRect();
+        const distance = Math.max(1, element.offsetHeight - window.innerHeight);
+        return clamp(-rect.top / distance);
+      }
+
+      function updateScroll() {
+        const y = window.scrollY;
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        progressBar.style.transform = `scaleX(${y / maxScroll})`;
+        header.classList.toggle("scrolled", y > 30);
+        hero.style.setProperty("--hero-progress", sectionProgress(hero).toFixed(4));
+
+        const storyProgress = sectionProgress(story);
+        const nextChapter = Math.min(2, Math.floor(storyProgress * 3));
+        if (nextChapter !== currentChapter) {
+          currentChapter = nextChapter;
+          chapters.forEach((item, index) => item.classList.toggle("active", index === currentChapter));
+          arts.forEach((item, index) => item.classList.toggle("active", index === currentChapter));
+          storyDots.forEach((item, index) => item.classList.toggle("active", index <= currentChapter));
+          $("#visualCaption").textContent = captions[currentChapter];
+        }
+
+        const flight = sectionProgress(journey);
+        $("#flightProgress").style.transform = `scaleX(${flight})`;
+        const path = $("#flightPath");
+        const glow = $("#flightPathGlow");
+        const length = path.getTotalLength();
+        const point = path.getPointAtLength(flight * length);
+        const ahead = path.getPointAtLength(Math.min(length, flight * length + 2));
+        const angle = Math.atan2(ahead.y - point.y, ahead.x - point.x) * 180 / Math.PI;
+        $("#flightSleigh").setAttribute("transform", `translate(${point.x} ${point.y}) rotate(${angle}) scale(.82)`);
+        glow.style.strokeDasharray = `${length}`;
+        glow.style.strokeDashoffset = `${length * (1 - flight)}`;
+        const nextStop = flight < .28 ? 0 : flight < .76 ? 1 : 2;
+        if (nextStop !== currentStop) {
+          currentStop = nextStop;
+          stops.forEach((item, index) => item.classList.toggle("active", index === currentStop));
+        }
+        $("#flightStatus").textContent = statuses[flight < .12 ? 0 : flight < .72 ? 1 : flight < .97 ? 2 : 3];
+
+        const marker = y + window.innerHeight * .45;
+        $$("main section[id]").forEach(section => {
+          const link = $(`.nav-links a[href="#${section.id}"]`);
+          if (link) link.setAttribute("aria-current", marker >= section.offsetTop && marker < section.offsetTop + section.offsetHeight ? "true" : "false");
+        });
+        ticking = false;
+      }
+
+      function requestScroll() {
+        if (!ticking) { requestAnimationFrame(updateScroll); ticking = true; }
+      }
+      window.addEventListener("scroll", requestScroll, { passive: true });
+      window.addEventListener("resize", requestScroll);
+      updateScroll();
+
+      // Neve leggera, con una delicata risposta al puntatore.
+      const canvas = $("#snow");
+      const ctx = canvas.getContext("2d");
+      let width = 0, height = 0, flakes = [], pointerX = 0;
+      function resizeSnow() {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth; height = window.innerHeight;
+        canvas.width = width * ratio; canvas.height = height * ratio;
+        canvas.style.width = width + "px"; canvas.style.height = height + "px";
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        const count = Math.min(170, Math.floor(width * height / 8500));
+        flakes = Array.from({ length: count }, () => ({ x: Math.random() * width, y: Math.random() * height, r: Math.random() * 1.8 + .4, speed: Math.random() * .65 + .2, drift: Math.random() * .45 - .22, alpha: Math.random() * .55 + .2 }));
+      }
+      function drawSnow() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#fff";
+        flakes.forEach(flake => {
+          ctx.globalAlpha = flake.alpha;
+          ctx.beginPath(); ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2); ctx.fill();
+          if (!reducedMotion) {
+            flake.y += flake.speed; flake.x += flake.drift + pointerX * .12;
+            if (flake.y > height + 5) { flake.y = -5; flake.x = Math.random() * width; }
+            if (flake.x > width + 5) flake.x = -5;
+            if (flake.x < -5) flake.x = width + 5;
+          }
+        });
+        ctx.globalAlpha = 1;
+        if (!reducedMotion) requestAnimationFrame(drawSnow);
+      }
+      window.addEventListener("pointermove", event => { pointerX = event.clientX / Math.max(1, width) - .5; }, { passive: true });
+      window.addEventListener("resize", resizeSnow);
+      resizeSnow(); drawSnow();
+
+      // Bagliore che segue il mouse, solo su dispositivi con puntatore preciso.
+      if (window.matchMedia("(pointer:fine)").matches) {
+        window.addEventListener("pointermove", event => {
+          root.style.setProperty("--mx", event.clientX + "px");
+          root.style.setProperty("--my", event.clientY + "px");
+        }, { passive: true });
+      }
+
+      // Leggero effetto profondità sulla cornice illustrata.
+      const frame = $("#visualFrame");
+      if (window.matchMedia("(pointer:fine)").matches && !reducedMotion) {
+        frame.addEventListener("pointermove", event => {
+          const box = frame.getBoundingClientRect();
+          const x = (event.clientX - box.left) / box.width - .5;
+          const y = (event.clientY - box.top) / box.height - .5;
+          frame.style.transform = `rotateY(${x * 3}deg) rotateX(${-y * 3}deg)`;
+        });
+        frame.addEventListener("pointerleave", () => { frame.style.transform = "rotateY(0) rotateX(0)"; });
+      }
+
+      // Menu mobile.
+      const menuToggle = $("#menuToggle");
+      function closeMenu() {
+        document.body.classList.remove("menu-open");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Apri menu");
+      }
+      menuToggle.addEventListener("click", () => {
+        const open = document.body.classList.toggle("menu-open");
+        menuToggle.setAttribute("aria-expanded", String(open));
+        menuToggle.setAttribute("aria-label", open ? "Chiudi menu" : "Apri menu");
+      });
+      $$(".nav-links a").forEach(link => link.addEventListener("click", closeMenu));
+      document.addEventListener("keydown", event => { if (event.key === "Escape") closeMenu(); });
+
+      // Comparsa morbida degli elementi fuori dalle scene sticky.
+      const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("revealed"); revealObserver.unobserve(entry.target); } });
+      }, { threshold: .14 });
+      $$("[data-reveal]").forEach(element => revealObserver.observe(element));
+
+      // Countdown al prossimo Natale.
+      function updateCountdown() {
+        const now = new Date();
+        const isChristmas = now.getMonth() === 11 && now.getDate() === 25;
+        let target = new Date(now.getFullYear(), 11, 25);
+        if (now > new Date(now.getFullYear(), 11, 25, 23, 59, 59)) target = new Date(now.getFullYear() + 1, 11, 25);
+        const distance = Math.max(0, target - now);
+        $("#days").textContent = String(Math.floor(distance / 86400000)).padStart(3, "0");
+        $("#hours").textContent = String(Math.floor(distance / 3600000) % 24).padStart(2, "0");
+        $("#minutes").textContent = String(Math.floor(distance / 60000) % 60).padStart(2, "0");
+        $("#seconds").textContent = String(Math.floor(distance / 1000) % 60).padStart(2, "0");
+        $("#countdownNote").textContent = isChristmas ? "È Natale. La magia è qui ✦" : "Il conto alla rovescia è iniziato";
+      }
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+
+      // Letterina: anteprima, salvataggio locale e download.
+      const dialog = $("#letterDialog");
+      const preview = $("#letterPreview");
+      const toast = $("#toast");
+      let toastTimer;
+      let currentLetter = "";
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+      }
+      $("#letterForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const name = String(data.get("name")).trim();
+        const city = String(data.get("city")).trim();
+        const wish = String(data.get("wish")).trim();
+        const kindness = String(data.get("kindness")).trim();
+        currentLetter = `Caro Babbo Natale,\n\nmi chiamo ${name} e ti scrivo da ${city}. Quest'anno il mio desiderio è:\n\n«${wish}»\n\n${kindness ? `Prometto anche di ${kindness.charAt(0).toLowerCase() + kindness.slice(1)}.` : "Prometto di diffondere gentilezza e meraviglia."}\n\nTi lascerò un biscotto e un bicchiere di latte vicino all'albero.\n\nCon affetto,\n${name}\n\n✦ Letterina per il Polo Nord · ${new Date().getFullYear()} ✦`;
+        preview.textContent = currentLetter;
+        try { localStorage.setItem("nataleUdineLetterina", JSON.stringify({ name, city, wish, kindness, date: new Date().toISOString() })); } catch (_) {}
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else showToast("La tua letterina è pronta!");
+      });
+      $("#dialogClose").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+      $("#downloadLetter").addEventListener("click", () => {
+        const blob = new Blob([currentLetter], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url; link.download = "letterina-babbo-natale.txt"; link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Letterina scaricata ✦");
+      });
+      $("#copyLetter").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(currentLetter); showToast("Testo copiato negli appunti"); }
+        catch (_) {
+          const area = document.createElement("textarea"); area.value = currentLetter; document.body.appendChild(area); area.select();
+          document.execCommand("copy"); area.remove(); showToast("Testo copiato negli appunti");
+        }
+      });
+
+      // Carillon originale generato con Web Audio, attivo solo su richiesta.
+      const soundToggle = $("#soundToggle");
+      let audioContext, master, soundTimer, soundOn = false;
+      function bell(frequency, start, duration = 3.5, volume = .07) {
+        const oscillator = audioContext.createOscillator();
+        const overtone = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const overtoneGain = audioContext.createGain();
+        oscillator.type = "sine"; oscillator.frequency.value = frequency;
+        overtone.type = "sine"; overtone.frequency.value = frequency * 2.01;
+        overtoneGain.gain.value = .18;
+        gain.gain.setValueAtTime(.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + .025);
+        gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+        oscillator.connect(gain); overtone.connect(overtoneGain); overtoneGain.connect(gain); gain.connect(master);
+        oscillator.start(start); overtone.start(start); oscillator.stop(start + duration + .1); overtone.stop(start + duration + .1);
+      }
+      function playPhrase() {
+        if (!soundOn || !audioContext) return;
+        const now = audioContext.currentTime + .05;
+        [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 783.99].forEach((note, index) => bell(note, now + index * .58, 3.2, index % 2 ? .035 : .055));
+        bell(261.63, now, 5.5, .025);
+      }
+      soundToggle.addEventListener("click", async () => {
+        try {
+          if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            master = audioContext.createGain(); master.gain.value = .7;
+            const filter = audioContext.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 2800;
+            master.connect(filter); filter.connect(audioContext.destination);
+          }
+          await audioContext.resume();
+          soundOn = !soundOn;
+          soundToggle.classList.toggle("sound-on", soundOn);
+          soundToggle.setAttribute("aria-pressed", String(soundOn));
+          soundToggle.setAttribute("aria-label", soundOn ? "Disattiva musica natalizia" : "Attiva musica natalizia");
+          clearInterval(soundTimer);
+          if (soundOn) { playPhrase(); soundTimer = setInterval(playPhrase, 5200); showToast("Carillon natalizio attivo ♫"); }
+          else { await audioContext.suspend(); showToast("Musica disattivata"); }
+        } catch (_) { showToast("Audio non disponibile su questo dispositivo"); }
+      });
+    })();
+  </script>
+</body>
+</html>

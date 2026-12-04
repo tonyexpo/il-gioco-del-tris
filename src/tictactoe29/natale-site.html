@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Babbo Natale — La Magia del Natale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600&family=Mountains+of+Christmas:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   RESET & BASE
+   ============================================ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --red: #c41e3a;
+  --red-dark: #8b1428;
+  --red-light: #e8344e;
+  --gold: #d4a843;
+  --gold-light: #f0d68a;
+  --green: #1a5c2a;
+  --green-dark: #0d3318;
+  --green-light: #2d8a47;
+  --cream: #faf6ee;
+  --cream-dark: #e8dfd0;
+  --night: #0a0e1a;
+  --night-light: #141b30;
+  --snow: #ffffff;
+  --text: #2c2420;
+  --text-light: #6b5e54;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  color: var(--text);
+  background: var(--night);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============================================
+   SCROLLBAR
+   ============================================ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--night); }
+::-webkit-scrollbar-thumb { background: var(--red); border-radius: 3px; }
+
+/* ============================================
+   SNOWFALL CANVAS
+   ============================================ */
+#snow-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ============================================
+   NAVIGATION
+   ============================================ */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 1.2rem 3rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+nav.scrolled {
+  background: rgba(10, 14, 26, 0.92);
+  backdrop-filter: blur(20px);
+  padding: 0.8rem 3rem;
+  box-shadow: 0 4px 30px rgba(0,0,0,0.3);
+}
+
+.nav-logo {
+  font-family: 'Mountains of Christmas', cursive;
+  font-size: 1.6rem;
+  color: var(--gold);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nav-logo svg { width: 28px; height: 28px; }
+
+.nav-links {
+  display: flex;
+  gap: 2rem;
+  list-style: none;
+}
+
+.nav-links a {
+  color: rgba(255,255,255,0.75);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  transition: color 0.3s;
+  position: relative;
+}
+
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -4px; left: 0;
+  width: 0; height: 2px;
+  background: var(--gold);
+  transition: width 0.3s;
+}
+
+.nav-links a:hover { color: var(--gold); }
+.nav-links a:hover::after { width: 100%; }
+
+/* ============================================
+   HERO SECTION
+   ============================================ */
+.hero {
+  position: relative;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0a0e1a 0%, #1a2540 40%, #2a3a5c 70%, #1a3048 100%);
+}
+
+.hero-bg-elements {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.hero-tree {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 40%;
+}
+
+.hero-stars {
+  position: absolute;
+  inset: 0;
+}
+
+.star {
+  position: absolute;
+  width: 3px; height: 3px;
+  background: white;
+  border-radius: 50%;
+  animation: twinkle var(--dur) ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.5); }
+}
+
+.hero-content {
+  position: relative;
+  z-index: 10;
+  max-width: 900px;
+  padding: 0 2rem;
+}
+
+.hero-badge {
+  display: inline-block;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: 0.75rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 2rem;
+  border-radius: 30px;
+  animation: fadeSlideUp 1s ease 0.3s both;
+}
+
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(3rem, 8vw, 7rem);
+  font-weight: 900;
+  color: var(--snow);
+  line-height: 1.05;
+  margin-bottom: 1.5rem;
+  animation: fadeSlideUp 1s ease 0.5s both;
+}
+
+.hero h1 span {
+  display: block;
+  background: linear-gradient(135deg, var(--gold), var(--gold-light), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-size: 1.15rem;
+  color: rgba(255,255,255,0.65);
+  font-weight: 300;
+  line-height: 1.7;
+  max-width: 550px;
+  margin: 0 auto 2.5rem;
+  animation: fadeSlideUp 1s ease 0.7s both;
+}
+
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 2.5rem;
+  background: var(--red);
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  border-radius: 50px;
+  transition: all 0.4s;
+  animation: fadeSlideUp 1s ease 0.9s both;
+  box-shadow: 0 8px 30px rgba(196, 30, 58, 0.4);
+}
+
+.hero-cta:hover {
+  background: var(--red-light);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 40px rgba(196, 30, 58, 0.5);
+}
+
+.hero-cta svg { transition: transform 0.3s; }
+.hero-cta:hover svg { transform: translateX(4px); }
+
+.scroll-indicator {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgba(255,255,255,0.4);
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  animation: fadeSlideUp 1s ease 1.2s both;
+}
+
+.scroll-line {
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(to bottom, var(--gold), transparent);
+  animation: scrollPulse 2s ease infinite;
+}
+
+@keyframes scrollPulse {
+  0%, 100% { opacity: 0.4; height: 40px; }
+  50% { opacity: 1; height: 55px; }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================
+   STICKY SCENES (SCROLLYTELLING)
+   ============================================ */
+.scenes-wrapper {
+  position: relative;
+}
+
+.sticky-scene {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.scene-content {
+  position: relative;
+  z-index: 5;
+  max-width: 1200px;
+  width: 100%;
+  padding: 0 4rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.scene-text { max-width: 500px; }
+
+.scene-label {
+  display: inline-block;
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.scene-text h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 1.2rem;
+}
+
+.scene-text p {
+  font-size: 1.05rem;
+  line-height: 1.8;
+  font-weight: 300;
+  opacity: 0.8;
+}
+
+.scene-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+/* Scene 1: La Bottega */
+.scene-1 {
+  background: linear-gradient(135deg, #1a0a0a 0%, #2d1520 30%, #1a2535 100%);
+  z-index: 1;
+}
+.scene-1 .scene-text h2 { color: var(--gold-light); }
+.scene-1 .scene-text p { color: rgba(255,255,255,0.6); }
+
+.workshop-illustration {
+  width: 100%;
+  max-width: 450px;
+  aspect-ratio: 1;
+  position: relative;
+}
+
+.workshop-glow {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(circle, rgba(212,168,67,0.15) 0%, transparent 70%);
+  animation: glowPulse 4s ease infinite;
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+/* Scene 2: La Slitta */
+.scene-2 {
+  background: linear-gradient(180deg, #0d1525 0%, #162040 40%, #1a3050 100%);
+  z-index: 2;
+}
+.scene-2 .scene-text h2 { color: #8ec8f0; }
+.scene-2 .scene-text p { color: rgba(255,255,255,0.55); }
+
+/* Scene 3: Il Camino */
+.scene-3 {
+  background: linear-gradient(135deg, #1a0505 0%, #2a1015 40%, #1a1520 100%);
+  z-index: 3;
+}
+.scene-3 .scene-text h2 { color: #f0a060; }
+.scene-3 .scene-text p { color: rgba(255,255,255,0.55); }
+
+/* Scene 4: L'Albero */
+.scene-4 {
+  background: linear-gradient(180deg, #0a1a10 0%, #152a18 40%, #0d2015 100%);
+  z-index: 4;
+}
+.scene-4 .scene-text h2 { color: #7dd8a0; }
+.scene-4 .scene-text p { color: rgba(255,255,255,0.55); }
+
+/* Scene 5: Buon Natale */
+.scene-5 {
+  background: linear-gradient(180deg, #1a0a20 0%, #2a1535 30%, #1a1030 60%, #0d0818 100%);
+  z-index: 5;
+}
+.scene-5 .scene-text h2 { color: var(--gold); }
+.scene-5 .scene-text p { color: rgba(255,255,255,0.55); }
+
+/* ============================================
+   SVG ILLUSTRATIONS
+   ============================================ */
+.illustration-svg {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 20px 40px rgba(0,0,0,0.3));
+}
+
+/* ============================================
+   FLOATING ELEMENTS
+   ============================================ */
+.float-element {
+  position: absolute;
+  animation: floaty var(--dur, 6s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+  50% { transform: translateY(-20px) rotate(var(--rot, 0deg)); }
+}
+
+/* ============================================
+   WISHES SECTION
+   ============================================ */
+.wishes-section {
+  position: relative;
+  z-index: 10;
+  background: var(--cream);
+  padding: 8rem 4rem;
+}
+
+.wishes-header {
+  text-align: center;
+  max-width: 600px;
+  margin: 0 auto 5rem;
+}
+
+.wishes-header .scene-label { color: var(--red); }
+
+.wishes-header h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 4vw, 3rem);
+  color: var(--text);
+  margin-bottom: 1rem;
+}
+
+.wishes-header p {
+  color: var(--text-light);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+
+.wishes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.wish-card {
+  background: white;
+  border-radius: 20px;
+  padding: 2.5rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  border: 1px solid rgba(0,0,0,0.04);
+  position: relative;
+  overflow: hidden;
+}
+
+.wish-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--red), var(--gold), var(--green));
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.wish-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+}
+
+.wish-card:hover::before { opacity: 1; }
+
+.wish-icon {
+  width: 56px; height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.wish-icon.red { background: rgba(196,30,58,0.1); }
+.wish-icon.gold { background: rgba(212,168,67,0.15); }
+.wish-icon.green { background: rgba(26,92,42,0.1); }
+
+.wish-card h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem;
+  margin-bottom: 0.75rem;
+  color: var(--text);
+}
+
+.wish-card p {
+  color: var(--text-light);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+/* ============================================
+   COUNTDOWN SECTION
+   ============================================ */
+.countdown-section {
+  position: relative;
+  z-index: 10;
+  background: linear-gradient(180deg, var(--cream) 0%, var(--cream-dark) 100%);
+  padding: 6rem 4rem;
+  text-align: center;
+}
+
+.countdown-section h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+  margin-bottom: 3rem;
+  color: var(--text);
+}
+
+.countdown-grid {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.countdown-item {
+  background: white;
+  border-radius: 20px;
+  padding: 2rem 2.5rem;
+  min-width: 120px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+}
+
+.countdown-item .number {
+  font-family: 'Playfair Display', serif;
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--red);
+  line-height: 1;
+}
+
+.countdown-item .label {
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-light);
+  margin-top: 0.5rem;
+}
+
+/* ============================================
+   FOOTER
+   ============================================ */
+footer {
+  position: relative;
+  z-index: 10;
+  background: var(--night);
+  padding: 4rem;
+  text-align: center;
+}
+
+.footer-logo {
+  font-family: 'Mountains of Christmas', cursive;
+  font-size: 2rem;
+  color: var(--gold);
+  margin-bottom: 1rem;
+}
+
+footer p {
+  color: rgba(255,255,255,0.4);
+  font-size: 0.85rem;
+}
+
+footer .heart { color: var(--red); }
+
+/* ============================================
+   REVEAL ANIMATIONS
+   ============================================ */
+.reveal {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================
+   PARALLAX STARS
+   ============================================ */
+.parallax-stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.parallax-star {
+  position: absolute;
+  background: white;
+  border-radius: 50%;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 900px) {
+  .scene-content {
+    grid-template-columns: 1fr;
+    text-align: center;
+    padding: 0 2rem;
+    gap: 2rem;
+  }
+
+  .scene-visual { order: -1; }
+
+  .scene-text { max-width: 100%; margin: 0 auto; }
+
+  .workshop-illustration { max-width: 280px; }
+
+  .nav-links { display: none; }
+
+  .wishes-section, .countdown-section { padding: 4rem 1.5rem; }
+
+  .wishes-grid { grid-template-columns: 1fr; }
+
+  .countdown-item { min-width: 80px; padding: 1.5rem; }
+  .countdown-item .number { font-size: 2rem; }
+}
+
+/* ============================================
+   SPECIAL EFFECTS
+   ============================================ */
+.glow-text {
+  text-shadow: 0 0 40px rgba(212,168,67,0.3), 0 0 80px rgba(212,168,67,0.1);
+}
+
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255,255,255,0.05) 50%,
+    transparent 100%
+  );
+  animation: shimmer 3s ease infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* Aurora effect for scene 5 */
+.aurora {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 60%;
+  background: 
+    radial-gradient(ellipse at 20% 50%, rgba(100, 200, 150, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 60% 30%, rgba(100, 150, 255, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 60%, rgba(200, 100, 255, 0.05) 0%, transparent 50%);
+  animation: auroraShift 10s ease infinite;
+}
+
+@keyframes auroraShift {
+  0%, 100% { opacity: 0.5; transform: translateX(0); }
+  33% { opacity: 1; transform: translateX(30px); }
+  66% { opacity: 0.7; transform: translateX(-20px); }
+}
+</style>
+</head>
+<body>
+
+<!-- Snowfall Canvas -->
+<canvas id="snow-canvas"></canvas>
+
+<!-- Navigation -->
+<nav id="main-nav">
+  <a href="#" class="nav-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 2L12 6M12 6L8 4M12 6L16 4M12 6C12 6 8 10 8 14C8 18 10 22 12 22C14 22 16 18 16 14C16 10 12 6 12 6Z"/>
+    </svg>
+    Natale
+  </a>
+  <ul class="nav-links">
+    <li><a href="#scene-bottega">La Bottega</a></li>
+    <li><a href="#scene-slitta">La Slitta</a></li>
+    <li><a href="#scene-desideri">Desideri</a></li>
+    <li><a href="#scene-albero">L'Albero</a></li>
+  </ul>
+</nav>
+
+<!-- ====== HERO ====== -->
+<section class="hero" id="hero">
+  <div class="hero-bg-elements">
+    <div class="hero-stars" id="hero-stars"></div>
+    <svg class="hero-tree" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice">
+      <!-- Distant mountains -->
+      <path d="M0 400 L0 320 L100 280 L200 310 L350 250 L450 290 L550 240 L650 270 L750 220 L850 260 L950 230 L1050 270 L1100 240 L1200 280 L1200 400Z" fill="#0d1525" opacity="0.6"/>
+      <path d="M0 400 L0 340 L150 300 L250 330 L400 290 L500 320 L600 280 L700 310 L800 270 L900 300 L1000 260 L1100 300 L1200 280 L1200 400Z" fill="#111d35" opacity="0.8"/>
+      <!-- Snow ground -->
+      <path d="M0 400 L0 360 Q100 340 200 355 Q300 370 400 350 Q500 335 600 355 Q700 370 800 345 Q900 330 1000 350 Q1100 365 1200 345 L1200 400Z" fill="#1a2540"/>
+      <path d="M0 400 L0 375 Q150 360 300 370 Q450 380 600 365 Q750 355 900 370 Q1050 380 1200 365 L1200 400Z" fill="#1e2d4a"/>
+      <!-- Trees silhouette -->
+      <g fill="#0d1a2a" opacity="0.7">
+        <polygon points="100,360 115,290 130,360"/>
+        <polygon points="105,330 115,270 125,330"/>
+        <polygon points="250,355 265,280 280,355"/>
+        <polygon points="255,320 265,260 275,320"/>
+        <polygon points="400,360 420,270 440,360"/>
+        <polygon points="408,320 420,250 432,320"/>
+        <polygon points="700,358 715,285 730,358"/>
+        <polygon points="705,325 715,265 725,325"/>
+        <polygon points="900,360 920,275 940,360"/>
+        <polygon points="908,318 920,255 932,318"/>
+        <polygon points="1050,355 1065,290 1080,355"/>
+        <polygon points="1055,325 1065,270 1075,325"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-badge">✦ Stagione Natalizia 2026</div>
+    <h1>
+      La Magia del
+      <span>Babbo Natale</span>
+    </h1>
+    <p class="hero-sub">
+      Un viaggio incantato alla scoperta delle tradizioni natalizie,
+      tra botteghi magiche, renni volanti e la luce di mille candele.
+    </p>
+    <a href="#scene-bottega" class="hero-cta">
+      Inizia il Viaggio
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M5 12h14M12 5l7 7-7 7"/>
+      </svg>
+    </a>
+  </div>
+
+  <div class="scroll-indicator">
+    <span>Scorri</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- ====== STICKY SCENES ====== -->
+<div class="scenes-wrapper">
+
+  <!-- SCENE 1: La Bottega -->
+  <section class="sticky-scene scene-1" id="scene-bottega">
+    <div class="parallax-stars" data-speed="0.3"></div>
+    <div class="scene-content">
+      <div class="scene-text reveal">
+        <span class="scene-label">Capitolo I</span>
+        <h2 class="glow-text">La Bottega Incantata</h2>
+        <p>
+          Nel cuore della Lapponia, tra nevi perenni e luci danzanti,
+          si nasconde la bottega di Babbo Natale. Qui, elfi sapienti
+          lavorano instancabilmente, dando forma a ogni desiderio
+          con cura e magia antica.
+        </p>
+      </div>
+      <div class="scene-visual reveal">
+        <div class="workshop-illustration">
+          <div class="workshop-glow"></div>
+          <svg class="illustration-svg" viewBox="0 0 400 400">
+            <!-- Workshop house -->
+            <rect x="100" y="200" width="200" height="150" rx="5" fill="#3d2020"/>
+            <polygon points="80,200 200,120 320,200" fill="#5a2d2d"/>
+            <!-- Snow on roof -->
+            <polygon points="80,200 200,120 320,200" fill="none" stroke="white" stroke-width="3" stroke-dasharray="0" opacity="0.8"/>
+            <path d="M80,200 Q140,190 200,120 Q260,190 320,200" fill="white" opacity="0.9"/>
+            <!-- Door -->
+            <rect x="170" y="280" width="60" height="70" rx="30 30 0 0" fill="#2a1515"/>
+            <circle cx="220" cy="320" r="4" fill="#d4a843"/>
+            <!-- Windows with glow -->
+            <rect x="115" y="230" width="40" height="35" rx="4" fill="#f0d68a" opacity="0.9"/>
+            <rect x="245" y="230" width="40" height="35" rx="4" fill="#f0d68a" opacity="0.9"/>
+            <line x1="135" y1="230" x2="135" y2="265" stroke="#3d2020" stroke-width="2"/>
+            <line x1="115" y1="247" x2="155" y2="247" stroke="#3d2020" stroke-width="2"/>
+            <line x1="265" y1="230" x2="265" y2="265" stroke="#3d2020" stroke-width="2"/>
+            <line x1="245" y1="247" x2="285" y2="247" stroke="#3d2020" stroke-width="2"/>
+            <!-- Chimney -->
+            <rect x="250" y="130" width="30" height="50" fill="#4a2525"/>
+            <rect x="245" y="125" width="40" height="10" rx="2" fill="#5a2d2d"/>
+            <!-- Smoke -->
+            <g opacity="0.4">
+              <circle cx="265" cy="110" r="8" fill="#aaa">
+                <animate attributeName="cy" values="110;80;110" dur="4s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.4;0.1;0.4" dur="4s" repeatCount="indefinite"/>
+              </circle>
+              <circle cx="270" cy="90" r="6" fill="#aaa">
+                <animate attributeName="cy" values="90;60;90" dur="5s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.3;0.05;0.3" dur="5s" repeatCount="indefinite"/>
+              </circle>
+              <circle cx="260" cy="70" r="5" fill="#aaa">
+                <animate attributeName="cy" values="70;45;70" dur="6s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values="0.2;0;0.2" dur="6s" repeatCount="indefinite"/>
+              </circle>
+            </g>
+            <!-- Wreath on door -->
+            <circle cx="200" cy="270" r="15" fill="none" stroke="#2d8a47" stroke-width="6"/>
+            <circle cx="200" cy="255" r="4" fill="#c41e3a"/>
+            <!-- Gifts outside -->
+            <rect x="110" y="335" width="25" height="20" rx="3" fill="#c41e3a"/>
+            <line x1="122" y1="335" x2="122" y2="355" stroke="#d4a843" stroke-width="2"/>
+            <line x1="110" y1="345" x2="135" y2="345" stroke="#d4a843" stroke-width="2"/>
+            <rect x="270" y="330" width="30" height="25" rx="3" fill="#1a5c2a"/>
+            <line x1="285" y1="330" x2="285" y2="355" stroke="#d4a843" stroke-width="2"/>
+            <line x1="270" y1="342" x2="300" y2="342" stroke="#d4a843" stroke-width="2"/>
+            <!-- Snow ground -->
+            <path d="M50,350 Q100,340 200,350 Q300,360 350,350 L350,400 L50,400Z" fill="white" opacity="0.15"/>
+            <!-- Stars -->
+            <circle cx="80" cy="100" r="2" fill="#f0d68a" opacity="0.8">
+              <animate attributeName="opacity" values="0.8;0.3;0.8" dur="3s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="320" cy="80" r="2" fill="#f0d68a" opacity="0.6">
+              <animate attributeName="opacity" values="0.6;0.2;0.6" dur="4s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="50" cy="150" r="1.5" fill="white" opacity="0.5">
+              <animate attributeName="opacity" values="0.5;0.1;0.5" dur="5s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="350" cy="140" r="1.5" fill="white" opacity="0.7">
+              <animate attributeName="opacity" values="0.7;0.2;0.7" dur="3.5s" repeatCount="indefinite"/>
+            </circle>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 2: La Slitta -->
+  <section class="sticky-scene scene-2" id="scene-slitta">
+    <div class="parallax-stars" data-speed="0.2"></div>
+    <div class="scene-content">
+      <div class="scene-text reveal">
+        <span class="scene-label">Capitolo II</span>
+        <h2>Il Volo della Slitta</h2>
+        <p>
+          Quando l'ultima stella si accende nel cielo artico,
+          la slitta si solleva tra le nuvole. Nove renni magici
+          tracciano scie di luce stellare mentre Babbo Natale
+          percorre i tetti del mondo in un'eterna danza.
+        </p>
+      </div>
+      <div class="scene-visual reveal">
+        <svg class="illustration-svg" viewBox="0 0 450 350">
+          <!-- Moon -->
+          <circle cx="380" cy="60" r="35" fill="#f0d68a" opacity="0.9"/>
+          <circle cx="395" cy="50" r="32" fill="#162040"/>
+          <!-- Stars -->
+          <circle cx="50" cy="40" r="2" fill="white" opacity="0.8">
+            <animate attributeName="opacity" values="0.8;0.3;0.8" dur="2s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="150" cy="70" r="1.5" fill="white" opacity="0.6">
+            <animate attributeName="opacity" values="0.6;0.2;0.6" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="250" cy="30" r="2" fill="white" opacity="0.7">
+            <animate attributeName="opacity" values="0.7;0.2;0.7" dur="4s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="320" cy="100" r="1.5" fill="white" opacity="0.5">
+            <animate attributeName="opacity" values="0.5;0.1;0.5" dur="2.5s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="100" cy="120" r="1" fill="white" opacity="0.6">
+            <animate attributeName="opacity" values="0.6;0.2;0.6" dur="3.5s" repeatCount="indefinite"/>
+          </circle>
+          <!-- Sleigh trail -->
+          <path d="M60 200 Q120 180 180 190 Q240 200 300 185 Q340 175 370 180" 
+                fill="none" stroke="#f0d68a" stroke-width="2" opacity="0.3" stroke-dasharray="6 4">
+            <animate attributeName="stroke-dashoffset" values="0;-20" dur="2s" repeatCount="indefinite"/>
+          </path>
+          <!-- Reindeer silhouettes -->
+          <g transform="translate(120, 160)" fill="#1a2540" stroke="#8ec8f0" stroke-width="1.5">
+            <!-- Reindeer 1 -->
+            <g transform="translate(0,0)">
+              <ellipse cx="0" cy="0" rx="18" ry="10"/>
+              <line x1="-8" y1="-10" x2="-14" y2="-22"/>
+              <line x1="-14" y1="-22" x2="-18" y2="-26"/>
+              <line x1="-14" y1="-22" x2="-10" y2="-28"/>
+              <line x1="8" y1="-10" x2="14" y2="-22"/>
+              <line x1="14" y1="-22" x2="18" y2="-26"/>
+              <line x1="14" y1="-22" x2="10" y2="-28"/>
+              <line x1="-10" y1="10" x2="-12" y2="22"/>
+              <line x1="10" y1="10" x2="12" y2="22"/>
+            </g>
+            <!-- Reindeer 2 -->
+            <g transform="translate(55, -10)">
+              <ellipse cx="0" cy="0" rx="18" ry="10"/>
+              <line x1="-8" y1="-10" x2="-14" y2="-22"/>
+              <line x1="-14" y1="-22" x2="-18" y2="-26"/>
+              <line x1="-14" y1="-22" x2="-10" y2="-28"/>
+              <line x1="8" y1="-10" x2="14" y2="-22"/>
+              <line x1="14" y1="-22" x2="18" y2="-26"/>
+              <line x1="14" y1="-22" x2="10" y2="-28"/>
+              <line x1="-10" y1="10" x2="-12" y2="22"/>
+              <line x1="10" y1="10" x2="12" y2="22"/>
+            </g>
+            <!-- Reindeer 3 -->
+            <g transform="translate(110, -5)">
+              <ellipse cx="0" cy="0" rx="18" ry="10"/>
+              <line x1="-8" y1="-10" x2="-14" y2="-22"/>
+              <line x1="-14" y1="-22" x2="-18" y2="-26"/>
+              <line x1="-14" y1="-22" x2="-10" y2="-28"/>
+              <line x1="8" y1="-10" x2="14" y2="-22"/>
+              <line x1="14" y1="-22" x2="18" y2="-26"/>
+              <line x1="14" y1="-22" x2="10" y2="-28"/>
+              <line x1="-10" y1="10" x2="-12" y2="22"/>
+              <line x1="10" y1="10" x2="12" y2="22"/>
+            </g>
+          </g>
+          <!-- Sleigh -->
+          <g transform="translate(280, 170)">
+            <!-- Sleigh body -->
+            <path d="M-30,0 Q-35,-5 -30,-15 L30,-15 Q40,-15 40,-5 L40,5 Q40,10 35,10 L-25,10 Q-35,10 -30,0Z" 
+                  fill="#c41e3a" stroke="#8b1428" stroke-width="1.5"/>
+            <!-- Runner -->
+            <path d="M-35,12 Q-40,12 -40,8 L-40,5 M45,8 Q45,12 40,12 L-35,12" 
+                  fill="none" stroke="#d4a843" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Santa -->
+            <circle cx="5" cy="-25" r="8" fill="#f5d0b0"/>
+            <path d="M-3,-25 Q5,-35 13,-25" fill="#c41e3a"/>
+            <circle cx="13" cy="-33" r="4" fill="white"/>
+            <!-- Sack -->
+            <ellipse cx="-20" cy="-15" rx="12" ry="15" fill="#8b5e3c"/>
+            <path d="M-28,-28 Q-20,-35 -12,-28" fill="none" stroke="#6b4226" stroke-width="2"/>
+          </g>
+          <!-- Sparkles from sleigh -->
+          <g>
+            <circle cx="340" cy="165" r="2" fill="#f0d68a">
+              <animate attributeName="opacity" values="1;0;1" dur="1.5s" repeatCount="indefinite"/>
+              <animate attributeName="cx" values="340;350;340" dur="2s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="355" cy="175" r="1.5" fill="#f0d68a">
+              <animate attributeName="opacity" values="0;1;0" dur="1.8s" repeatCount="indefinite"/>
+              <animate attributeName="cy" values="175;170;175" dur="2.2s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="330" cy="180" r="1" fill="white">
+              <animate attributeName="opacity" values="0.5;1;0.5" dur="1.2s" repeatCount="indefinite"/>
+            </circle>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 3: Il Camino -->
+  <section class="sticky-scene scene-3" id="scene-camino">
+    <div class="parallax-stars" data-speed="0.15"></div>
+    <div class="scene-content">
+      <div class="scene-text reveal">
+        <span class="scene-label">Capitolo III</span>
+        <h2>Il Dono Nel Camino</h2>
+        <p>
+          In ogni casa che crede, una fiamma si accende nel camino.
+          Le calze sono appese, i biscotti pronti, e l'aria profuma
+          di cannella e promesse. Babbo Natale scende silenzioso,
+          lasciando un sorriso e un piccolo miracolo.
+        </p>
+      </div>
+      <div class="scene-visual reveal">
+        <svg class="illustration-svg" viewBox="0 0 400 400">
+          <!-- Fireplace -->
+          <rect x="80" y="150" width="240" height="200" rx="8" fill="#4a3030"/>
+          <rect x="70" y="140" width="260" height="20" rx="4" fill="#5a3a3a"/>
+          <!-- Brick pattern -->
+          <g stroke="#3a2020" stroke-width="1" opacity="0.5">
+            <line x1="80" y1="180" x2="320" y2="180"/>
+            <line x1="80" y1="210" x2="320" y2="210"/>
+            <line x1="80" y1="240" x2="320" y2="240"/>
+            <line x1="80" y1="270" x2="320" y2="270"/>
+            <line x1="80" y1="300" x2="320" y2="300"/>
+            <line x1="80" y1="330" x2="320" y2="330"/>
+            <line x1="140" y1="150" x2="140" y2="350"/>
+            <line x1="200" y1="150" x2="200" y2="350"/>
+            <line x1="260" y1="150" x2="260" y2="350"/>
+          </g>
+          <!-- Fire opening -->
+          <path d="M140,350 L140,230 Q200,200 260,230 L260,350Z" fill="#1a0a0a"/>
+          <!-- Fire -->
+          <g transform="translate(200, 300)">
+            <path d="M-25,50 Q-30,20 -15,0 Q-10,-15 0,-25 Q5,-15 10,-5 Q20,-20 25,-10 Q35,10 30,30 Q28,45 20,50Z" fill="#ff6b35" opacity="0.9">
+              <animate attributeName="d" 
+                values="M-25,50 Q-30,20 -15,0 Q-10,-15 0,-25 Q5,-15 10,-5 Q20,-20 25,-10 Q35,10 30,30 Q28,45 20,50Z;
+                        M-25,50 Q-28,25 -18,5 Q-12,-10 0,-20 Q8,-8 12,0 Q22,-15 28,-5 Q35,15 30,35 Q28,48 20,50Z;
+                        M-25,50 Q-30,20 -15,0 Q-10,-15 0,-25 Q5,-15 10,-5 Q20,-20 25,-10 Q35,10 30,30 Q28,45 20,50Z"
+                dur="1.5s" repeatCount="indefinite"/>
+            </path>
+            <path d="M-15,50 Q-18,30 -8,15 Q-4,5 0,0 Q4,5 8,15 Q18,30 15,50Z" fill="#ffa500" opacity="0.8">
+              <animate attributeName="d"
+                values="M-15,50 Q-18,30 -8,15 Q-4,5 0,0 Q4,5 8,15 Q18,30 15,50Z;
+                        M-15,50 Q-16,32 -10,18 Q-5,8 0,5 Q5,8 10,18 Q16,32 15,50Z;
+                        M-15,50 Q-18,30 -8,15 Q-4,5 0,0 Q4,5 8,15 Q18,30 15,50Z"
+                dur="1.2s" repeatCount="indefinite"/>
+            </path>
+            <path d="M-8,50 Q-10,38 -4,28 Q0,22 0,18 Q0,22 4,28 Q10,38 8,50Z" fill="#ffe4b5" opacity="0.7">
+              <animate attributeName="d"
+                values="M-8,50 Q-10,38 -4,28 Q0,22 0,18 Q0,22 4,28 Q10,38 8,50Z;
+                        M-8,50 Q-9,40 -5,30 Q-2,25 0,22 Q2,25 5,30 Q9,40 8,50Z;
+                        M-8,50 Q-10,38 -4,28 Q0,22 0,18 Q0,22 4,28 Q10,38 8,50Z"
+                dur="1s" repeatCount="indefinite"/>
+            </path>
+          </g>
+          <!-- Stockings -->
+          <g transform="translate(110, 165)">
+            <path d="M0,0 L0,35 Q0,45 10,45 L15,45 Q20,45 20,40 L20,15 L25,15 Q30,15 30,10 L30,0Z" fill="#c41e3a"/>
+            <path d="M0,0 L30,0 L30,8 L0,8Z" fill="white"/>
+          </g>
+          <g transform="translate(260, 165)">
+            <path d="M0,0 L0,35 Q0,45 10,45 L15,45 Q20,45 20,40 L20,15 L25,15 Q30,15 30,10 L30,0Z" fill="#1a5c2a"/>
+            <path d="M0,0 L30,0 L30,8 L0,8Z" fill="white"/>
+          </g>
+          <!-- Gift box near fireplace -->
+          <rect x="50" y="320" width="35" height="30" rx="3" fill="#d4a843"/>
+          <line x1="67" y1="320" x2="67" y2="350" stroke="#c41e3a" stroke-width="3"/>
+          <line x1="50" y1="335" x2="85" y2="335" stroke="#c41e3a" stroke-width="3"/>
+          <path d="M60,320 Q67,310 74,320" fill="none" stroke="#c41e3a" stroke-width="2"/>
+          <!-- Warm glow -->
+          <radialGradient id="fireGlow">
+            <stop offset="0%" stop-color="#ff6b35" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="#ff6b35" stop-opacity="0"/>
+          </radialGradient>
+          <circle cx="200" cy="280" r="120" fill="url(#fireGlow)">
+            <animate attributeName="r" values="120;130;120" dur="2s" repeatCount="indefinite"/>
+          </circle>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 4: L'Albero -->
+  <section class="sticky-scene scene-4" id="scene-albero">
+    <div class="parallax-stars" data-speed="0.25"></div>
+    <div class="scene-content">
+      <div class="scene-text reveal">
+        <span class="scene-label">Capitolo IV</span>
+        <h2>Le Luci dell'Albero</h2>
+        <p>
+          L'albero si accende, un ramo alla volta. Ogni palla,
+          ogni lucina, racconta una storia — quella di un abbraccio,
+          di una risata, di un ritorno a casa. E sotto i suoi rami,
+          i doni aspettano di essere scoperti.
+        </p>
+      </div>
+      <div class="scene-visual reveal">
+        <svg class="illustration-svg" viewBox="0 0 400 450">
+          <!-- Tree -->
+          <polygon points="200,40 120,180 280,180" fill="#1a5c2a"/>
+          <polygon points="200,100 100,260 300,260" fill="#1f6b30"/>
+          <polygon points="200,170 80,340 320,340" fill="#247a38"/>
+          <!-- Trunk -->
+          <rect x="180" y="340" width="40" height="50" fill="#5a3a20"/>
+          <!-- Star -->
+          <polygon points="200,25 206,40 222,40 210,50 214,65 200,56 186,65 190,50 178,40 194,40" fill="#f0d68a">
+            <animate attributeName="opacity" values="1;0.7;1" dur="2s" repeatCount="indefinite"/>
+          </polygon>
+          <!-- Ornaments -->
+          <circle cx="170" cy="160" r="8" fill="#c41e3a">
+            <animate attributeName="opacity" values="1;0.6;1" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="230" cy="150" r="7" fill="#d4a843">
+            <animate attributeName="opacity" values="0.6;1;0.6" dur="2.5s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="150" cy="240" r="9" fill="#d4a843">
+            <animate attributeName="opacity" values="1;0.5;1" dur="4s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="250" cy="230" r="8" fill="#c41e3a">
+            <animate attributeName="opacity" values="0.5;1;0.5" dur="3.5s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="200" cy="210" r="7" fill="#4a90d9">
+            <animate attributeName="opacity" values="1;0.7;1" dur="2.8s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="140" cy="310" r="9" fill="#c41e3a">
+            <animate attributeName="opacity" values="0.7;1;0.7" dur="3.2s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="260" cy="300" r="8" fill="#4a90d9">
+            <animate attributeName="opacity" values="1;0.5;1" dur="2.7s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="200" cy="290" r="7" fill="#d4a843">
+            <animate attributeName="opacity" values="0.6;1;0.6" dur="3.8s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="170" cy="320" r="6" fill="#2d8a47">
+            <animate attributeName="opacity" values="1;0.6;1" dur="2.3s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="230" cy="330" r="7" fill="#c41e3a">
+            <animate attributeName="opacity" values="0.8;1;0.8" dur="3.1s" repeatCount="indefinite"/>
+          </circle>
+          <!-- Garland -->
+          <path d="M145,180 Q175,200 200,185 Q225,170 255,190" fill="none" stroke="#d4a843" stroke-width="2" opacity="0.7"/>
+          <path d="M120,260 Q160,285 200,265 Q240,245 280,270" fill="none" stroke="#d4a843" stroke-width="2" opacity="0.7"/>
+          <!-- Gifts under tree -->
+          <rect x="110" y="370" width="40" height="30" rx="4" fill="#c41e3a"/>
+          <line x1="130" y1="370" x2="130" y2="400" stroke="#f0d68a" stroke-width="2"/>
+          <line x1="110" y1="385" x2="150" y2="385" stroke="#f0d68a" stroke-width="2"/>
+          
+          <rect x="160" y="375" width="35" height="25" rx="4" fill="#1a5c2a"/>
+          <line x1="177" y1="375" x2="177" y2="400" stroke="#f0d68a" stroke-width="2"/>
+          <line x1="160" y1="387" x2="195" y2="387" stroke="#f0d68a" stroke-width="2"/>
+          
+          <rect x="210" y="368" width="45" height="32" rx="4" fill="#4a90d9"/>
+          <line x1="232" y1="368" x2="232" y2="400" stroke="white" stroke-width="2"/>
+          <line x1="210" y1="384" x2="255" y2="384" stroke="white" stroke-width="2"/>
+          
+          <rect x="265" y="372" width="30" height="28" rx="4" fill="#d4a843"/>
+          <line x1="280" y1="372" x2="280" y2="400" stroke="#c41e3a" stroke-width="2"/>
+          <line x1="265" y1="386" x2="295" y2="386" stroke="#c41e3a" stroke-width="2"/>
+          <!-- Glow -->
+          <radialGradient id="treeGlow">
+            <stop offset="0%" stop-color="#f0d68a" stop-opacity="0.1"/>
+            <stop offset="100%" stop-color="#f0d68a" stop-opacity="0"/>
+          </radialGradient>
+          <circle cx="200" cy="200" r="180" fill="url(#treeGlow)">
+            <animate attributeName="r" values="180;190;180" dur="4s" repeatCount="indefinite"/>
+          </circle>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 5: Buon Natale -->
+  <section class="sticky-scene scene-5" id="scene-natale">
+    <div class="aurora"></div>
+    <div class="parallax-stars" data-speed="0.1"></div>
+    <div class="scene-content">
+      <div class="scene-text reveal" style="text-align:center; max-width:700px; grid-column: 1 / -1;">
+        <span class="scene-label" style="color: var(--gold);">Capitolo Finale</span>
+        <h2 class="glow-text" style="font-size: clamp(2.5rem, 5vw, 4rem;">Buon Natale!</h2>
+        <p style="font-size: 1.15rem; max-width: 550px; margin: 0 auto;">
+          Che la magia del Natale riempia il tuo cuore di pace,
+          la tua casa di allegria e i tuoi giorni di speranza.
+          Ogni fiocco di neve è un promemoria: i miracoli
+          esistono, basterà crederci.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ====== WISHES SECTION ====== -->
+<section class="wishes-section" id="scene-desideri">
+  <div class="wishes-header reveal">
+    <span class="scene-label">Tradizioni</span>
+    <h2>Il Significato del Natale</h2>
+    <p>Ogni tradizione nasconde un antichi simbolismo di speranza,Generosità e unità.</p>
+  </div>
+
+  <div class="wishes-grid">
+    <div class="wish-card reveal">
+      <div class="wish-icon red">🎄</div>
+      <h3>L'Albero di Natale</h3>
+      <p>Simbolo di vita eterna, l'albero verde non appassisce mai. Le sue luci ricordano la speranza che rinascere, sempre, dopo l'inverno più lungo.</p>
+    </div>
+    <div class="wish-card reveal">
+      <div class="wish-icon gold">⭐</div>
+      <h3>La Stella Polare</h3>
+      <p>Guida i viaggiatori da millenni. Sopra l'albero di Natale, la stella ci ricorda che anche nella notte più buia, una direzione esiste.</p>
+    </div>
+    <div class="wish-card reveal">
+      <div class="wish-icon green">🎁</div>
+      <h3>Il Dono</h3>
+      <p>Scoprire un regalo è un atto d'amore. Ogni pacco nasconde un messaggio: "Ti ho pensato. Sei presente nella mia vita."</p>
+    </div>
+    <div class="wish-card reveal">
+      <div class="wish-icon red">🕯️</div>
+      <h3>Le Luci</h3>
+      <p>Accendere una candela nel buio invecchia. Le luci natalizie sono mille promesse che la gentilezza vince sempre.</p>
+    </div>
+    <div class="wish-card reveal">
+      <div class="wish-icon gold">🦌</div>
+      <h3>I Renni</h3>
+      <p>Guida la slitta di Babbo Natale, i renni incarnano la forza della natura al servizio della magia. Il naso rosso di Rudolph? Un faro per chi non crede.</p>
+    </div>
+    <div class="wish-card reveal">
+      <div class="wish-icon green">❄️</div>
+      <h3>I Fiocchi di Neve</h3>
+      <p>Nessuno sono uguali, così come nessuna storia è identica. Ogni fiocco è unico, irripetibile — proprio come ogni momento da vivere.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ====== COUNTDOWN ====== -->
+<section class="countdown-section">
+  <h2 class="reveal">Il Conte alla Magia</h2>
+  <div class="countdown-grid reveal" id="countdown">
+    <div class="countdown-item">
+      <div class="number" id="cd-days">--</div>
+      <div class="label">Giorni</div>
+    </div>
+    <div class="countdown-item">
+      <div class="number" id="cd-hours">--</div>
+      <div class="label">Ore</div>
+    </div>
+    <div class="countdown-item">
+      <div class="number" id="cd-minutes">--</div>
+      <div class="label">Minuti</div>
+    </div>
+    <div class="countdown-item">
+      <div class="number" id="cd-seconds">--</div>
+      <div class="label">Secondi</div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== FOOTER ====== -->
+<footer>
+  <div class="footer-logo">Buon Natale!</div>
+  <p>Fatto con <span class="heart">♥</span> e un po' di magia natalizia</p>
+</footer>
+
+<script>
+// ============================================
+// SNOWFALL
+// ============================================
+const canvas = document.getElementById('snow-canvas');
+const ctx = canvas.getContext('2d');
+let snowflakes = [];
+const SNOW_COUNT = 120;
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function createSnowflake() {
+  return {
+    x: Math.random() * canvas.width,
+    y: Math.random() * -canvas.height,
+    radius: Math.random() * 3 + 1,
+    speed: Math.random() * 1 + 0.5,
+    wind: Math.random() * 0.5 - 0.25,
+    opacity: Math.random() * 0.6 + 0.3,
+    swing: Math.random() * 2 * Math.PI,
+    swingSpeed: Math.random() * 0.02 + 0.01
+  };
+}
+
+function initSnow() {
+  snowflakes = [];
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    const flake = createSnowflake();
+    flake.y = Math.random() * canvas.height;
+    snowflakes.push(flake);
+  }
+}
+
+function animateSnow() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  snowflakes.forEach(f => {
+    f.swing += f.swingSpeed;
+    f.y += f.speed;
+    f.x += f.wind + Math.sin(f.swing) * 0.3;
+    
+    if (f.y > canvas.height + 10) {
+      f.y = -10;
+      f.x = Math.random() * canvas.width;
+    }
+    if (f.x > canvas.width + 10) f.x = -10;
+    if (f.x < -10) f.x = canvas.width + 10;
+    
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+    ctx.fill();
+  });
+  
+  requestAnimationFrame(animateSnow);
+}
+
+resizeCanvas();
+initSnow();
+animateSnow();
+window.addEventListener('resize', () => { resizeCanvas(); initSnow(); });
+
+// ============================================
+// HERO STARS
+// ============================================
+const heroStars = document.getElementById('hero-stars');
+for (let i = 0; i < 60; i++) {
+  const star = document.createElement('div');
+  star.className = 'star';
+  star.style.left = Math.random() * 100 + '%';
+  star.style.top = Math.random() * 70 + '%';
+  star.style.setProperty('--dur', (2 + Math.random() * 4) + 's');
+  star.style.animationDelay = Math.random() * 3 + 's';
+  star.style.width = star.style.height = (1 + Math.random() * 2.5) + 'px';
+  heroStars.appendChild(star);
+}
+
+// ============================================
+// PARALLAX STARS IN SCENES
+// ============================================
+document.querySelectorAll('.parallax-stars').forEach(container => {
+  for (let i = 0; i < 30; i++) {
+    const star = document.createElement('div');
+    star.className = 'parallax-star';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    const size = 1 + Math.random() * 2;
+    star.style.width = size + 'px';
+    star.style.height = size + 'px';
+    star.style.opacity = 0.2 + Math.random() * 0.5;
+    star.style.animation = `twinkle ${2 + Math.random() * 4}s ease-in-out infinite`;
+    star.style.animationDelay = Math.random() * 3 + 's';
+    container.appendChild(star);
+  }
+});
+
+// ============================================
+// NAV SCROLL EFFECT
+// ============================================
+const nav = document.getElementById('main-nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 80);
+});
+
+// ============================================
+// SCROLL REVEAL
+// ============================================
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// ============================================
+// PARALLAX ON SCROLL
+// ============================================
+window.addEventListener('scroll', () => {
+  const scrolled = window.scrollY;
+  
+  document.querySelectorAll('.parallax-stars').forEach(container => {
+    const speed = parseFloat(container.dataset.speed) || 0.2;
+    const rect = container.parentElement.getBoundingClientRect();
+    const offset = rect.top * speed;
+    container.style.transform = `translateY(${offset}px)`;
+  });
+});
+
+// ============================================
+// COUNTDOWN TO CHRISTMAS
+// ============================================
+function updateCountdown() {
+  const now = new Date();
+  const year = now.getMonth() === 11 && now.getDate() > 25 
+    ? now.getFullYear() + 1 
+    : now.getFullYear();
+  const christmas = new Date(year, 11, 25); // December 25
+  
+  const diff = christmas - now;
+  
+  if (diff <= 0) {
+    document.getElementById('cd-days').textContent = '🎉';
+    document.getElementById('cd-hours').textContent = '00';
+    document.getElementById('cd-minutes').textContent = '00';
+    document.getElementById('cd-seconds').textContent = '00';
+    return;
+  }
+  
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+  
+  document.getElementById('cd-days').textContent = days;
+  document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+  document.getElementById('cd-minutes').textContent = String(minutes).padStart(2, '0');
+  document.getElementById('cd-seconds').textContent = String(seconds).padStart(2, '0');
+}
+
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+// ============================================
+// SMOOTH SCROLL FOR NAV LINKS
+// ============================================
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', function(e) {
+    e.preventDefault();
+    const target = document.querySelector(this.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Snake 3D · Voxel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#87ceeb;font-family:'Press Start 2P',monospace;user-select:none;-webkit-user-select:none}
+  canvas{display:block;touch-action:none}
+  #hud{position:fixed;top:14px;left:16px;z-index:5;color:#fff;text-shadow:2px 2px 0 rgba(0,0,0,.45);pointer-events:none}
+  #score{font-size:20px}
+  #best{font-size:9px;margin-top:8px;opacity:.92}
+  #topright{position:fixed;top:14px;right:14px;z-index:6}
+  #hint{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:5;font-size:8px;color:#fff;opacity:.8;text-shadow:1px 1px 0 rgba(0,0,0,.5);pointer-events:none;text-align:center;line-height:1.8;white-space:nowrap}
+  #vignette{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,25,.38) 100%)}
+  .mcbtn{font-family:inherit;font-size:12px;color:#fff;background:#5b8c3e;border:3px solid;border-color:#8fc470 #2f5220 #2f5220 #8fc470;padding:12px 22px;cursor:pointer;text-shadow:2px 2px 0 rgba(0,0,0,.4)}
+  .mcbtn:hover{background:#6da34c}
+  .mcbtn:active{border-color:#2f5220 #8fc470 #8fc470 #2f5220}
+  .mcbtn.small{font-size:9px;padding:9px 11px}
+  #overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+  #overlay.hidden{display:none}
+  .panel{background:rgba(22,26,18,.93);border:4px solid;border-color:#6f7d5a #2a3020 #2a3020 #6f7d5a;box-shadow:0 0 0 4px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.6);padding:30px 36px;max-width:560px;text-align:center;color:#fff}
+  .panel h1{font-size:26px;color:#9be564;text-shadow:3px 3px 0 #14320c;margin-bottom:16px;letter-spacing:2px}
+  .panel p{font-size:9px;line-height:2;margin:12px 0;color:#e8e6da}
+  .panel .keys{color:#ffd23e}
+  .panel .big{font-size:13px;color:#fff}
+  .panel .rec{color:#ffd23e}
+  #dpad{position:fixed;right:18px;bottom:20px;z-index:6;display:none;grid-template-areas:"_ u _" "l _ r" "_ d _";gap:7px}
+  #dpad.show{display:grid}
+  .dbtn{width:60px;height:60px;font-size:20px;color:#fff;background:rgba(30,36,26,.55);border:3px solid;border-color:rgba(255,255,255,.35) rgba(0,0,0,.4) rgba(0,0,0,.4) rgba(255,255,255,.35);cursor:pointer;touch-action:none}
+  .dbtn:active{background:rgba(90,140,62,.75)}
+</style>
+</head>
+<body>
+<div id="hud"><div id="score">0</div><div id="best">RECORD 0</div></div>
+<div id="topright"><button id="musicBtn" class="mcbtn small" title="Musica (M)">&#9834; ON</button></div>
+<div id="hint">WASD / Frecce: nuota &middot; trascina: ruota la vista &middot; rotella: zoom &middot; P: pausa &middot; M: musica</div>
+<div id="dpad">
+  <button class="dbtn" data-d="up" style="grid-area:u">&#9650;</button>
+  <button class="dbtn" data-d="left" style="grid-area:l">&#9664;</button>
+  <button class="dbtn" data-d="down" style="grid-area:d">&#9660;</button>
+  <button class="dbtn" data-d="right" style="grid-area:r">&#9654;</button>
+</div>
+<div id="vignette"></div>
+<div id="overlay">
+  <div class="panel">
+    <h1 id="ovTitle">SNAKE 3D</h1>
+    <div id="ovBody"></div>
+    <button id="ovBtn" class="mcbtn">&#9654; INIZIA</button>
+  </div>
+</div>
+
+<script type="module">
+const $ = s => document.querySelector(s);
+
+let THREE;
+try {
+  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+} catch (e1) {
+  try {
+    THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+  } catch (e2) {
+    $('#ovTitle').textContent = 'OPS!';
+    $('#ovBody').innerHTML = '<p>Impossibile caricare three.js dal CDN.<br>Controlla la connessione e ricarica la pagina.</p>';
+    $('#ovBtn').style.display = 'none';
+    throw e2;
+  }
+}
+
+// ============================================================
+//  SCENA, RENDERER, LUCI
+// ============================================================
+const SIZE = 19, HALF = (SIZE - 1) / 2;
+const START_STEP = 0.23, MIN_STEP = 0.095, STEP_DECAY = 0.0035;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[(Math.random() * arr.length) | 0];
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const SKY = 0x87ceeb;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 55, 150);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500);
+
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x8a7a5a, 0.95));
+const sunLight = new THREE.DirectionalLight(0xfff2d0, 1.9);
+sunLight.position.set(35, 60, 25);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+Object.assign(sunLight.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 20, far: 160 });
+sunLight.shadow.camera.updateProjectionMatrix();
+sunLight.shadow.bias = -0.0004;
+sunLight.shadow.normalBias = 0.03;
+scene.add(sunLight, sunLight.target);
+
+// ============================================================
+//  TEXTURE PIXEL-ART PROCEDURALI (stile Minecraft)
+// ============================================================
+function px(fn, s = 16) {
+  const c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d');
+  const img = g.createImageData(s, s);
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+    const [r, gg, b] = fn(x, y);
+    const i = (y * s + x) * 4;
+    img.data[i] = r; img.data[i + 1] = gg; img.data[i + 2] = b; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const grassFn = () => { const v = rnd(-14, 14); return [110 + v, 170 + v, 70 + v * 0.6]; };
+const dirtFn  = () => { const v = rnd(-16, 16); return [134 + v, 96 + v * 0.8, 60 + v * 0.6]; };
+
+const texGrassTop  = px(grassFn);
+const texGrassSide = px((x, y) => y < 4 ? grassFn() : dirtFn());
+const texDirt      = px(dirtFn);
+const texStone     = px(() => { const v = rnd(-14, 14); return [125 + v, 125 + v, 128 + v]; });
+const texBrick     = px((x, y) => {
+  const row = (y / 8) | 0, off = (row % 2) * 8;
+  if (y % 8 === 0 || (x + off) % 16 === 0) { const v = rnd(-6, 6); return [92 + v, 92 + v, 96 + v]; }
+  const v = rnd(-12, 12); return [138 + v, 138 + v, 140 + v];
+});
+const texWood      = px((x) => { const v = rnd(-10, 10) + (x % 4 === 0 ? -22 : 0); return [112 + v, 80 + v, 44 + v]; });
+const texLeaves    = px(() => Math.random() < 0.1 ? [40, 82, 30] : (() => { const v = rnd(-16, 16); return [70 + v, 128 + v, 46 + v]; })());
+const texTile      = px(() => { const v = rnd(195, 255); return [v, v, v]; });
+const texSnake     = px(() => { const v = rnd(200, 248); return [v, v, v]; });
+const texFood      = px(() => { const v = rnd(-16, 16); return [200 + v, 58 + v, 48 + v]; });
+const texWater     = px(() => { const v = rnd(-14, 14); return [58 + v, 112 + v, 210 + v]; });
+
+const mat = (map, extra = {}) => new THREE.MeshLambertMaterial(Object.assign({ map }, extra));
+const M = {
+  grassTop: mat(texGrassTop), grassSide: mat(texGrassSide), dirt: mat(texDirt),
+  stone: mat(texStone), brick: mat(texBrick), wood: mat(texWood), leaves: mat(texLeaves),
+  tile: mat(texTile), snake: mat(texSnake), food: mat(texFood),
+  water: mat(texWater, { transparent: true, opacity: 0.85 }),
+  sand: mat(px(() => { const v = rnd(-12, 12); return [218 + v, 204 + v, 158 + v]; })),
+  cloud: mat(px(() => { const v = rnd(-6, 6); return [248 + v, 250 + v, 252 + v]; }), { transparent: true, opacity: 0.93 }),
+};
+// versione "ripetuta" delle texture per il terreno grande
+function rep(tex, rx, ry) {
+  const t = tex.clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.needsUpdate = true; return t;
+}
+
+// ============================================================
+//  MONDO: terreno, alberi, isole volanti, nuvole, fiori
+// ============================================================
+const world = new THREE.Group();
+scene.add(world);
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+function block(material, w, h, d, x, y, z, cast = true, recv = true) {
+  const m = new THREE.Mesh(boxGeo, material);
+  m.scale.set(w, h, d); m.position.set(x, y, z);
+  m.castShadow = cast; m.receiveShadow = recv;
+  world.add(m);
+  return m;
+}
+
+// --- terreno principale (piazza erbosa, top a y=-1) ---
+{
+  const side = mat(rep(texGrassSide, 22, 1));
+  const top = mat(rep(texGrassTop, 45, 45));
+  const dirt = mat(rep(texDirt, 45, 3));
+  const ground = new THREE.Mesh(boxGeo, [side, side, top, dirt, side, side]);
+  ground.scale.set(90, 6, 90);
+  ground.position.y = -4; // top a y=-1
+  ground.receiveShadow = true;
+  world.add(ground);
+}
+
+// --- stagnetto decorativo ---
+{
+  block(M.sand, 9, 0.5, 7, 20, -0.78, 16);
+  const water = block(M.water, 7, 0.4, 5, 20, -0.72, 16, false, false);
+  water.renderOrder = 1;
+}
+
+// --- alberi ---
+function tree(x, z, s = 1) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(boxGeo, M.wood);
+  trunk.scale.set(0.7 * s, 2.6 * s, 0.7 * s);
+  trunk.position.y = 1.3 * s;
+  trunk.castShadow = true;
+  g.add(trunk);
+  const l1 = new THREE.Mesh(boxGeo, M.leaves);
+  l1.scale.set(3.4 * s, 2.4 * s, 3.4 * s);
+  l1.position.y = 3.4 * s;
+  l1.castShadow = true;
+  g.add(l1);
+  const l2 = new THREE.Mesh(boxGeo, M.leaves);
+  l2.scale.set(2.1 * s, 1.7 * s, 2.1 * s);
+  l2.position.y = 5.1 * s;
+  l2.castShadow = true;
+  g.add(l2);
+  g.position.set(x, -1, z);
+  g.rotation.y = (Math.random() * 4 | 0) * Math.PI / 2;
+  world.add(g);
+}
+{
+  let placed = 0, guard = 0;
+  while (placed < 17 && guard++ < 400) {
+    const a = rnd(0, Math.PI * 2), r = rnd(15, 40);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.abs(x) < 13 && Math.abs(z) < 13) continue;          // fuori dalla scacchiera
+    if (Math.abs(x - 20) < 7 && Math.abs(z - 16) < 6) continue;  // fuori stagnetto
+    tree(x, z, rnd(0.8, 1.4));
+    placed++;
+  }
+}
+
+// --- cespugli, fiori, massi ---
+{
+  const flowerCols = [0xff5a5a, 0xffd23e, 0xff8ad0, 0xffffff, 0xff9a3e];
+  for (let i = 0; i < 30; i++) {
+    const a = rnd(0, Math.PI * 2), r = rnd(12, 42);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.abs(x) < 12 && Math.abs(z) < 12) continue;
+    const f = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: pick(flowerCols) }));
+    f.scale.setScalar(0.22);
+    f.position.set(x, -0.86, z);
+    world.add(f);
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = rnd(0, Math.PI * 2), r = rnd(13, 40);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.abs(x) < 12 && Math.abs(z) < 12) continue;
+    block(M.leaves, rnd(0.7, 1.4), rnd(0.6, 1.1), rnd(0.7, 1.4), x, -0.7, z);
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = rnd(0, Math.PI * 2), r = rnd(13, 30);
+    block(M.stone, rnd(0.8, 1.8), rnd(0.6, 1.4), rnd(0.8, 1.8), Math.cos(a) * r, -0.7, Math.sin(a) * r);
+  }
+}
+
+// --- isole volanti ---
+const islands = [];
+function island(x, y, z, s) {
+  const g = new THREE.Group();
+  const add = (m, w, h, d, py) => { const b = new THREE.Mesh(boxGeo, m); b.scale.set(w, h, d); b.position.y = py; b.castShadow = true; g.add(b); };
+  add(M.grassTop, 5 * s, 1 * s, 5 * s, 0);
+  add(M.dirt, 5 * s, 1.6 * s, 5 * s, -1.3 * s);
+  add(M.dirt, 3 * s, 1.6 * s, 3 * s, -2.9 * s);
+  add(M.stone, 1.4 * s, 1.6 * s, 1.4 * s, -4.4 * s);
+  const tr = new THREE.Mesh(boxGeo, M.wood); tr.scale.set(0.6 * s, 2 * s, 0.6 * s); tr.position.y = 1.5 * s; tr.castShadow = true; g.add(tr);
+  const lv = new THREE.Mesh(boxGeo, M.leaves); lv.scale.set(2.6 * s, 2 * s, 2.6 * s); lv.position.y = 3.2 * s; lv.castShadow = true; g.add(lv);
+  g.position.set(x, y, z);
+  g.userData.baseY = y;
+  g.userData.phase = rnd(0, Math.PI * 2);
+  world.add(g);
+  islands.push(g);
+}
+island(-34, 11, -24, 1.1);
+island(31, 15, -32, 0.9);
+island(40, 8.5, 20, 1.3);
+island(-38, 14, 26, 0.7);
+
+// --- nuvole ---
+const clouds = [];
+for (let i = 0; i < 9; i++) {
+  const g = new THREE.Group();
+  const n = 3 + (Math.random() * 4 | 0);
+  for (let j = 0; j < n; j++) {
+    const b = new THREE.Mesh(boxGeo, M.cloud);
+    b.scale.set(rnd(3.5, 9), rnd(1, 1.8), rnd(2.5, 5.5));
+    b.position.set(rnd(-5, 5), rnd(-0.5, 0.5), rnd(-3, 3));
+    g.add(b);
+  }
+  g.position.set(rnd(-80, 80), rnd(23, 34), rnd(-80, 80));
+  g.userData.speed = rnd(0.4, 1.1);
+  world.add(g);
+  clouds.push(g);
+}
+
+// --- sole voxel ---
+{
+  const sunMesh = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: 0xfff6a8, fog: false }));
+  sunMesh.scale.set(11, 11, 1.5);
+  sunMesh.position.copy(sunLight.position).multiplyScalar(1.9);
+  sunMesh.lookAt(0, 0, 0);
+  scene.add(sunMesh);
+}
+
+// ============================================================
+//  SCACCHIERA (griglia di gioco)
+// ============================================================
+{
+  const tiles = new THREE.InstancedMesh(boxGeo, M.tile, SIZE * SIZE);
+  tiles.receiveShadow = true;
+  const m4 = new THREE.Matrix4(), col = new THREE.Color();
+  const cA = new THREE.Color(0xa9d977), cB = new THREE.Color(0x8cc45e);
+  let i = 0;
+  for (let gz = 0; gz < SIZE; gz++) for (let gx = 0; gx < SIZE; gx++) {
+    m4.makeTranslation(gx - HALF, -0.5, gz - HALF);
+    tiles.setMatrixAt(i, m4);
+    tiles.setColorAt(i, ((gx + gz) & 1) ? col.copy(cA) : col.copy(cB));
+    i++;
+  }
+  tiles.instanceColor.needsUpdate = true;
+  world.add(tiles);
+
+  // bordo di pietra (muro basso)
+  const ring = [];
+  for (let gz = -1; gz <= SIZE; gz++) for (let gx = -1; gx <= SIZE; gx++)
+    if (gx === -1 || gx === SIZE || gz === -1 || gz === SIZE) ring.push([gx, gz]);
+  const wall = new THREE.InstancedMesh(boxGeo, M.brick, ring.length);
+  wall.castShadow = true; wall.receiveShadow = true;
+  ring.forEach(([gx, gz], k) => { m4.makeTranslation(gx - HALF, 0, gz - HALF); wall.setMatrixAt(k, m4); });
+  world.add(wall);
+}
+
+// ============================================================
+//  SERPENTE, CIBO, PARTICELLE
+// ============================================================
+const snakeGroup = new THREE.Group();
+scene.add(snakeGroup);
+const segGeo = new THREE.BoxGeometry(0.9, 0.9, 0.9);
+const C_HEAD = new THREE.Color(0x8ee04e), C_TAIL = new THREE.Color(0x1f7a33);
+let headMesh = null, segMeshes = [];
+
+function makeHead() {
+  const g = new THREE.Group();
+  const m = new THREE.MeshLambertMaterial({ map: texSnake });
+  m.color.copy(C_HEAD);
+  const cube = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.96, 0.96), m);
+  cube.castShadow = true;
+  g.add(cube);
+  const eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const eyeB = new THREE.MeshBasicMaterial({ color: 0x222222 });
+  for (const s of [-1, 1]) {
+    const w = new THREE.Mesh(boxGeo, eyeW); w.scale.set(0.24, 0.24, 0.1); w.position.set(0.26 * s, 0.16, 0.46); g.add(w);
+    const p = new THREE.Mesh(boxGeo, eyeB); p.scale.set(0.11, 0.11, 0.08); p.position.set(0.26 * s, 0.16, 0.52); g.add(p);
+  }
+  return g;
+}
+function segMaterial(t) {
+  const m = new THREE.MeshLambertMaterial({ map: texSnake });
+  m.color.copy(C_HEAD).lerp(C_TAIL, t);
+  return m;
+}
+function buildSnakeMeshes() {
+  for (const m of [...segMeshes]) { snakeGroup.remove(m); m.material.dispose(); }
+  segMeshes = [];
+  if (headMesh) snakeGroup.remove(headMesh);
+  headMesh = makeHead();
+  snakeGroup.add(headMesh);
+  for (let i = 1; i < cells.length; i++) addSegment();
+}
+function addSegment() {
+  const t = cells.length > 1 ? (segMeshes.length + 1) / (cells.length - 1) : 1;
+  const m = new THREE.Mesh(segGeo, segMaterial(t));
+  m.castShadow = true;
+  snakeGroup.add(m);
+  segMeshes.push(m);
+}
+
+// cibo (mela voxel)
+const foodGroup = new THREE.Group();
+{
+  const apple = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 0.72), M.food);
+  apple.position.y = 0.36; apple.castShadow = true;
+  const stem = new THREE.Mesh(boxGeo, M.wood); stem.scale.set(0.1, 0.24, 0.1); stem.position.y = 0.82;
+  const leaf = new THREE.Mesh(boxGeo, M.leaves); leaf.scale.set(0.24, 0.07, 0.14); leaf.position.set(0.14, 0.88, 0);
+  foodGroup.add(apple, stem, leaf);
+}
+scene.add(foodGroup);
+
+// particelle
+const pGeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
+const particles = [];
+function burst(wx, wz) {
+  for (let i = 0; i < 14; i++) {
+    const m = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ color: pick([0xff5a4e, 0xffd23e, 0x8be04e, 0xffffff]) }));
+    m.position.set(wx, 0.5, wz);
+    scene.add(m);
+    particles.push({ m, v: new THREE.Vector3(rnd(-2.5, 2.5), rnd(2, 5.5), rnd(-2.5, 2.5)), life: rnd(0.45, 0.8) });
+  }
+}
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { scene.remove(p.m); p.m.material.dispose(); particles.splice(i, 1); continue; }
+    p.v.y -= 11 * dt;
+    p.m.position.addScaledVector(p.v, dt);
+    p.m.scale.setScalar(Math.max(0.05, p.life / 0.7));
+    p.m.rotation.x += dt * 6; p.m.rotation.y += dt * 5;
+  }
+}
+
+// ============================================================
+//  STATO DI GIOCO
+// ============================================================
+let state = 'menu';           // menu | playing | paused | dead
+let cells = [], prevCells = [], dir = { x: 0, z: -1 }, queue = [];
+let food = { x: 3, z: 3 };
+let score = 0, best = +(localStorage.getItem('snake3d_best') || 0);
+let stepTime = START_STEP, acc = 0, time = 0, shake = 0;
+
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const W = (c, out) => out.set(c.x - HALF, 0.46, c.z - HALF);
+
+function updateHUD() {
+  $('#score').textContent = score;
+  $('#best').textContent = 'RECORD ' + best;
+}
+
+function spawnFood() {
+  const occ = new Set(cells.map(p => p.x + ',' + p.z));
+  const free = [];
+  for (let z = 0; z < SIZE; z++) for (let x = 0; x < SIZE; x++)
+    if (!occ.has(x + ',' + z)) free.push({ x, z });
+  if (!free.length) { food = { x: -9, z: -9 }; return; }
+  food = pick(free);
+  foodGroup.position.set(food.x - HALF, 0, food.z - HALF);
+}
+
+function resetGame() {
+  dir = screenDir('up'); // la partenza segue sempre la vista attuale
+  const c = Math.floor(SIZE / 2);
+  cells = [];
+  for (let i = 0; i < 4; i++) cells.push({ x: c - dir.x * i, z: c - dir.z * i });
+  prevCells = cells.map(p => ({ ...p }));
+  queue = [];
+  acc = 0;
+  stepTime = START_STEP;
+  score = 0;
+  spawnFood();
+  buildSnakeMeshes();
+  headMesh.rotation.y = Math.atan2(dir.x, dir.z);
+  updateHUD();
+}
+
+function tick() {
+  if (queue.length) {
+    const d = queue.shift();
+    if (!(d.x === -dir.x && d.z === -dir.z)) dir = d;
+  }
+  prevCells = cells.map(p => ({ ...p }));
+  const h = cells[0];
+  const nh = { x: h.x + dir.x, z: h.z + dir.z };
+  if (nh.x < 0 || nh.x >= SIZE || nh.z < 0 || nh.z >= SIZE) return die();
+  const grow = (nh.x === food.x && nh.z === food.z);
+  const body = grow ? cells : cells.slice(0, -1);
+  if (body.some(p => p.x === nh.x && p.z === nh.z)) return die();
+  cells.unshift(nh);
+  if (grow) {
+    score += 10;
+    stepTime = Math.max(MIN_STEP, stepTime - STEP_DECAY);
+    sfxEat();
+    burst(nh.x - HALF, nh.z - HALF);
+    spawnFood();
+    addSegment();
+  } else {
+    cells.pop();
+  }
+  updateHUD();
+}
+
+function die() {
+  state = 'dead';
+  shake = 0.7;
+  sfxDie();
+  const isRecord = score > best;
+  if (isRecord) { best = score; localStorage.setItem('snake3d_best', best); }
+  updateHUD();
+  showOverlay('dead', isRecord);
+}
+
+// ============================================================
+//  CAMERA ORBITALE + CONTROLLI RELATIVI ALLA VISTA
+// ============================================================
+let yaw = 0.7, pitch = 1.0, radius = 27, targetRadius = 27;
+
+function updateCamera(dt) {
+  if (state === 'menu') yaw += dt * 0.1;
+  radius += (targetRadius - radius) * Math.min(1, dt * 5);
+  const cp = Math.cos(pitch);
+  camera.position.set(
+    radius * cp * Math.sin(yaw),
+    radius * Math.sin(pitch) + 0.5,
+    radius * cp * Math.cos(yaw)
+  );
+  if (shake > 0) {
+    shake -= dt;
+    camera.position.x += rnd(-1, 1) * shake * 0.35;
+    camera.position.y += rnd(-1, 1) * shake * 0.25;
+    camera.position.z += rnd(-1, 1) * shake * 0.35;
+  }
+  camera.lookAt(0, 0.4, 0);
+}
+
+const _f = new THREE.Vector3(), _r = new THREE.Vector3();
+function snapDir(v) {
+  return Math.abs(v.x) > Math.abs(v.z)
+    ? { x: Math.sign(v.x), z: 0 }
+    : { x: 0, z: Math.sign(v.z) };
+}
+// Converte una direzione "schermo" (su/giù/sinistra/destra) in una
+// direzione della griglia, SEMPRE allineata a ciò che vede il giocatore.
+function screenDir(kind) {
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(_f); _f.y = 0;
+  if (_f.lengthSq() < 1e-6) _f.set(0, 0, -1);
+  _f.normalize();
+  _r.setFromMatrixColumn(camera.matrixWorld, 0); _r.y = 0; _r.normalize();
+  let v;
+  if (kind === 'up') v = _f;
+  else if (kind === 'down') v = _f.multiplyScalar(-1);
+  else if (kind === 'right') v = _r;
+  else v = _r.multiplyScalar(-1);
+  return snapDir(v);
+}
+
+function pushDir(d) {
+  if (state !== 'playing') return;
+  const last = queue.length ? queue[queue.length - 1] : dir;
+  if (d.x === -last.x && d.z === -last.z) return; // inversione 180°
+  if (d.x === last.x && d.z === last.z) return;
+  if (queue.length < 2) { queue.push(d); sfxTurn(); }
+}
+
+// drag per ruotare, pinch/rotella per lo zoom
+const pointers = new Map();
+let dragging = false, lastX = 0, lastY = 0, pinchDist = 0;
+const cv = renderer.domElement;
+
+cv.addEventListener('pointerdown', e => {
+  unlockAudio();
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) { dragging = true; lastX = e.clientX; lastY = e.clientY; }
+  else if (pointers.size === 2) {
+    dragging = false;
+    const [p1, p2] = [...pointers.values()];
+    pinchDist = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+  }
+});
+window.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [p1, p2] = [...pointers.values()];
+    const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+    if (pinchDist > 0) targetRadius = THREE.MathUtils.clamp(targetRadius * pinchDist / d, 14, 44);
+    pinchDist = d;
+  } else if (dragging) {
+    yaw -= (e.clientX - lastX) * 0.005;
+    pitch = THREE.MathUtils.clamp(pitch + (e.clientY - lastY) * 0.005, 0.35, 1.35);
+    lastX = e.clientX; lastY = e.clientY;
+  }
+});
+const endPointer = e => {
+  pointers.delete(e.pointerId);
+  dragging = pointers.size > 0;
+  if (pointers.size === 1) {
+    const [p] = [...pointers.values()];
+    lastX = p.x; lastY = p.y; // evita scatti dopo il pinch
+  }
+};
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  targetRadius = THREE.MathUtils.clamp(targetRadius + e.deltaY * 0.02, 14, 44);
+}, { passive: false });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+// tastiera
+const KEYMAP = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down', arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
+window.addEventListener('keydown', e => {
+  unlockAudio();
+  const k = e.key.toLowerCase();
+  if (KEYMAP[k]) { e.preventDefault(); pushDir(screenDir(KEYMAP[k])); return; }
+  if (k === ' ' || k === 'enter') {
+    e.preventDefault();
+    if (state === 'menu' || state === 'dead') startGame();
+    else if (state === 'paused') togglePause();
+  } else if (k === 'p' || k === 'escape') {
+    togglePause();
+  } else if (k === 'm') {
+    toggleMusic();
+  } else if (k === 'r') {
+    if (state === 'dead' || state === 'playing') startGame();
+  }
+});
+
+// d-pad touch
+if (matchMedia('(pointer:coarse)').matches) $('#dpad').classList.add('show');
+document.querySelectorAll('.dbtn').forEach(b => {
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    unlockAudio();
+    pushDir(screenDir(b.dataset.d));
+  });
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') togglePause();
+});
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ============================================================
+//  AUDIO 100% SINTETIZZATO (WebAudio): SFX + musica chiptune
+// ============================================================
+let actx = null, master = null, sfxBus = null, musicBus = null, noiseBuf = null;
+let musicOn = true, musicTimer = null, nextStepTime = 0, stepIdx = 0;
+
+function unlockAudio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = 0.6; master.connect(actx.destination);
+    sfxBus = actx.createGain(); sfxBus.connect(master);
+    musicBus = actx.createGain(); musicBus.gain.value = 0.5; musicBus.connect(master);
+  }
+  if (actx.state === 'suspended') actx.resume();
+}
+window.addEventListener('pointerdown', unlockAudio);
+
+function getNoise() {
+  if (!noiseBuf) {
+    noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.5, actx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noiseBuf;
+}
+function tone(freq, t, dur, type, vol, bus, cut) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  let node = o;
+  if (cut) { const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; o.connect(f); node = f; }
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  node.connect(g); g.connect(bus);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function blip(f0, f1, dur, type, vol, when = 0) {
+  if (!actx) return;
+  const t = actx.currentTime + when;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(sfxBus);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function noiseHit(t, dur, vol, bus) {
+  const s = actx.createBufferSource(); s.buffer = getNoise();
+  const g = actx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(g); g.connect(bus || sfxBus);
+  s.start(t); s.stop(t + dur + 0.02);
+}
+
+const sfxEat   = () => { blip(620, 980, 0.07, 'square', 0.2); blip(980, 1400, 0.09, 'square', 0.18, 0.06); };
+const sfxTurn  = () => blip(360, 320, 0.025, 'square', 0.045);
+const sfxDie   = () => { blip(240, 48, 0.6, 'sawtooth', 0.28); if (actx) noiseHit(actx.currentTime, 0.25, 0.18); };
+const sfxStart = () => [69, 72, 76, 81].forEach((n, i) => blip(NOTE(n), NOTE(n), 0.1, 'square', 0.16, i * 0.085));
+
+// --- musica: loop chiptune pianificato con lookahead ---
+const NOTE = n => 440 * Math.pow(2, (n - 69) / 12);
+const BPM = 96, STEP_DUR = 60 / BPM / 2; // ottavi
+const BASSCH = [45, 41, 48, 43, 45, 41, 48, 43]; // Am F C G x2
+const MEL = [
+  76, 0, 72, 0, 69, 0, 72, 74,
+  76, 0, 74, 72, 69, 0, 0, 0,
+  72, 0, 74, 76, 79, 0, 76, 74,
+  72, 0, 69, 72, 74, 0, 72, 0,
+  76, 0, 72, 0, 69, 0, 72, 74,
+  76, 0, 74, 72, 69, 0, 72, 0,
+  74, 0, 72, 69, 67, 0, 69, 72,
+  76, 0, 74, 72, 69, 0, 0, 0,
+];
+function playStep(s, t) {
+  const bar = s >> 3, beat = s & 7;
+  if (beat === 0 || beat === 4) tone(NOTE(BASSCH[bar]), t, beat === 0 ? 0.32 : 0.2, 'triangle', 0.15, musicBus);
+  const m = MEL[s];
+  if (m) tone(NOTE(m), t, 0.24, 'square', 0.05, musicBus, 1600);
+  if (beat % 2 === 1) noiseHit(t, 0.035, 0.016, musicBus);
+}
+function scheduleMusic() {
+  while (nextStepTime < actx.currentTime + 0.15) {
+    playStep(stepIdx, nextStepTime);
+    nextStepTime += STEP_DUR;
+    stepIdx = (stepIdx + 1) % 64;
+  }
+}
+function startMusic() {
+  if (!actx || !musicOn || musicTimer) return;
+  nextStepTime = actx.currentTime + 0.05;
+  stepIdx = 0;
+  musicTimer = setInterval(scheduleMusic, 30);
+}
+function stopMusic() {
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+}
+function toggleMusic() {
+  musicOn = !musicOn;
+  $('#musicBtn').innerHTML = musicOn ? '&#9834; ON' : '&#9834; OFF';
+  if (musicOn) { unlockAudio(); startMusic(); } else stopMusic();
+}
+$('#musicBtn').addEventListener('click', () => { unlockAudio(); toggleMusic(); });
+
+// ============================================================
+//  OVERLAY / FLUSSO DI PARTITA
+// ============================================================
+const overlay = $('#overlay'), ovTitle = $('#ovTitle'), ovBody = $('#ovBody'), ovBtn = $('#ovBtn');
+
+function showOverlay(kind, isRecord = false) {
+  overlay.classList.remove('hidden');
+  if (kind === 'menu') {
+    ovTitle.textContent = 'SNAKE 3D';
+    ovBody.innerHTML =
+      '<p>Il serpente cresce mangiando le mele.<br>Evita il muro di pietra e la tua coda!</p>' +
+      '<p class="keys">WASD / Frecce: nuota &mdash; i comandi seguono<br>sempre la vista della camera<br><br>' +
+      'Drag: ruota il mondo &middot; Rotella/pinch: zoom<br>P: pausa &middot; M: musica</p>';
+    ovBtn.innerHTML = '&#9654; INIZIA';
+  } else if (kind === 'dead') {
+    ovTitle.textContent = 'GAME OVER';
+    ovBody.innerHTML =
+      '<p class="big">PUNTEGGIO ' + score + '</p>' +
+      '<p class="rec">RECORD ' + best + (isRecord ? ' &nbsp;&larr; NUOVO RECORD!' : '') + '</p>';
+    ovBtn.innerHTML = '&#8635; RIGIOCA (R)';
+  } else if (kind === 'paused') {
+    ovTitle.textContent = 'PAUSA';
+    ovBody.innerHTML = '<p>P / Esc / Spazio per riprendere</p>';
+    ovBtn.innerHTML = '&#9654; RIPRENDI';
+  }
+}
+function hideOverlay() { overlay.classList.add('hidden'); }
+
+function startGame() {
+  unlockAudio();
+  sfxStart();
+  resetGame();
+  state = 'playing';
+  hideOverlay();
+  startMusic();
+}
+function togglePause() {
+  if (state === 'playing') { state = 'paused'; showOverlay('paused'); }
+  else if (state === 'paused') { state = 'playing'; hideOverlay(); }
+}
+ovBtn.addEventListener('click', () => {
+  if (state === 'paused') togglePause();
+  else startGame();
+});
+
+// ============================================================
+//  RENDER DEL SERPENTE (interpolazione fra un tick e l'altro)
+// ============================================================
+function renderSnake(dt) {
+  const t = state === 'playing' ? Math.min(acc / stepTime, 1) : 1;
+  for (let j = 0; j < cells.length; j++) {
+    const mesh = j === 0 ? headMesh : segMeshes[j - 1];
+    if (!mesh) continue;
+    const from = j === 0 ? prevCells[0] : prevCells[j - 1];
+    W(cells[j], _b);
+    W(from, _a);
+    mesh.position.lerpVectors(_a, _b, t);
+  }
+  // la testa ruota dolcemente verso la direzione di marcia
+  const targetYaw = Math.atan2(dir.x, dir.z);
+  let dy = targetYaw - headMesh.rotation.y;
+  dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  headMesh.rotation.y += dy * Math.min(1, dt * 12);
+}
+
+function updateWorldAnim(dt) {
+  for (const c of clouds) {
+    c.position.x += c.userData.speed * dt;
+    if (c.position.x > 95) c.position.x = -95;
+  }
+  for (const g of islands) {
+    g.position.y = g.userData.baseY + Math.sin(time * 0.5 + g.userData.phase) * 0.5;
+    g.rotation.y += dt * 0.02;
+  }
+  foodGroup.rotation.y += dt * 1.8;
+  foodGroup.position.y = 0.1 + Math.sin(time * 2.6) * 0.1;
+}
+
+// ============================================================
+//  LOOP PRINCIPALE
+// ============================================================
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  time += dt;
+
+  if (state === 'playing') {
+    acc += dt;
+    let guard = 0;
+    while (acc >= stepTime && guard++ < 4) {
+      acc -= stepTime;
+      tick();
+      if (state !== 'playing') { acc = 0; break; }
+    }
+  }
+
+  updateCamera(dt);
+  renderSnake(dt);
+  updateWorldAnim(dt);
+  updateParticles(dt);
+  renderer.render(scene, camera);
+}
+
+// avvio: anteprima della scena con la camera che orbita da sola
+resetGame();
+showOverlay('menu');
+updateHUD();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

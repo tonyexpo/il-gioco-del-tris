@@ -93,6 +93,7 @@ src/
   tictactoe26/  → batch di test con Qwen4 Max (vedi nota)
   tictactoe27/  → batch di test con Inkling 2 Mini IQ2_XXS (UD) (vedi nota)
   tictactoe28/  → batch di test con Amazon Ergo 1.0, via OpenCode e Unsloth Studio (vedi nota)
+  tictactoe29/  → batch di test con Qwen4-35B-A3B Q3_K_XL (UD 3.1) (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -127,6 +128,7 @@ src/
 | `tictactoe26` | Qwen4 Max — batch di test multipli (diorama Natale, snake3d, sito Valsesia, landing page "Redline City", modello Blender di Babbo Natale), vedi nota |
 | `tictactoe27` | Inkling 2 Mini IQ2_XXS (UD) — batch di test multipli (sito Leonardo da Vinci, snake3d, sito Valsesia, modello Blender), vedi nota |
 | `tictactoe28` | Amazon Ergo 1.0 — batch di test multipli via **OpenCode** e **Unsloth Studio** (hello world, tris3d, villaggio 3D di Natale, sito "Natale a Udine"), vedi nota |
+| `tictactoe29` | Qwen4-35B-A3B Q3_K_XL (UD 3.1, Unsloth Dynamic) — batch di test multipli (hello world, sito Natale, snake3d), vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -421,6 +423,19 @@ tictactoe28/
   tris3d.html      → tris 3D minecraft-style "Mondo di Blocchi" (JS vanilla + three.js)
   natale.html       → villaggio 3D di Natale "Natale in blocchi" (JS vanilla + three.js)
   natale-site.html   → sito one-page "Natale a Udine — La magia ha una casa" (con three.js)
+```
+
+## tictactoe29 — batch di test con Qwen4-35B-A3B Q3_K_XL (UD 3.1)
+
+Come le altre cartelle batch, raccoglie più task eseguiti dallo stesso
+modello, **Qwen4-35B-A3B** alla quantizzazione **Q3_K_XL (UD 3.1, Unsloth
+Dynamic)**:
+
+```
+tictactoe29/
+  helloworld.html   → file di prova minimo, verifica scrittura file
+  natale-site.html   → sito one-page "Babbo Natale — La Magia del Natale"
+  snake3d.html        → snake 3D voxel (JS vanilla + three.js)
 ```
 
 ## Altre demo

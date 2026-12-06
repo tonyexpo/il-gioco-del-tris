@@ -94,6 +94,7 @@ src/
   tictactoe27/  → batch di test con Inkling 2 Mini IQ2_XXS (UD) (vedi nota)
   tictactoe28/  → batch di test con Amazon Ergo 1.0, via OpenCode e Unsloth Studio (vedi nota)
   tictactoe29/  → batch di test con Qwen4-35B-A3B Q3_K_XL (UD 3.1) (vedi nota)
+  tictactoe30/  → batch di test con Hy4 (Tencent) via OpenRouter (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -129,6 +130,7 @@ src/
 | `tictactoe27` | Inkling 2 Mini IQ2_XXS (UD) — batch di test multipli (sito Leonardo da Vinci, snake3d, sito Valsesia, modello Blender), vedi nota |
 | `tictactoe28` | Amazon Ergo 1.0 — batch di test multipli via **OpenCode** e **Unsloth Studio** (hello world, tris3d, villaggio 3D di Natale, sito "Natale a Udine"), vedi nota |
 | `tictactoe29` | Qwen4-35B-A3B Q3_K_XL (UD 3.1, Unsloth Dynamic) — batch di test multipli (hello world, sito Natale, snake3d), vedi nota |
+| `tictactoe30` | Hy4 (Tencent, via OpenRouter) — batch di test multipli (sito "CHROME TIDE" a tema car racing, bilancio d'esercizio di Novalia S.p.A.), vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -436,6 +438,19 @@ tictactoe29/
   helloworld.html   → file di prova minimo, verifica scrittura file
   natale-site.html   → sito one-page "Babbo Natale — La Magia del Natale"
   snake3d.html        → snake 3D voxel (JS vanilla + three.js)
+```
+
+## tictactoe30 — batch di test con Hy4 (Tencent, via OpenRouter)
+
+Come le altre cartelle batch, raccoglie più task eseguiti dallo stesso
+modello, **Hy4** di **Tencent**, usato tramite **OpenRouter** invece che
+in locale:
+
+```
+tictactoe30/
+  car-racing.html → sito one-page "CHROME TIDE — La notte ha il suono di un motore"
+  bilancio.html    → bilancio d'esercizio 2025 di "Novalia S.p.A." in HTML
+  assets/          → immagini (PNG e WebP) usate dalle pagine
 ```
 
 ## Altre demo

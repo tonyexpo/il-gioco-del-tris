@@ -461,6 +461,7 @@ per il canale che non giustificano una repo a parte.
 | Cartella | Di cosa si tratta |
 |---|---|
 | [`demo/jev-test/`](demo/jev-test/docs/architettura-demo.md) | Modelli decisionali vs LLM generativo per classificare email (OpenRouter) |
+| [`demo/creating-a-rock-cd/`](demo/creating-a-rock-cd/) | Un CD rock creato con AI locali tramite Unsloth: brani e copertine |
 
 ## Licenza
 

@@ -95,6 +95,7 @@ src/
   tictactoe28/  → batch di test con Amazon Ergo 1.0, via OpenCode e Unsloth Studio (vedi nota)
   tictactoe29/  → batch di test con Qwen4-35B-A3B Q3_K_XL (UD 3.1) (vedi nota)
   tictactoe30/  → batch di test con Hy4 (Tencent) via OpenRouter (vedi nota)
+  tictactoe31/  → confronto Ling 3.2 Flash, Ling 3.2 Air e GPT-6.1 Terra, via OpenCode (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -131,6 +132,7 @@ src/
 | `tictactoe28` | Amazon Ergo 1.0 — batch di test multipli via **OpenCode** e **Unsloth Studio** (hello world, tris3d, villaggio 3D di Natale, sito "Natale a Udine"), vedi nota |
 | `tictactoe29` | Qwen4-35B-A3B Q3_K_XL (UD 3.1, Unsloth Dynamic) — batch di test multipli (hello world, sito Natale, snake3d), vedi nota |
 | `tictactoe30` | Hy4 (Tencent, via OpenRouter) — batch di test multipli (sito "CHROME TIDE" a tema car racing, bilancio d'esercizio di Novalia S.p.A.), vedi nota |
+| `tictactoe31` | InclusionAI Ling 3.2 Flash, Ling 3.2 Air e GPT-6.1 Terra, tutti via **OpenCode** — hello world, sito di Natale, tris 3D; QA di GPT-6.2 Astra su un file, vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -451,6 +453,25 @@ tictactoe30/
   car-racing.html → sito one-page "CHROME TIDE — La notte ha il suono di un motore"
   bilancio.html    → bilancio d'esercizio 2025 di "Novalia S.p.A." in HTML
   assets/          → immagini (PNG e WebP) usate dalle pagine
+```
+
+## tictactoe31 — Ling 3.2 Flash, Ling 3.2 Air e GPT-6.1 Terra (via OpenCode)
+
+Cartella multi-modello: **Ling 3.2 Flash** di **InclusionAI**, il suo
+gemello piccolo **Ling 3.2 Air** e **GPT-6.1 Terra**, tutti usati tramite
+**OpenCode**. Il nome di ogni file indica il modello che l'ha prodotto. Per
+il solo `tris3d-ling32-flash.html` la QA è stata fatta da **GPT-6.2 Astra**:
+
+```
+tictactoe31/
+  helloworld-ling32-air.html     → file di prova minimo, verifica scrittura file
+  natale-site-ling32-flash.html  → sito di Natale, Ling 3.2 Flash
+  natale-site-ling32-air.html    → sito di Natale, Ling 3.2 Air
+  natale-site-gpt61-terra.html   → sito di Natale, GPT-6.1 Terra
+  tris3d-ling32-flash.html       → tris 3D di Natale (three.js), Ling 3.2 Flash
+  tris3d-ling32-flash-qa.md      → QA di GPT-6.2 Astra sul file qui sopra
+  tris3d-ling32-air.html.old     → tris 3D di Natale (three.js), Ling 3.2 Air, tenuto come .old
+  tris3d-gpt61-terra.html        → tris 3D di Natale (three.js), GPT-6.1 Terra
 ```
 
 ## Altre demo

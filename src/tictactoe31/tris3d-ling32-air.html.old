@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Tris 3D — Natale Edition</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1026; }
+  body { font-family: "Segoe UI", "Trebuchet MS", Verdana, sans-serif; color: #eef2ff; }
+  #scene-container { position: fixed; inset: 0; touch-action: none; }
+  #scene-container canvas { display: block; }
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 12px 10px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  #title {
+    font-size: clamp(20px, 3.4vw, 34px);
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 0 12px rgba(120, 200, 255, .55), 0 2px 0 #1a2b4a;
+    background: rgba(10, 16, 38, .55);
+    border: 2px solid rgba(140, 210, 255, .35);
+    border-radius: 12px;
+    padding: 6px 22px;
+    backdrop-filter: blur(4px);
+  }
+  #title .accent { color: #ffd34d; }
+  #status {
+    margin-top: 10px;
+    font-size: clamp(13px, 2vw, 17px);
+    font-weight: 600;
+    background: rgba(10, 16, 38, .55);
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 10px;
+    padding: 6px 18px;
+    min-height: 34px;
+    display: flex; align-items: center; gap: 8px;
+    backdrop-filter: blur(4px);
+    text-align: center;
+  }
+  #status .chip { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
+  .chip-x { background: #4da6ff; box-shadow: 0 0 8px #4da6ff; }
+  .chip-o { background: #ff5a5a; box-shadow: 0 0 8px #ff5a5a; }
+  #controls {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 12px; z-index: 10; flex-wrap: wrap; justify-content: center;
+  }
+  .btn {
+    pointer-events: auto; font-family: inherit; font-size: 15px; font-weight: 700;
+    color: #10203c;
+    background: linear-gradient(180deg, #ffe27a 0%, #f5b93c 100%);
+    border: none; border-radius: 10px; padding: 10px 20px; cursor: pointer;
+    box-shadow: 0 4px 0 #a8761c, 0 6px 14px rgba(0,0,0,.45);
+    transition: transform .08s ease, box-shadow .08s ease, filter .15s;
+    text-shadow: 0 1px 0 rgba(255,255,255,.4);
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a8761c, 0 2px 6px rgba(0,0,0,.45); }
+  .btn.secondary {
+    background: linear-gradient(180deg, #9fd8ff 0%, #5aa8e8 100%);
+    color: #0c1c33;
+    box-shadow: 0 4px 0 #2f6ba3, 0 6px 14px rgba(0,0,0,.45);
+  }
+  .btn.secondary:active { box-shadow: 0 1px 0 #2f6ba3, 0 2px 6px rgba(0,0,0,.45); }
+  #modal {
+    position: fixed; inset: 0; z-index: 20;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(4, 8, 20, .55);
+    backdrop-filter: blur(3px);
+  }
+  #modal.show { display: flex; }
+  .modal-box {
+    background: linear-gradient(180deg, #14204a 0%, #0c1430 100%);
+    border: 3px solid #ffd34d;
+    border-radius: 18px;
+    padding: 30px 40px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(255, 211, 77, .35), 0 20px 60px rgba(0,0,0,.6);
+    animation: pop .35s cubic-bezier(.2, 1.6, .4, 1);
+  }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-box h2 { font-size: clamp(22px, 4vw, 34px); color: #ffd34d; margin-bottom: 12px; text-shadow: 0 0 14px rgba(255, 211, 77, .6); }
+  .modal-box p { font-size: 16px; margin-bottom: 20px; color: #dfe6ff; }
+  #legend {
+    position: fixed; bottom: 16px; right: 16px; z-index: 9;
+    font-size: 12px; opacity: .75;
+    background: rgba(10,16,38,.5);
+    padding: 6px 10px; border-radius: 8px;
+    pointer-events: none;
+  }
+  @media (max-width: 640px) { #legend { display: none; } }
+</style>
+</head>
+<body>
+
+<div id="scene-container"></div>
+
+<div id="hud">
+  <div id="title">❄ TRIS <span class="accent">3D</span> ❄ NATALE</div>
+  <div id="status">Caricamento della scena invernale…</div>
+</div>
+
+<div id="controls">
+  <button class="btn" id="btn-new">Nuova partita</button>
+  <button class="btn secondary" id="btn-sound">🔊 Audio: ON</button>
+  <button class="btn secondary" id="btn-auto">Auto: OFF</button>
+</div>
+
+<div id="legend">Trascina per ruotare · Scorri per lo zoom · Clicca una cella</div>
+
+<div id="modal">
+  <div class="modal-box">
+    <h2 id="modal-title">Vittoria!</h2>
+    <p id="modal-text"></p>
+    <button class="btn" id="modal-btn">Gioca ancora</button>
+  </div>
+</div>
+
+<!-- Three.js da CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- CONFIGURAZIONE ---------------- */
+  var CELL = 1.0;
+  var WIN_LINE = 3;
+  var HUMAN = "X", CPU = "O";
+
+  var state = {
+    board: emptyBoard(),
+    humanTurn: true,
+    gameOver: false,
+    auto: false,
+    sound: true,
+    busy: false
+  };
+
+  function emptyBoard() {
+    return [null, null, null, null, null, null, null, null, null];
+  }
+
+  /* ---------------- AUDIO SINTETIZZATO ---------------- */
+  var AudioSys = (function () {
+    var ctx = null, master = null, musicGain = null;
+    var musicTimer = null, musicStep = 0, musicOn = false;
+
+    function ensure() {
+      if (ctx) return true;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        ctx = new AC();
+        master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+        musicGain = ctx.createGain(); musicGain.gain.value = 0.16; musicGain.connect(ctx.destination);
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function blip(freq, dur, type, vol, when, slideTo) {
+      if (!ensure()) return;
+      var t = ctx.currentTime + (when || 0);
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.5, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+
+    function noise(dur, vol, filterFreq, when) {
+      if (!ensure()) return;
+      var t = ctx.currentTime + (when || 0);
+      var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var src = ctx.createBufferSource(); src.buffer = buf;
+      var f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = filterFreq || 1200;
+      var g = ctx.createGain(); g.gain.value = vol || 0.3;
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(t);
+    }
+
+    function place(who) {
+      if (who === HUMAN) { blip(520, 0.12, "triangle", 0.5, 0, 760); noise(0.08, 0.18, 2500); }
+      else { blip(300, 0.14, "square", 0.28, 0, 190); noise(0.08, 0.15, 1800); }
+    }
+    function invalid() { blip(140, 0.18, "sawtooth", 0.3, 0, 90); }
+    function win() {
+      var seq = [523, 659, 784, 1047];
+      seq.forEach(function (f, i) { blip(f, 0.35, "triangle", 0.5, i * 0.13); });
+      noise(0.5, 0.12, 5000, 0.2);
+    }
+    function lose() {
+      var seq = [392, 330, 262, 196];
+      seq.forEach(function (f, i) { blip(f, 0.35, "sine", 0.4, i * 0.16); });
+    }
+    function draw() { blip(440, 0.2, "triangle", 0.4); blip(440, 0.2, "triangle", 0.4, 0.25); }
+    function click() { blip(700, 0.06, "triangle", 0.3); }
+    function jingle() {
+      var seq = [880, 1175, 1568];
+      seq.forEach(function (f, i) { blip(f, 0.3, "sine", 0.22, i * 0.09); });
+    }
+
+    var NOTE = {
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00,
+      A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25,
+      R: 0
+    };
+    var MELODY = [
+      ["E4",1],["E4",1],["E4",2], ["E4",1],["E4",1],["E4",2],
+      ["E4",1],["G4",1],["C4",1.5],["D4",0.5],["E4",3],
+      ["F4",1],["F4",1],["F4",1.5],["F4",0.5],["F4",1],["E4",1],["E4",1],["E4",0.5],["E4",0.5],
+      ["E4",1],["D4",1],["D4",1],["E4",1],["D4",2],["G4",2],
+      ["E4",1],["E4",1],["E4",2], ["E4",1],["E4",1],["E4",2],
+      ["E4",1],["G4",1],["C4",1.5],["D4",0.5],["E4",3],
+      ["F4",1],["F4",1],["F4",1.5],["F4",0.5],["F4",1],["E4",1],["E4",1],["E4",0.5],["E4",0.5],
+      ["G4",1],["G4",1],["F4",1],["D4",1],["C4",3], ["R",3]
+    ];
+    var BEAT = 0.28;
+
+    function playMusicStep() {
+      if (!ctx || !musicOn) return;
+      var item = MELODY[musicStep % MELODY.length];
+      var f = NOTE[item[0]], beats = item[1];
+      if (f > 0) {
+        var t = ctx.currentTime;
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "triangle";
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
+        g.gain.setValueAtTime(0.5, t + beats * BEAT * 0.7);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + beats * BEAT);
+        o.connect(g); g.connect(musicGain);
+        o.start(t); o.stop(t + beats * BEAT + 0.05);
+      }
+      if (musicStep % 4 === 0) {
+        var t2 = ctx.currentTime;
+        var o2 = ctx.createOscillator(), g2 = ctx.createGain();
+        o2.type = "sine"; o2.frequency.value = f > 0 ? f * 3 : 1568;
+        g2.gain.setValueAtTime(0.0001, t2);
+        g2.gain.exponentialRampToValueAtTime(0.25, t2 + 0.02);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t2 + 1.2);
+        o2.connect(g2); g2.connect(musicGain);
+        o2.start(t2); o2.stop(t2 + 1.3);
+      }
+      musicStep++;
+    }
+
+    function startMusic() {
+      if (!ensure()) return;
+      if (musicOn) return;
+      musicOn = true;
+      musicGain.gain.setTargetAtTime(0.16, ctx.currentTime, 0.5);
+      musicStep = 0;
+      musicTimer = setInterval(playMusicStep, BEAT * 1000);
+      playMusicStep();
+    }
+    function stopMusic() {
+      musicOn = false;
+      if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+      if (ctx) musicGain.gain.setTargetAtTime(0.0, ctx.currentTime, 0.3);
+    }
+
+    return {
+      sfx: { place: place, invalid: invalid, win: win, lose: lose, draw: draw, click: click, jingle: jingle },
+      startMusic: startMusic,
+      stopMusic: stopMusic,
+      ensure: ensure,
+      setMuted: function (m) {
+        if (!ensure()) return;
+        if (m) { stopMusic(); master.gain.setTargetAtTime(0.0, ctx.currentTime, 0.1); }
+        else { master.gain.setTargetAtTime(0.5, ctx.currentTime, 0.1); if (state.auto) startMusic(); }
+      }
+    };
+  })();
+
+  /* ---------------- SCENA THREE.JS ---------------- */
+  var container = document.getElementById("scene-container");
+  var scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x0b1026, 30, 110);
+
+  var camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 300);
+  var camSph = new THREE.Spherical(20, Math.PI / 3.1, Math.PI / 4);
+  var camTarget = new THREE.Vector3(0, 0.6, 0);
+
+  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  container.appendChild(renderer.domElement);
+
+  /* --- luci --- */
+  scene.add(new THREE.AmbientLight(0x8899cc, 0.35));
+  var moon = new THREE.DirectionalLight(0xbfd4ff, 0.85);
+  moon.position.set(-14, 22, 10);
+  moon.castShadow = true;
+  moon.shadow.mapSize.set(2048, 2048);
+  moon.shadow.camera.left = -16; moon.shadow.camera.right = 16;
+  moon.shadow.camera.top = 16; moon.shadow.camera.bottom = -16;
+  moon.shadow.camera.far = 60;
+  moon.shadow.bias = -0.0004;
+  scene.add(moon);
+  var warm = new THREE.PointLight(0xffc36b, 0.7, 24);
+  warm.position.set(0, 3.2, 0);
+  scene.add(warm);
+
+  /* --- materiali "blocco Minecraft" --- */
+  function pixelTex(draw) {
+    var c = document.createElement("canvas");
+    c.width = c.height = 16;
+    var g = c.getContext("2d");
+    draw(g);
+    var t = new THREE.CanvasTexture(c);
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.NearestFilter;
+    t.generateMipmaps = false;
+    return t;
+  }
+  function speckle(g, base, colors, n) {
+    g.fillStyle = base; g.fillRect(0, 0, 16, 16);
+    for (var i = 0; i < n; i++) {
+      g.fillStyle = colors[(Math.random() * colors.length) | 0];
+      g.fillRect((Math.random() * 16) | 0, (Math.random() * 16) | 0, 1, 1);
+    }
+  }
+  var snowTex = pixelTex(function (g) { speckle(g, "#eef4ff", ["#dfe8f8", "#ffffff", "#cdd9ee"], 90); });
+  var grassTex = pixelTex(function (g) { speckle(g, "#3f9e4d", ["#358a42", "#4cb15b", "#2e7a3a"], 110); });
+  var dirtTex = pixelTex(function (g) { speckle(g, "#7a5230", ["#6b4526", "#8a5f3a", "#5d3d21"], 110); });
+  var logTex = pixelTex(function (g) { speckle(g, "#5d3d21", ["#4c3018", "#6b4526", "#3f2712"], 90); });
+  var leavesTex = pixelTex(function (g) { speckle(g, "#1f6b31", ["#185a28", "#2a7f3c", "#114a20"], 140); });
+  var iceTex = pixelTex(function (g) {
+    g.fillStyle = "#bcd8ff"; g.fillRect(0, 0, 16, 16);
+    g.fillStyle = "#dcebff"; g.fillRect(0, 0, 16, 4);
+    g.fillStyle = "#9cc0f0"; g.fillRect(0, 12, 16, 4);
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.fillRect(3, 3, 1, 10); g.fillRect(10, 2, 1, 9);
+  });
+  var candyTex = pixelTex(function (g) {
+    for (var y = 0; y < 16; y += 2) {
+      g.fillStyle = (y / 2) % 2 === 0 ? "#e84545" : "#f5f0f0";
+      g.fillRect(0, y, 16, 2);
+    }
+  });
+  var goldTex = pixelTex(function (g) { speckle(g, "#f5c542", ["#ffd977", "#e0a92e", "#fff0b0"], 70); });
+  var redTex = pixelTex(function (g) { speckle(g, "#c9333b", ["#b22a32", "#e04a4e", "#9c242e"], 80); });
+
+  function box(w, h, d, mat, x, y, z, shadow) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    if (shadow !== false) { m.castShadow = true; m.receiveShadow = true; }
+    return m;
+  }
+
+  /* --- terreno: piattaforma galleggiante stile Minecraft --- */
+  var world = new THREE.Group();
+  scene.add(world);
+
+  var boardGroup = new THREE.Group();
+  boardGroup.position.y = -1.4;
+  world.add(boardGroup);
+
+  var cellMeshes = [];
+  for (var r = 0; r < 3; r++) {
+    for (var c = 0; c < 3; c++) {
+      var x = (c - 1) * CELL, z = (r - 1) * CELL;
+      var top = box(CELL, 0.24, CELL, new THREE.MeshLambertMaterial({ map: iceTex }), x, 0.12, z);
+      var under = box(CELL, 1.0, CELL, new THREE.MeshLambertMaterial({ map: dirtTex }), x, -0.5, z);
+      var g = new THREE.Group();
+      g.add(top); g.add(under);
+      g.userData = { row: r, col: c, index: r * 3 + c, top: top, under: under, hover: 0 };
+      boardGroup.add(g);
+      cellMeshes.push(g);
+    }
+  }
+  var frameMat = new THREE.MeshLambertMaterial({ map: logTex });
+  var frame = new THREE.Group();
+  var S = CELL * 3 + 0.3;
+  frame.add(box(S, 0.3, 0.3, frameMat, 0, 0.15, -S / 2 + 0.15));
+  frame.add(box(S, 0.3, 0.3, frameMat, 0, 0.15, S / 2 - 0.15));
+  frame.add(box(0.3, 0.3, S - 0.6, frameMat, -S / 2 + 0.15, 0.15, 0));
+  frame.add(box(0.3, 0.3, S - 0.6, frameMat, S / 2 - 0.15, 0.15, 0));
+  boardGroup.add(frame);
+
+  for (var i = 0; i < 40; i++) {
+    (function () {
+      var d = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.04, 0.04),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })
+      );
+      d.position.set((Math.random() - 0.5) * CELL * 3, 0.25 + Math.random() * 0.02, (Math.random() - 0.5) * CELL * 3);
+      d.userData.drift = 0.02 + Math.random() * 0.03;
+      d.tick = function () {
+        d.position.y -= d.userData.drift * 0.06;
+        if (d.position.y < 0.24) d.position.y = 0.3 + Math.random() * 0.15;
+      };
+      boardGroup.add(d);
+    })();
+  }
+
+  /* --- terreno sotto e mondo circostante --- */
+  var ground = new THREE.Group();
+  world.add(ground);
+  var bigBase = box(60, 1.4, 60, new THREE.MeshLambertMaterial({ map: snowTex }), 0, -2.2, 0);
+  ground.add(bigBase);
+  var meadow = box(40, 0.1, 40, new THREE.MeshLambertMaterial({ map: grassTex }), 0, -1.45, 0);
+  ground.add(meadow);
+
+  var trees = [];
+  function makeTree(x, z, s) {
+    var g = new THREE.Group();
+    var trunk = box(0.5 * s, 1.2 * s, 0.5 * s, new THREE.MeshLambertMaterial({ map: logTex }), 0, 0.6 * s, 0);
+    g.add(trunk);
+    var layers = [
+      { w: 2.2, h: 1.1, y: 1.4 },
+      { w: 1.7, h: 1.0, y: 2.2 },
+      { w: 1.15, h: 0.9, y: 3.0 }
+    ];
+    layers.forEach(function (L) {
+      var cone = new THREE.Mesh(
+        new THREE.ConeGeometry(L.w * s * 0.5, L.h * s, 6),
+        new THREE.MeshLambertMaterial({ map: leavesTex, flatShading: true })
+      );
+      cone.position.y = L.y * s;
+      cone.castShadow = true;
+      g.add(cone);
+      var cap = new THREE.Mesh(
+        new THREE.ConeGeometry(L.w * s * 0.42, L.h * s * 0.4, 6),
+        new THREE.MeshLambertMaterial({ color: 0xe8f2ff, flatShading: true })
+      );
+      cap.position.y = L.y * s + L.h * s * 0.32;
+      g.add(cap);
+    });
+    for (var i = 0; i < 6; i++) {
+      var bulb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12 * s, 0.12 * s, 0.12 * s),
+        new THREE.MeshBasicMaterial({ color: [0xff5a5a, 0xffd34d, 0x5aff8a, 0x5aa8ff][i % 4] })
+      );
+      var a = (i / 6) * Math.PI * 2;
+      var rr = (0.9 - i * 0.1) * s;
+      bulb.position.set(Math.cos(a) * rr, (1.5 + i * 0.3) * s, Math.sin(a) * rr);
+      g.add(bulb);
+    }
+    var star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.22 * s),
+      new THREE.MeshBasicMaterial({ color: 0xffe27a })
+    );
+    star.position.y = 3.7 * s;
+    g.add(star);
+    g.userData.star = star;
+    g.position.set(x, -1.4, z);
+    g.scale.setScalar(s);
+    return g;
+  }
+  var treeSpots = [[-9, -7, 1.2], [8, -8, 1.0], [-10, 5, 0.9], [9, 6, 1.25], [-4, -11, 1.05], [5, 10, 0.95], [12, 1, 0.85], [-12, -1, 1.0]];
+  treeSpots.forEach(function (t) {
+    var tree = makeTree(t[0], t[1], t[2]);
+    trees.push(tree);
+    ground.add(tree);
+  });
+
+  /* --- pedine --- */
+  function makePiece(who) {
+    var g = new THREE.Group();
+    var mat = who === HUMAN
+      ? new THREE.MeshLambertMaterial({ color: 0x4da6ff, emissive: 0x0a2c55 })
+      : new THREE.MeshLambertMaterial({ color: 0xff5a5a, emissive: 0x55201a });
+    if (who === HUMAN) {
+      var b1 = box(0.6, 0.16, 0.16, mat, 0, 0.4, 0);
+      var b2 = box(0.16, 0.16, 0.6, mat, 0, 0.4, 0);
+      var b3 = box(0.6, 0.18, 0.18, mat, 0, 0.58, 0);
+      var b4 = box(0.18, 0.18, 0.6, mat, 0, 0.58, 0);
+      g.add(b1, b2, b3, b4);
+    } else {
+      var torus = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.11, 8, 18), mat);
+      torus.rotation.x = Math.PI / 2;
+      torus.position.y = 0.4;
+      g.add(torus);
+      var base = box(0.34, 0.14, 0.34, mat, 0, 0.07, 0);
+      g.add(base);
+    }
+    g.userData.who = who;
+    return g;
+  }
+
+  /* ---------------- LOGICA DEL TRIS ---------------- */
+  var LINES = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  function winner(b) {
+    for (var i = 0; i < LINES.length; i++) {
+      var l = LINES[i];
+      if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[1]] === b[l[2]]) return { who: b[l[0]], line: l };
+    }
+    if (b.every(function (v) { return v; })) return { who: "draw", line: null };
+    return null;
+  }
+
+  function minimax(b, isMax, depth, alpha, beta) {
+    var w = winner(b);
+    if (w) {
+      if (w.who === CPU) return 10 - depth;
+      if (w.who === HUMAN) return depth - 10;
+      return 0;
+    }
+    if (isMax) {
+      var best = -Infinity;
+      for (var i = 0; i < 9; i++) {
+        if (!b[i]) {
+          b[i] = CPU;
+          var s = minimax(b, false, depth + 1, alpha, beta);
+          b[i] = null;
+          if (s > best) best = s;
+          if (best > alpha) alpha = best;
+          if (beta <= alpha) break;
+        }
+      }
+      return best;
+    } else {
+      var best2 = Infinity;
+      for (var j = 0; j < 9; j++) {
+        if (!b[j]) {
+          b[j] = HUMAN;
+          var s2 = minimax(b, true, depth + 1, alpha, beta);
+          b[j] = null;
+          if (s2 < best2) best2 = s2;
+          if (best2 < beta) beta = best2;
+          if (beta <= alpha) break;
+        }
+      }
+      return best2;
+    }
+  }
+
+  function cpuMove() {
+    var bestScore = -Infinity, move = -1;
+    for (var i = 0; i < 9; i++) {
+      if (!state.board[i]) {
+        state.board[i] = CPU;
+        var s = minimax(state.board, false, 0, -Infinity, Infinity);
+        state.board[i] = null;
+        if (s > bestScore) { bestScore = s; move = i; }
+      }
+    }
+    return move;
+  }
+
+  /* ---------------- UI ---------------- */
+  var statusEl = document.getElementById("status");
+  var modalEl = document.getElementById("modal");
+  var modalTitle = document.getElementById("modal-title");
+  var modalText = document.getElementById("modal-text");
+  var modalBtn = document.getElementById("modal-btn");
+
+  function setStatus(html) { statusEl.innerHTML = html; }
+  function statusDefault() {
+    if (state.gameOver) return;
+    setStatus(state.humanTurn
+      ? 'Il tuo turno: <span class="chip chip-x"></span> metti la tua X'
+      : 'Il PC sta pensando<span class="chip chip-o"></span>…');
+  }
+  function showModal(title, text, btnLabel) {
+    modalTitle.textContent = title;
+    modalText.innerHTML = text;
+    modalBtn.textContent = btnLabel || "Gioca ancora";
+    modalEl.classList.add("show");
+  }
+  function hideModal() { modalEl.classList.remove("show"); }
+
+  /* ---------------- FLUSSO DI GIOCO ---------------- */
+  function placeAt(index, who) {
+    state.board[index] = who;
+    var cg = cellMeshes[index];
+    var proto = makePiece(who);
+    var target = cg.userData.top.position.y + 0.02;
+    proto.position.set(cg.userData.top.position.x, target + 6, cg.userData.top.position.z);
+    proto.userData.fallTo = target;
+    proto.userData.bounce = 0;
+    proto.userData.falling = true;
+    boardGroup.add(proto);
+    u.piece = proto;
+    AudioSys.sfx.place(who);
+    var w = winner(state.board);
+    if (w) {
+      state.gameOver = true;
+      state.busy = true;
+      setTimeout(function () {
+        if (w.line) showWinLine(w.line);
+        if (w.who === "draw") {
+          AudioSys.sfx.draw();
+          showModal("Pareggio!", "Il tavolo è pieno e nessuno ha vinto. Natale di pace! 🙌", "Rigioca");
+        } else if (w.who === HUMAN) {
+          AudioSys.sfx.win();
+          AudioSys.sfx.jingle();
+          showModal("Hai vinto! 🎄", "La tua X trionfa sul ghiaccio! Il PC ha ricevuto una battuta natalizia.", "Rigioca");
+        } else {
+          AudioSys.sfx.lose();
+          showModal("Vince il PC! 🎅", "L'O del computer ha fatto una linea. Vuoi la rivincita?", "Rigioca");
+        }
+        statusDefault();
+      }, 650);
+    } else {
+      state.busy = true;
+      setTimeout(function () { state.busy = false; }, 420);
+    }
+  }
+
+  function tryHumanMove(index) {
+    if (state.gameOver || state.busy || !state.humanTurn) return;
+    if (state.board[index]) { AudioSys.sfx.invalid(); return; }
+    state.humanTurn = false;
+    placeAt(index, HUMAN);
+    if (!state.gameOver) {
+      setStatus('Il PC sta pensando<span class="chip chip-o"></span>…');
+      setTimeout(function () {
+        if (state.gameOver) return;
+        var m = cpuMove();
+        if (m >= 0) {
+          placeAt(m, CPU);
+          if (!state.gameOver) {
+            state.humanTurn = true;
+            statusDefault();
+          }
+        } else {
+          state.humanTurn = true;
+        }
+      }, 700 + Math.random() * 500);
+    }
+  }
+
+  function newGame() {
+    state.board = emptyBoard();
+    state.gameOver = false;
+    state.busy = false;
+    state.humanTurn = true;
+    hideModal();
+    hideWinLine();
+    clearPieces();
+    statusDefault();
+    AudioSys.sfx.click();
+  }
+
+  /* ---------------- INTERAZIONE ---------------- */
+  var ray = new THREE.Raycaster();
+  var mouse = new THREE.Vector2();
+  var hovered = null;
+  var isDown = false, downPos = { x: 0, y: 0 }, isDragging = false;
+
+  function pickCell(clientX, clientY) {
+    mouse.x = (clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+    ray.setFromCamera(mouse, camera);
+    var targets = cellMeshes.map(function (c) { return c.userData.top; });
+    var hits = ray.intersectObjects(targets, false);
+    if (!hits.length) return null;
+    var p = hits[0].object;
+    for (var i = 0; i < cellMeshes.length; i++) {
+      if (cellMeshes[i].userData.top === p) return cellMeshes[i];
+    }
+    return null;
+  }
+
+  var container = document.getElementById("scene-container");
+  var dom = renderer.domElement;
+
+  dom.addEventListener("pointerdown", function (e) {
+    isDown = true; isDragging = false;
+    downPos.x = e.clientX; downPos.y = e.clientY;
+    if (AudioSys.ensure() && AudioSys.ctx && AudioSys.ctx.state === "suspended") AudioSys.ctx.resume();
+  });
+  dom.addEventListener("pointermove", function (e) {
+    if (isDown && Math.abs(e.clientX - downPos.x) + Math.abs(e.clientY - downPos.y) > 6) isDragging = true;
+    if (!isDown) {
+      var cg = pickCell(e.clientX, e.clientY);
+      if (cg !== hovered) {
+        if (hovered && !state.gameOver) hovered.userData.hover = 0;
+        hovered = cg;
+        if (hovered && !state.gameOver) hovered.userData.hover = 1;
+        dom.style.cursor = (hovered && !state.busy && state.humanTurn && !state.board[hovered.userData.index]) ? "pointer" : "default";
+      }
+    }
+  });
+  dom.addEventListener("pointerup", function (e) {
+    if (isDown && !isDragging) {
+      var cg = pickCell(e.clientX, e.clientY);
+      if (cg) tryHumanMove(cg.userData.index);
+    }
+    isDown = false; isDragging = false;
+  });
+
+  // rotazione con il mouse
+  var dragging = false, mx = 0, my = 0;
+  dom.addEventListener("mousedown", function (e) { dragging = true; mx = e.clientX; my = e.clientY; });
+  window.addEventListener("mousemove", function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - mx, dy = e.clientY - my;
+    mx = e.clientX; my = e.clientY;
+    camSph.theta -= dx * 0.005;
+    camSph.phi = Math.min(Math.PI / 2.2, Math.max(Math.PI / 5.5, camSph.phi - dy * 0.005));
+    camAutoRotate = false;
+  });
+  window.addEventListener("mouseup", function () { dragging = false; });
+
+  // rotazione con due dita / zoom su touchscreen
+  dom.addEventListener("touchstart", function (e) {
+    if (e.touches.length === 2) {
+      var dx = e.touches[0].clientX - e.touches[1].clientX;
+      var dy = e.touches[0].clientY - e.touches[1].clientY;
+      dom.dataset.zoom0 = Math.sqrt(dx * dx + dy * dy);
+      dom.dataset.camR = camSph.radius;
+    }
+  }, { passive: true });
+  dom.addEventListener("touchmove", function (e) {
+    if (e.touches.length === 2 && dom.dataset.zoom0) {
+      var dx = e.touches[0].clientX - e.touches[1].clientX;
+      var dy = e.touches[0].clientY - e.touches[1].clientY;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      var r0 = parseFloat(dom.dataset.camR);
+      camSph.radius = Math.min(40, Math.max(8, r0 * (parseFloat(dom.dataset.zoom0) / Math.max(1, d))));
+      camAutoRotate = false;
+    }
+  }, { passive: true });
+  dom.addEventListener("touchend", function () { dom.dataset.zoom0 = null; });
+
+  // rotazione con la rotella del mouse
+  dom.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    camSph.radius = Math.min(40, Math.max(8, camSph.radius + e.deltaY * 0.02));
+    camAutoRotate = false;
+  }, { passive: false });
+
+  // tastierino: frecce per ruotare, R per nuovo gioco
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "r" || e.key === "R") { newGame(); return; }
+    if (e.key === "ArrowLeft") { camSph.theta += 0.08; camAutoRotate = false; }
+    if (e.key === "ArrowRight") { camSph.theta -= 0.08; camAutoRotate = false; }
+    if (e.key === "ArrowUp") { camSph.phi = Math.max(Math.PI / 5.5, camSph.phi - 0.06); camAutoRotate = false; }
+    if (e.key === "ArrowDown") { camSph.phi = Math.min(Math.PI / 2.2, camSph.phi + 0.06); camAutoRotate = false; }
+  });
+
+  /* ---------------- ANIMAZIONE ---------------- */
+  var clock = new THREE.Clock();
+  var camAutoRotate = true;
+  var fallingPieces = [];
+
+  function animate() {
+    requestAnimationFrame(animate);
+    var dt = Math.min(clock.getDelta(), 0.05);
+    var t = clock.elapsedTime;
+
+    if (!camAutoRotate && !dragging) {
+      camSph.theta -= 0.0009;
+    }
+    camera.position.setFromSpherical(camSph).add(camTarget);
+    camera.lookAt(camTarget);
+
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      fl.position.y -= fl.userData.speed * dt;
+      if (fl.position.y < -4) {
+        fl.position.y = 36;
+        fl.position.x = (Math.random() - 0.5) * 90;
+        fl.position.z = (Math.random() - 0.5) * 90;
+      }
+    }
+
+    for (var i = 0; i < trees.length; i++) {
+      var tr = trees[i];
+      if (tr.userData.star) {
+        tr.userData.star.rotation.y += dt * 1.5;
+        tr.userData.star.rotation.x += dt * 0.6;
+      }
+    }
+
+    for (var i = 0; i < orbs.length; o++) {
+      var o = orbs[i];
+      var a = o.userData.a + t * 0.15;
+      ob.position.x = Math.cos(a) * o.userData.r;
+      ob.position.z = Math.sin(a) * o.userData.r;
+      ob.position.y = o.userData.y0 + Math.sin(t * 1.3 + o.userData.ph) * 0.35;
+      ob.rotation.y += dt * 2;
+      var pulse = 0.75 + Math.sin(t * 3 + o.userData.ph) * 0.25;
+      ob.scale.setScalar(pulse);
+    }
+
+    for (var i = 0; i < boardGroup.children.length; i++) {
+      var c = boardGroup.children[i];
+      if (c.userData.tick) c.userData.tick(dt);
+    }
+
+    for (var i = 0; i < fallingPieces.length; i++) {
+      var pp = fallingPieces[i];
+      if (pp.userData.falling) {
+        pp.position.y -= 12 * dt;
+        if (pp.position.y <= pp.userData.fallTo) {
+          pp.position.y = pp.userData.fallTo;
+          pp.userData.falling = false;
+          pp.userData.bounce = 0.28;
+          fallingPieces.splice(i, 1);
+          i--;
+        }
+      } else if (pp.userData.bounce > 0) {
+        pp.userData.bounce -= dt;
+        var k = 1 + Math.sin((0.28 - pp.userData.bounce) / 0.28 * Math.PI) * 0.08;
+        pp.scale.y = 0.94 + (k - 1) * 0.9;
+        if (pp.userData.bounce <= 0) { pp.scale.y = 1; }
+      }
+    }
+
+    if (winLineMesh) {
+      winLineMesh.material.opacity = 0.65 + Math.sin(t * 5) * 0.3;
+    }
+
+    warm.intensity = 0.6 + Math.sin(t * 1.8) * 0.12;
+
+    renderer.render(scene, camera);
+  }
+
+  /* ---------------- PULSANTI ---------------- */
+  document.getElementById("btn-new").addEventListener("click", newGame);
+  document.getElementById("btn-sound").addEventListener("click", function () {
+    state.sound = !state.sound;
+    AudioSys.setMuted(!state.sound);
+    soundBtn.textContent = state.sound ? "🔊 Audio: ON" : "🔇 Audio: OFF";
+  });
+  document.getElementById("btn-auto").addEventListener("click", function () {
+    state.auto = !state.auto;
+    autoBtn.textContent = state.auto ? "Auto: ON" : "Auto: OFF";
+    AudioSys.sfx.click();
+    if (state.auto && !state.gameOver) {
+      state.humanTurn = false;
+      setStatus('Modalità automatica: il PC gioca…');
+      setTimeout(function () {
+        if (state.gameOver) { state.humanTurn = true; return; }
+        var m = cpuMove();
+        if (m >= 0) {
+          placeAt(m, CPU);
+          if (!state.gameOver) {
+            state.humanTurn = true;
+            statusDefault();
+          }
+        } else {
+          state.humanTurn = true;
+        }
+      }, 600);
+    }
+  });
+
+  var soundBtn = document.getElementById("btn-sound");
+  var autoBtn = document.getElementById("btn-auto");
+
+  modalBtn.addEventListener("click", newGame);
+
+  /* ---------------- AVVIO ---------------- */
+  animate();
+  statusDefault();
+  if (state.auto) {
+    setTimeout(function () {
+      var m = cpuMove();
+      if (m >= 0) { placeAt(m, CPU); }
+    }, 800);
+  }
+
+  /* ---------------- WIN LINE ---------------- */
+  function showWinLine(line) {
+    var a = cellMeshes[line[0]].userData.top.position;
+    var b = cellMeshes[line[2]].userData.top.position;
+    var mid = new THREE.Vector3((a.x + b.x) / 2, 1.6, (a.z + b.z) / 2);
+    var dir = new THREE.Vector3(b.x - a.x, 0, b.z - a.z);
+    var len = dir.length();
+    var geo = new THREE.CylinderGeometry(0.09, 0.09, len + 1.2, 8);
+    var mat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.95 });
+    var m = new THREE.Mesh(geo, mat);
+    m.position.copy(mid);
+    m.rotation.z = Math.PI / 2;
+    m.rotation.y = -Math.atan2(dir.z, dir.x);
+    m.rotation.order = "YXZ";
+    m.rotation.set(0, -Math.atan2(dir.z, dir.x), Math.PI / 2);
+    boardGroup.add(m);
+    winLineMesh = m;
+    for (var i = 0; i < 60; i++) {
+      var p = new THREE.Mesh(
+        new THREE.BoxGeometry(0.09, 0.09, 0.09),
+        new THREE.MeshBasicMaterial({ color: [0xffd34d, 0xff5a5a, 0x5aff8a, 0x5aa8ff, 0xffffff][i % 5] })
+      );
+      p.position.copy(mid);
+      var v = new THREE.Vector3((Math.random() - 0.5) * 8, Math.random() * 6, (Math.random() - 0.5) * 8);
+      p.userData.v = v;
+      p.userData.life = 1.2 + Math.random() * 0.8;
+      boardGroup.add(p);
+      (function (pp) {
+        pp.tick = function (dt) {
+          pp.userData.life -= dt;
+          pp.position.addScaledVector(pp.userData.v, dt);
+          pp.userData.v.y -= 9.8 * dt;
+          pp.rotation.x += dt * 4; pp.rotation.y += dt * 5;
+          if (pp.userData.life <= 0) boardGroup.remove(pp);
+        };
+      })(p);
+    }
+  }
+
+  function hideWinLine() {
+    if (winLineMesh) { boardGroup.remove(winLineMesh); winLineMesh = null; }
+  }
+
+  function clearPieces() {
+    for (var i = 0; i < cellMeshes.length; i++) {
+      var u = cellMeshes[i].userData;
+      if (u.piece) {
+        boardGroup.remove(u.piece);
+        u.piece = null;
+      }
+    }
+    fallingPieces = [];
+  }
+
+  /* ---------------- AVVIO FINALE ---------------- */
+  animate();
+  statusDefault();
+
+})();
+</script>
+</body>
+</html>

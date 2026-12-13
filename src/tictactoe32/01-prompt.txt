@@ -1,0 +1,17 @@
+Crea un'animazione web di 15 secondi, in un unico file index.html (HTML, CSS e JavaScript, nessun build step), che parte da sola al caricamento e si ripete in loop.
+
+STILE
+Ispirati allo stile "paper lantern" di questa pagina: https://lemomo-ai.github.io/lemo-opuscar/styles/paper-lantern/
+Carta ritagliata e stratificata, bordi leggermente irregolari, ombre morbide tra i livelli, texture di carta, palette calda con luce interna come una lanterna. Formato 16:9, 1920x1080, scalabile alla finestra.
+
+STORIA (racconta un nuovo assistente AI chiamato "Astra 6.3", personaggio originale)
+- 0-3 s: una scatola di carta chiusa al buio su un tavolo di carta. Si accende una luce dentro, filtra dalle fessure.
+- 3-6 s: la scatola si apre a petali e ne esce una piccola lanterna-robot di carta con una stella sulla fronte: è Astra.
+- 6-11 s: Astra riceve un rotolo con scritto "obiettivo" e lavora senza fermarsi: il sole di carta tramonta, sorge la luna, torna il sole, e intanto Astra costruisce una torre di blocchi di carta, prova, controlla, aggiusta un blocco storto. Un piccolo orologio di carta mostra che passano tante ore.
+- 11-15 s: la torre è finita, Astra ci mette in cima la stella e la scena si illumina. Compare la scritta "Lavora finché non ha finito." poi dissolvenza al buio per il loop.
+
+REQUISITI
+- Animazioni fluide (requestAnimationFrame o CSS animation), nessun asset esterno: disegna tutto con SVG, CSS o canvas.
+- Movimenti con easing, leggero ondeggiare dei ritagli come carta appesa.
+- Nessun testo oltre a "obiettivo" e alla frase finale.
+- Alla fine spiegami in poche righe come hai strutturato la timeline.

@@ -1,0 +1,17 @@
+Crea un'animazione web di 25 secondi di una piccola città vista in isometrico che nasce e prende vita, in un unico progetto eseguibile nel browser (server statico locale, comandi nel README). Parte da sola e va in loop.
+
+STILE
+Ispirati allo stile "iso infographic" di questa pagina: https://lemomo-ai.github.io/lemo-opuscar/styles/iso-infographic/
+Isometria pulita, colori piatti con ombre morbide, etichette in stile infografica. Atmosfera da gestionale di città dei primi anni 90. Tutto originale: niente nomi, loghi o edifici di giochi esistenti. La città si chiama "Astrapoli".
+
+SEQUENZA
+- 0-4 s: una griglia isometrica vuota su un'isola verde. Compare il titolo "ASTRAPOLI".
+- 4-10 s: le strade si disegnano da sole, poi spuntano dal terreno case basse (zona verde), negozi (zona blu) e fabbriche (zona gialla), con un piccolo rimbalzo all'arrivo.
+- 10-16 s: la città si anima: auto lungo le strade che rispettano le corsie e girano agli incroci, un treno su un anello di binari, fumo dalle fabbriche, alberi che oscillano. Un contatore "Abitanti" sale.
+- 16-21 s: ciclo giorno-notte accelerato: il cielo si scurisce, si accendono finestre e lampioni, i fari delle auto.
+- 21-25 s: torna il giorno, al centro sorge una torre con una stella in cima; compaiono tre etichette infografiche collegate agli edifici: "Vede e sente", "Lavora per ore", "Codice per il web". Dissolvenza e loop.
+
+REQUISITI
+- Nessun asset esterno: tutto disegnato da codice (canvas o SVG).
+- Ordinamento di profondità corretto: nessun oggetto che passa sopra un edificio che dovrebbe coprirlo.
+- Animazione fluida, almeno 40 elementi in movimento contemporaneamente.

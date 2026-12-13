@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astrapoli · una città isometrica che nasce</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #F4EFE3; overflow: hidden; }
+  canvas { display: block; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Animazione isometrica della città di Astrapoli"></canvas>
+<script>
+'use strict';
+/* =====================================================================
+   ASTRAPOLI — animazione isometrica di 25 s, in loop, tutta disegnata da codice.
+   Ogni fotogramma è funzione pura del tempo t (il traffico è presimulato),
+   quindi il loop riparte sempre identico.
+   Parametri URL:  ?t=12.5 (ferma l'animazione a quell'istante)   Spazio = pausa
+   ===================================================================== */
+
+const W = 1280, H = 720, K = 40, CX = 640, CY = 360, LOOP = 25;
+const C30 = Math.cos(Math.PI / 6);
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let SC = 1;
+
+function resize() {
+  const fit = Math.min(innerWidth / W, innerHeight / H);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.style.width = W * fit + 'px';
+  cv.style.height = H * fit + 'px';
+  SC = Math.min(fit * dpr, 3);
+  cv.width = Math.round(W * SC);
+  cv.height = Math.round(H * SC);
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------- utilità ---------- */
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = p => p * p * (3 - 2 * p);
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const backOut = p => { const c = 1.9, q = p - 1; return 1 + (c + 1) * q * q * q + c * q * q; };
+const seg = (t, a, d) => clamp((t - a) / d);
+/* rimbalzo d'arrivo: sale, supera del 15 % e si assesta */
+const pop = p => p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-6 * p) * Math.cos(10 * p);
+const hash = n => { const s = Math.sin(n * 12.9898 + 4.1414) * 43758.5453; return s - Math.floor(s); };
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/* ---------- colore: tre toni per faccia + tinta notturna ---------- */
+const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const WARM = hex('#FFF7E6'), COOL = hex('#231A2C');
+const toneCache = {};
+function T(h) {
+  let o = toneCache[h];
+  if (!o) { const b = hex(h); o = toneCache[h] = { t: mix(b, WARM, .26), l: b, r: mix(b, COOL, .22) }; }
+  return o;
+}
+let NI = 0, NM0 = 1, NM1 = 1, NM2 = 1, NA0 = 0, NA1 = 0, NA2 = 0;
+function setNight(n) {
+  NI = n;
+  NM0 = lerp(1, .29, n); NM1 = lerp(1, .35, n); NM2 = lerp(1, .58, n);
+  NA0 = 6 * n; NA1 = 9 * n; NA2 = 26 * n;
+}
+function css(c, a) {
+  const r = (c[0] * NM0 + NA0) | 0, g = (c[1] * NM1 + NA1) | 0, b = (c[2] * NM2 + NA2) | 0;
+  return a == null ? 'rgb(' + r + ',' + g + ',' + b + ')' : 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+}
+const raw = (c, a) => a == null ? 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')' : 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')';
+
+const P = {
+  bgDay: hex('#F4EFE3'), bgNight: hex('#161A36'), dot: hex('#D9D1BF'),
+  ink: hex('#2B2A3A'), paper: hex('#F1ECDF'),
+  grass: hex('#B3D78D'), grassEdge: hex('#7FB26A'), sand: hex('#E3CFA0'),
+  water: hex('#8FCBDD'), waterDeep: hex('#5FA6C4'), seabed: hex('#CDB589'), rock: hex('#9A8B7C'),
+  foam: hex('#E9F6F4'), grid: hex('#6FA05C'),
+  road: hex('#767C8C'), walk: hex('#DCD6C7'), dash: hex('#F3EEE0'),
+  ballast: hex('#CFC6B4'), sleeper: hex('#8C7B6B'), rail: hex('#565B6B'),
+  zoneR: hex('#D7ECC0'), zoneC: hex('#C6DEF1'), zoneI: hex('#F5E4A8'), plaza: hex('#E8E1CF'), park: hex('#A5D283'),
+  glass: hex('#5B7C99'), door: hex('#7A5A44'), cream: hex('#F3E9D4'),
+  pole: hex('#4A4A5C'), lampOff: hex('#D8D8D0'),
+  smokeL: hex('#F2EFEA'), smokeD: hex('#CFCBC8'),
+  trunk: hex('#8A5E3C'), gold: hex('#FFC93C'), goldD: hex('#E8A51E')
+};
+const LIT = ['#FFD772', '#FFE49A', '#FFC65A', '#FFDf8A'];
+const FONT = '"Jost","Futura","Avenir Next","Century Gothic","Segoe UI","Helvetica Neue",Arial,sans-serif';
+
+/* ---------- proiezione isometrica con sistema di riferimento locale ---------- */
+let FX = 0, FY = 0, FS = 1, FZ = 1, FZ0 = 0;
+function frame(x, y, s, z, z0) { FX = x || 0; FY = y || 0; FS = s == null ? 1 : s; FZ = z == null ? 1 : z; FZ0 = z0 || 0; }
+const px = (x, y) => CX + ((FX + x * FS) - (FY + y * FS)) * C30 * K;
+const py = (x, y, z) => CY + (((FX + x * FS) + (FY + y * FS)) / 2 - 6 - (FZ0 + z * FZ)) * K;
+
+function solid(c) { ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = .7; ctx.fill(); ctx.stroke(); }
+function quad(c, x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4) {
+  ctx.beginPath();
+  ctx.moveTo(px(x1, y1), py(x1, y1, z1)); ctx.lineTo(px(x2, y2), py(x2, y2, z2));
+  ctx.lineTo(px(x3, y3), py(x3, y3, z3)); ctx.lineTo(px(x4, y4), py(x4, y4, z4));
+  ctx.closePath(); solid(c);
+}
+function tri(c, x1, y1, z1, x2, y2, z2, x3, y3, z3) {
+  ctx.beginPath();
+  ctx.moveTo(px(x1, y1), py(x1, y1, z1)); ctx.lineTo(px(x2, y2), py(x2, y2, z2)); ctx.lineTo(px(x3, y3), py(x3, y3, z3));
+  ctx.closePath(); solid(c);
+}
+/* parallelepipedo: sopra chiaro, faccia +y media, faccia +x scura */
+function box(x, y, z, w, d, h, tn) {
+  quad(css(tn.l), x, y + d, z, x + w, y + d, z, x + w, y + d, z + h, x, y + d, z + h);
+  quad(css(tn.r), x + w, y, z, x + w, y + d, z, x + w, y + d, z + h, x + w, y, z + h);
+  quad(css(tn.t), x, y, z + h, x + w, y, z + h, x + w, y + d, z + h, x, y + d, z + h);
+}
+const wl = (yp, x0, x1, z0, z1, c) => quad(c, x0, yp, z0, x1, yp, z0, x1, yp, z1, x0, yp, z1);   /* su faccia +y */
+const wr = (xp, y0, y1, z0, z1, c) => quad(c, xp, y0, z0, xp, y1, z0, xp, y1, z1, xp, y0, z1);   /* su faccia +x */
+const gq = (c, x0, y0, x1, y1, z) => quad(c, x0, y0, z || 0, x1, y0, z || 0, x1, y1, z || 0, x0, y1, z || 0);
+
+function cyl(cx, cy, z, r, h, tn) {
+  const X = px(cx, cy), Yb = py(cx, cy, z), Yt = py(cx, cy, z + h), rx = r * FS * 1.2247 * K, ry = r * FS * .7071 * K;
+  ctx.beginPath(); ctx.moveTo(X - rx, Yt); ctx.lineTo(X - rx, Yb); ctx.ellipse(X, Yb, rx, ry, 0, Math.PI, 0, true); ctx.lineTo(X + rx, Yt); ctx.closePath(); solid(css(tn.l));
+  ctx.beginPath(); ctx.moveTo(X + rx * .1, Yt); ctx.lineTo(X + rx * .1, Yb + ry); ctx.ellipse(X, Yb, rx, ry, 0, Math.PI / 2 - .1, 0, true); ctx.lineTo(X + rx, Yt); ctx.closePath(); solid(css(tn.r));
+  ctx.beginPath(); ctx.ellipse(X, Yt, rx, ry, 0, 0, 7); solid(css(tn.t));
+}
+/* parallelepipedo orientato (auto, vagoni, barche): solo le facce rivolte alla camera */
+function obox(cx, cy, z, len, wid, h, ang, tn, topC) {
+  const ux = Math.cos(ang), uy = Math.sin(ang), vx = -uy, vy = ux, hl = len / 2, hw = wid / 2;
+  const X = [cx + ux * hl + vx * hw, cx - ux * hl + vx * hw, cx - ux * hl - vx * hw, cx + ux * hl - vx * hw];
+  const Y = [cy + uy * hl + vy * hw, cy - uy * hl + vy * hw, cy - uy * hl - vy * hw, cy + uy * hl - vy * hw];
+  const NX = [vx, -ux, -vx, ux], NY = [vy, -uy, -vy, uy];
+  for (let e = 0; e < 4; e++) {
+    const nx = NX[e], ny = NY[e];
+    if (nx + ny <= .001) continue;
+    const mx = Math.max(0, nx), my = Math.max(0, ny), f = mx / (mx + my), a = e, b = (e + 1) & 3;
+    quad(css(mix(tn.l, tn.r, f)), X[a], Y[a], z, X[b], Y[b], z, X[b], Y[b], z + h, X[a], Y[a], z + h);
+  }
+  quad(css(topC || tn.t), X[0], Y[0], z + h, X[1], Y[1], z + h, X[2], Y[2], z + h, X[3], Y[3], z + h);
+}
+
+/* ---------- percorsi (linee + archi) ---------- */
+function mkPath(pieces, loop) {
+  let L = 0; const cum = [];
+  for (const p of pieces) { p.len = p.t === 'l' ? Math.hypot(p.x1 - p.x0, p.y1 - p.y0) : Math.abs(p.a1 - p.a0) * p.r; cum.push(L); L += p.len; }
+  return {
+    len: L,
+    at(s) {
+      s = loop ? ((s % L) + L) % L : clamp(s, 0, L - 1e-6);
+      let lo = 0, hi = pieces.length - 1;
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (cum[m] <= s) lo = m; else hi = m - 1; }
+      const p = pieces[lo], u = p.len > 0 ? (s - cum[lo]) / p.len : 0;
+      if (p.t === 'l') return [lerp(p.x0, p.x1, u), lerp(p.y0, p.y1, u), Math.atan2(p.y1 - p.y0, p.x1 - p.x0), 0];
+      const a = lerp(p.a0, p.a1, u);
+      return [p.cx + Math.cos(a) * p.r, p.cy + Math.sin(a) * p.r, a + (p.a1 > p.a0 ? 1 : -1) * Math.PI / 2, 1];
+    }
+  };
+}
+function roundRect(a, b, r) {   /* anello a..b con angoli di raggio r, percorso loop */
+  const q = Math.PI / 2;
+  return mkPath([
+    { t: 'l', x0: a + r, y0: a, x1: b - r, y1: a }, { t: 'a', cx: b - r, cy: a + r, r, a0: -q, a1: 0 },
+    { t: 'l', x0: b, y0: a + r, x1: b, y1: b - r }, { t: 'a', cx: b - r, cy: b - r, r, a0: 0, a1: q },
+    { t: 'l', x0: b - r, y0: b, x1: a + r, y1: b }, { t: 'a', cx: a + r, cy: b - r, r, a0: q, a1: 2 * q },
+    { t: 'l', x0: a, y0: b - r, x1: a, y1: a + r }, { t: 'a', cx: a + r, cy: a + r, r, a0: 2 * q, a1: 3 * q }
+  ], true);
+}
+const TRACK = roundRect(.5, 11.5, 1);
+const SEA = roundRect(-1.12, 13.12, 1.1);
+
+/* ---------- traffico: rete stradale, corsie, svolte, presimulazione ---------- */
+const LANE = .17, NCAR = 18, SIM_T0 = 10, SIM_DT = 1 / 30;
+const nodeXY = i => 1.5 + 3 * i;
+function buildRoute(R, i, j, dx, dy, startOff) {
+  /* parte dal nodo (i,j) in direzione d, tiene la destra: destra(d) = (-dy, dx) */
+  const pieces = []; let total = 0, first = true;
+  while (total < 46) {
+    const Ax = nodeXY(i), Ay = nodeXY(j), Bi = i + dx, Bj = j + dy, Bx = nodeXY(Bi), By = nodeXY(Bj);
+    const rx = -dy, ry = dx;
+    const s0 = first ? .5 + startOff : .5; first = false;
+    pieces.push({ t: 'l', x0: Ax + dx * s0 + rx * LANE, y0: Ay + dy * s0 + ry * LANE, x1: Bx - dx * .5 + rx * LANE, y1: By - dy * .5 + ry * LANE });
+    total += 3 - s0 - .5;
+    const ok = (ddx, ddy) => { const a = Bi + ddx, b = Bj + ddy; return a >= 0 && a <= 3 && b >= 0 && b <= 3; };
+    const opts = [];
+    if (ok(dx, dy)) opts.push(['s', 2.2]);
+    if (ok(rx, ry)) opts.push(['r', 1.3]);
+    if (ok(-rx, -ry)) opts.push(['l', 1]);
+    let sum = 0; for (const o of opts) sum += o[1];
+    let pick = R() * sum, ch = opts[0][0];
+    for (const o of opts) { pick -= o[1]; if (pick <= 0) { ch = o[0]; break; } }
+    if (ch === 's') {
+      pieces.push({ t: 'l', x0: Bx - dx * .5 + rx * LANE, y0: By - dy * .5 + ry * LANE, x1: Bx + dx * .5 + rx * LANE, y1: By + dy * .5 + ry * LANE });
+      total += 1;
+    } else {
+      const sgn = ch === 'r' ? 1 : -1, r = .5 - sgn * LANE;
+      const ccx = Bx - dx * .5 + sgn * rx * .5, ccy = By - dy * .5 + sgn * ry * .5;
+      const a0 = Math.atan2(-sgn * ry, -sgn * rx);
+      let a1 = Math.atan2(dy, dx), da = a1 - a0;
+      while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      a1 = a0 + da;
+      pieces.push({ t: 'a', cx: ccx, cy: ccy, r, a0, a1 });
+      total += Math.abs(da) * r;
+      const ndx = sgn * rx, ndy = sgn * ry; dx = ndx; dy = ndy;
+    }
+    i = Bi; j = Bj;
+  }
+  return mkPath(pieces, false);
+}
+const CARCOL = ['#F2F0E8', '#3C4A6B', '#3FB8AF', '#8E6BBF', '#E88BB0', '#F2F0E8', '#59677F', '#7ED0C8'];
+function buildCars(seed) {
+  const R = rng(seed), edges = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const a = i + d[0], b = j + d[1];
+    if (a >= 0 && a <= 3 && b >= 0 && b <= 3) edges.push([i, j, d[0], d[1]]);
+  }
+  for (let k = edges.length - 1; k > 0; k--) { const m = (R() * (k + 1)) | 0; const tmp = edges[k]; edges[k] = edges[m]; edges[m] = tmp; }
+  const cars = [];
+  for (let c = 0; c < NCAR; c++) {
+    const e = edges[c];
+    cars.push({ path: buildRoute(R, e[0], e[1], e[2], e[3], .2 + R() * 1.4), v0: 1.45 + R() * .6, s: 0, v: 0, col: T(CARCOL[c % CARCOL.length]), rec: null, id: c });
+  }
+  /* simulazione a passo fisso: distanza di sicurezza e precedenze agli incroci */
+  const N = Math.ceil((LOOP - SIM_T0 + .5) / SIM_DT) + 2, dt = SIM_DT / 2;
+  for (const c of cars) c.rec = new Float32Array(N);
+  const pos = new Array(NCAR), blk = new Int32Array(NCAR), bd = new Float32Array(NCAR);
+  let minD = 9, stuck = 0; const still = new Float32Array(NCAR);
+  const owner = new Int32Array(16).fill(-1), own = new Int32Array(NCAR).fill(-1), wait = new Uint8Array(NCAR);
+  const nodeOf = (p, half) => {
+    const i = Math.round((p[0] - 1.5) / 3), j = Math.round((p[1] - 1.5) / 3);
+    return Math.abs(p[0] - nodeXY(i)) < half && Math.abs(p[1] - nodeXY(j)) < half ? i * 4 + j : -1;
+  };
+  for (let f = 0; f < N; f++) {
+    for (const c of cars) c.rec[f] = c.s;
+    for (let sub = 0; sub < 2; sub++) {
+      for (let i = 0; i < NCAR; i++) pos[i] = cars[i].path.at(cars[i].s);
+      for (let i = 0; i < NCAR; i++) {
+        blk[i] = -1; bd[i] = 9;
+        scan: for (let l = .12; l < .95; l += .1) {
+          const q = cars[i].path.at(cars[i].s + l);
+          for (let j = 0; j < NCAR; j++) if (j !== i && Math.hypot(q[0] - pos[j][0], q[1] - pos[j][1]) < .2) { blk[i] = j; bd[i] = l; break scan; }
+        }
+      }
+      /* un incrocio alla volta: chi arriva per primo lo impegna, gli altri aspettano alla linea */
+      for (let i = 0; i < NCAR; i++) {
+        const k = nodeOf(pos[i], .72);
+        if (own[i] >= 0 && k !== own[i]) { owner[own[i]] = -1; own[i] = -1; }
+        wait[i] = 0;
+        if (own[i] < 0) {
+          const k2 = nodeOf(cars[i].path.at(cars[i].s + .5), .5);
+          if (k2 >= 0) { if (owner[k2] < 0) { owner[k2] = i; own[i] = k2; } else wait[i] = 1; }
+        }
+      }
+      for (let i = 0; i < NCAR; i++) {
+        const c = cars[i]; let target = c.v0 * (pos[i][3] ? .7 : 1);
+        const j = blk[i];
+        if (wait[i]) target = 0;
+        if (j >= 0 && !(blk[j] === i && i < j)) target = bd[i] < .42 ? 0 : Math.min(target, c.v0 * (bd[i] - .42) / .5);
+        const dv = target - c.v;
+        c.v += clamp(dv, -9 * dt, 4.5 * dt);
+        c.s += c.v * dt;
+        still[i] = c.v < .05 ? still[i] + dt : 0; if (still[i] > stuck) stuck = still[i];
+      }
+      for (let i = 0; i < NCAR; i++) for (let j = i + 1; j < NCAR; j++) {
+        const a = cars[i].path.at(cars[i].s), b = cars[j].path.at(cars[j].s), d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (d < minD) minD = d;
+      }
+    }
+  }
+  cars.minD = minD; cars.stuck = stuck;
+  return cars;
+}
+const CARS = buildCars(1);
+window.__sim = { minD: CARS.minD, stuck: CARS.stuck };
+function carAt(c, t) {
+  const f = clamp((t - SIM_T0) / SIM_DT, 0, c.rec.length - 1.001), i = f | 0;
+  return c.path.at(lerp(c.rec[i], c.rec[i + 1], f - i));
+}
+
+/* ---------- città: lotti, edifici, alberi, lampioni ---------- */
+const BLOCK0 = [2, 5, 8];
+const ZONE = [['I', 'I', 'C'], ['C', 'T', 'C'], ['R', 'R', 'R']];   /* ZONE[by][bx] */
+const HOUSE_ROOF = ['#5DAE6B', '#77C27C', '#4C9C68', '#63B58A'];
+const SHOP_COL = ['#4F8FD6', '#6FA8E3', '#3F78C4', '#5B9BE0'];
+const FACT_COL = ['#EDB93C', '#F2C653', '#E3AA2E'];
+const buildings = [], trees = [], lamps = [], chimneys = [];
+
+(function buildCity() {
+  const R = rng(1991), lots = { R: [], C: [], I: [] };
+  for (let by = 0; by < 3; by++) for (let bx = 0; bx < 3; bx++) {
+    const z = ZONE[by][bx];
+    for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) {
+      const i = BLOCK0[bx] + di, j = BLOCK0[by] + dj;
+      if (z !== 'T') lots[z].push({ i, j, z });
+    }
+    /* lampioni sui quattro angoli di marciapiede dell'isolato */
+    const x0 = BLOCK0[bx], y0 = BLOCK0[by];
+    for (const c of [[-.07, -.07], [2.07, -.07], [-.07, 2.07], [2.07, 2.07]])
+      lamps.push({ x: x0 + c[0], y: y0 + c[1], k: x0 + c[0] + y0 + c[1] + .001, t0: 5.9 + R() * .9, h: R() });
+  }
+  const order = l => l.sort((a, b) => (a.i + a.j) - (b.i + b.j) || a.i - b.i);
+  order(lots.R).forEach((l, n) => {
+    const t0 = 6.5 + n * .095, cx = l.i + .5, cy = l.j + .5;
+    if (l.i === 5 && l.j === 9) {   /* un lotto resta parco */
+      l.park = true;
+      for (const p of [[-.3, -.28], [.3, -.2], [-.28, .3], [.28, .3], [0, -.05]])
+        trees.push({ x: cx + p[0], y: cy + p[1], k: cx + cy + p[0] + p[1] + .002, t0: t0 + R() * .6, kind: R() < .5 ? 0 : 1, s: .9 + R() * .35, ph: R() * 7, g: R() });
+      return;
+    }
+    const two = R() < .35;
+    buildings.push({ kind: 'house', cx, cy, t0, seed: l.i * 13 + l.j * 7, w: .58 + R() * .06, hh: two ? .44 : .27, two, ax: R() < .5 ? 0 : 1, wall: R() < .5 ? '#F3E6CF' : '#EFDCC0', roof: HOUSE_ROOF[(R() * 4) | 0], litP: .85, h: two ? .64 : .47 });
+    const side = R() < .5 ? 1 : -1;
+    trees.push({ x: cx - .38 * side, y: cy + .38 * side, k: cx + cy + .002, t0: t0 + .25 + R() * .5, kind: R() < .6 ? 1 : 0, s: .8 + R() * .3, ph: R() * 7, g: R() });
+  });
+  order(lots.C).forEach((l, n) => {
+    const t0 = 7.6 + n * .095, cx = l.i + .5, cy = l.j + .5, office = (l.i === 9 && l.j === 5);
+    const hh = office ? 1.25 : [.42, .56, .74, .92][(R() * 4) | 0];
+    buildings.push({ kind: 'shop', office, cx, cy, t0, seed: l.i * 13 + l.j * 7, w: .7, hh, col: SHOP_COL[(R() * 4) | 0], awnX: R() < .5, litP: .78, h: hh + .08 });
+  });
+  const fk = { '2,2': 'B', '3,2': 'A', '2,3': 'A', '3,3': 'C', '5,2': 'B', '6,2': 'A', '5,3': 'C', '6,3': 'A' };
+  order(lots.I).forEach((l, n) => {
+    const t0 = 8.7 + n * .11, cx = l.i + .5, cy = l.j + .5, v = fk[l.i + ',' + l.j];
+    buildings.push({ kind: 'fact' + v, cx, cy, t0, seed: l.i * 13 + l.j * 7, w: .74, col: FACT_COL[(R() * 3) | 0], litP: .6, h: v === 'C' ? .45 : .75 });
+    if (v === 'A') chimneys.push({ x: cx - .245, y: cy - .205, z: 1.05, ph: R() });
+    if (v === 'B') { chimneys.push({ x: cx - .24, y: cy - .2, z: 1.14, ph: R() }); chimneys.push({ x: cx - .02, y: cy - .22, z: 1.14, ph: R() }); }
+  });
+  /* alberi sul bordo dell'isola, fuori dall'anello dei binari */
+  for (let side = 0; side < 4; side++) for (let u = -.2; u < 12.3; u += .82 + R() * .7) {
+    if (R() < .16) continue;
+    const off = side < 2 ? -.3 - R() * .12 : 12.3 + R() * .12;
+    const x = side % 2 ? u : off, y = side % 2 ? off : u;
+    trees.push({ x, y, k: x + y + .002, t0: 7 + R() * 2.7, kind: R() < .55 ? 0 : 1, s: .85 + R() * .5, ph: R() * 7, g: R() });
+  }
+  /* alberi della piazza centrale */
+  for (const p of [[5.2, 5.2], [6.8, 5.2], [5.2, 6.8], [6.8, 6.8]])
+    trees.push({ x: p[0], y: p[1], k: p[0] + p[1] + .002, t0: 8 + R() * 1.5, kind: 1, s: .95, ph: R() * 7, g: R() });
+})();
+
+function winCol(b, i) {
+  const h = hash(b.seed * 131 + i * 17), h2 = hash(b.seed * 71 + i * 29 + 3);
+  return (NI > .22 + h * .5 && h2 < b.litP) ? LIT[(h2 * 40 | 0) % 4] : css(P.glass);
+}
+
+function drawHouse(b) {
+  const w = b.w, a = w / 2, h = b.hh, wall = T(b.wall), roof = T(b.roof), r = .2, e = a + .035;
+  box(-a, -a, 0, w, w, h, wall);
+  if (b.ax === 0) {
+    wl(a, -.05, .05, 0, .15, css(P.door));
+    wl(a, -a + .06, -a + .17, .09, .19, winCol(b, 0)); wl(a, a - .17, a - .06, .09, .19, winCol(b, 1));
+    wr(a, -.09, .09, .09, .19, winCol(b, 2));
+  } else {
+    wr(a, -.05, .05, 0, .15, css(P.door));
+    wr(a, -a + .06, -a + .17, .09, .19, winCol(b, 0)); wr(a, a - .17, a - .06, .09, .19, winCol(b, 1));
+    wl(a, -.09, .09, .09, .19, winCol(b, 2));
+  }
+  if (b.two) {
+    wl(a, -a + .07, -a + .19, .27, .37, winCol(b, 3)); wl(a, a - .19, a - .07, .27, .37, winCol(b, 4));
+    wr(a, -a + .07, -a + .19, .27, .37, winCol(b, 5)); wr(a, a - .19, a - .07, .27, .37, winCol(b, 6));
+  }
+  if (b.ax === 0) {
+    quad(css(roof.l), -e, -e, h, e, -e, h, e, 0, h + r, -e, 0, h + r);
+    tri(css(wall.r), a, -a, h, a, a, h, a, 0, h + r * a / e);
+    quad(css(mix(roof.t, roof.l, .45)), -e, e, h, e, e, h, e, 0, h + r, -e, 0, h + r);
+  } else {
+    quad(css(roof.t), -e, -e, h, -e, e, h, 0, e, h + r, 0, -e, h + r);
+    tri(css(wall.l), -a, a, h, a, a, h, 0, a, h + r * a / e);
+    quad(css(mix(roof.l, roof.r, .55)), e, -e, h, e, e, h, 0, e, h + r, 0, -e, h + r);
+  }
+  box(.06, .08, h + .06, .07, .07, .2, T('#C9B79C'));
+}
+
+function drawShop(b) {
+  const w = b.w, a = w / 2, h = b.hh, tn = T(b.col), cream = T('#F3E9D4');
+  box(-a, -a, 0, w, w, h, tn);
+  /* vetrine al piano terra */
+  wl(a, -a + .05, a - .05, .03, .17, winCol(b, 90)); wr(a, -a + .05, a - .05, .03, .17, winCol(b, 91));
+  const rows = Math.floor((h - .26) / .17), top = b.office ? h - .04 : h - .1;
+  let n = 0;
+  for (let rI = 0; rI < rows; rI++) {
+    const z0 = .27 + rI * .17;
+    if (z0 + .1 > top) break;
+    for (let c = 0; c < 3; c++) {
+      const u0 = -a + .07 + c * .2;
+      wl(a, u0, u0 + .14, z0, z0 + .1, winCol(b, n++)); wr(a, u0, u0 + .14, z0, z0 + .1, winCol(b, n++));
+    }
+  }
+  if (!b.office) {
+    /* insegna e tenda a righe */
+    wl(a, -a + .08, a - .08, h - .075, h - .025, css(cream.l)); wr(a, -a + .08, a - .08, h - .075, h - .025, css(cream.r));
+    for (let sI = 0; sI < 5; sI++) {
+      const u0 = -a + .04 + sI * (w - .08) / 5, u1 = u0 + (w - .08) / 5, c = sI % 2 ? css(cream.t) : css(mix(tn.r, COOL, .15));
+      if (b.awnX) quad(c, a, u0, .22, a, u1, .22, a + .1, u1, .165, a + .1, u0, .165);
+      else quad(c, u0, a, .22, u1, a, .22, u1, a + .1, .165, u0, a + .1, .165);
+    }
+  }
+  /* tetto piano con parapetto e impianto */
+  gq(css(mix(tn.t, P.cream, .55)), -a + .05, -a + .05, a - .05, a - .05, h);
+  box(-.2, -.18, h, .2, .16, .07, T('#C9CED6'));
+  if (b.office) {
+    const X = px(.12, .1), Y0 = py(.12, .1, h), Y1 = py(.12, .1, h + .32);
+    ctx.strokeStyle = css(P.pole); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X, Y0); ctx.lineTo(X, Y1); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(X + 1, Y1 + 5, 6.5, 4.5, -.5, 0, 7); solid(css(T('#E9E4D8').l));
+    ctx.beginPath(); ctx.ellipse(X + 2, Y1 + 4, 4.2, 2.6, -.5, 0, 7); solid(css(T('#E9E4D8').r));
+  }
+}
+
+function drawFactA(b) {
+  const w = b.w, a = w / 2, h = .34, tn = T(b.col), roof = T('#D6DCE2'), r = .13, tw = w / 3, ch = T('#A3A3AF');
+  box(-a, -a, 0, w, w, h, tn);
+  wl(a, -.11, .11, 0, .2, css(mix(tn.r, COOL, .35)));
+  wl(a, -a + .05, -a + .2, .12, .22, winCol(b, 0)); wl(a, a - .2, a - .05, .12, .22, winCol(b, 1));
+  for (let c = 0; c < 3; c++) wr(a, -a + .06 + c * .22, -a + .2 + c * .22, .12, .22, winCol(b, 2 + c));
+  for (let i = 0; i < 3; i++) {
+    const x0 = -a + i * tw, x1 = x0 + tw;
+    quad(css(roof.t), x0, -a, h, x0, a, h, x1, a, h + r, x1, -a, h + r);
+    tri(css(tn.l), x0, a, h, x1, a, h, x1, a, h + r);
+    wr(x1, -a, a, h, h + r, winCol(b, 10 + i));
+    if (i === 0) { box(-.3, -.26, h + .03, .11, .11, .58, ch); box(-.31, -.27, h + .61, .13, .13, .1, T('#6E6E7C')); }
+  }
+}
+function drawFactB(b) {
+  const w = b.w, a = w / 2, h = .44, tn = T(b.col), st = T('#A3A3AF'), sd = T('#6E6E7C');
+  box(-a, -a, 0, w, w, h, tn);
+  wl(a, -a + .06, -a + .26, 0, .2, css(mix(tn.r, COOL, .35)));
+  for (let c = 0; c < 4; c++) { wl(a, -a + .06 + c * .16, -a + .17 + c * .16, .27, .37, winCol(b, c)); wr(a, -a + .06 + c * .16, -a + .17 + c * .16, .27, .37, winCol(b, 4 + c)); }
+  wr(a, -a + .06, a - .06, .06, .16, winCol(b, 9));
+  gq(css(mix(tn.t, P.cream, .4)), -a + .04, -a + .04, a - .04, a - .04, h);
+  cyl(-.24, -.2, h, .055, .6, st); cyl(-.24, -.2, h + .6, .062, .1, sd);
+  cyl(-.02, -.22, h, .055, .6, st); cyl(-.02, -.22, h + .6, .062, .1, sd);
+  box(-.08, .02, h, .34, .22, .07, T('#BFD3E0'));
+}
+function drawFactC(b) {
+  const a = b.w / 2, tn = T(b.col), tank = T('#E4E0D6');
+  box(-a, -a, 0, b.w, b.w, .04, T('#CFC9BB'));
+  cyl(-.16, -.15, .04, .185, .38, tank); cyl(-.16, -.15, .3, .19, .04, tn);
+  box(-.36, .14, .04, .24, .22, .2, tn); wl(.36, -.3, -.18, .1, .18, winCol(b, 0));
+  cyl(.17, .13, .04, .185, .3, tank); cyl(.17, .13, .22, .19, .04, tn);
+}
+const DRAW = { house: drawHouse, shop: drawShop, factA: drawFactA, factB: drawFactB, factC: drawFactC };
+for (const b of buildings) { b.k = b.cx + b.cy; b.draw = t => { const z = pop((t - b.t0) / .7); if (z <= 0) return; frame(b.cx, b.cy, 1 + .16 * clamp(1 - z, -.3, 1), z); DRAW[b.kind](b); }; }
+
+/* ---------- torre centrale ---------- */
+const TOWER_T0 = 21.2, CORAL = '#F0665A';
+const TPARTS = [.2, .5, 1.9, .12, .36, .4];
+function towerHeight(t) { let z = 0; for (let i = 0; i < TPARTS.length; i++) z += TPARTS[i] * pop((t - TOWER_T0 - i * .15) / .55); return z; }
+function drawTower(t) {
+  if (t < TOWER_T0) return;
+  const stone = T('#EDE5D2'), co = T(CORAL), cd = T('#D9524A'), tw = { seed: 999, litP: .9 };
+  let z0 = 0;
+  for (let i = 0; i < TPARTS.length; i++) {
+    const zs = pop((t - TOWER_T0 - i * .15) / .55);
+    if (zs <= 0) break;
+    frame(6, 6, 1 + .16 * clamp(1 - zs, -.3, 1), zs, z0);
+    if (i === 0) { box(-.55, -.55, 0, 1.1, 1.1, .2, stone); }
+    else if (i === 1) {
+      box(-.4, -.4, 0, .8, .8, .5, co);
+      wl(.4, -.08, .08, 0, .26, css(P.cream)); wr(.4, -.08, .08, 0, .26, css(mix(P.cream, COOL, .2)));
+      for (const u of [-.3, .18]) { wl(.4, u, u + .12, .14, .36, winCol(tw, u * 10 | 0)); wr(.4, u, u + .12, .14, .36, winCol(tw, 5 + (u * 10 | 0))); }
+    } else if (i === 2) {
+      box(-.28, -.28, 0, .56, .56, 1.9, co);
+      for (let rI = 0; rI < 8; rI++) for (const u of [-.19, .07]) {
+        const zz = .14 + rI * .21;
+        wl(.28, u, u + .12, zz, zz + .12, winCol(tw, 20 + rI * 2 + (u > 0 ? 1 : 0))); wr(.28, u, u + .12, zz, zz + .12, winCol(tw, 40 + rI * 2 + (u > 0 ? 1 : 0)));
+      }
+      wl(.28, -.28, .28, 1.82, 1.9, css(stone.l)); wr(.28, -.28, .28, 1.82, 1.9, css(stone.r));
+      wl(.28, -.28, .28, 0, .06, css(stone.l)); wr(.28, -.28, .28, 0, .06, css(stone.r));
+    } else if (i === 3) { box(-.42, -.42, 0, .84, .84, .12, stone); }
+    else if (i === 4) {
+      box(-.25, -.25, 0, .5, .5, .36, co);
+      wl(.25, -.21, .21, .08, .28, css(mix(P.glass, WARM, .25))); wr(.25, -.21, .21, .08, .28, css(P.glass));
+      wl(.25, -.01, .01, .08, .28, css(co.l)); wr(.25, -.01, .01, .08, .28, css(co.r));
+    } else {
+      const e = .31;
+      tri(css(cd.l), -e, e, 0, e, e, 0, 0, 0, .4); tri(css(cd.r), e, -e, 0, e, e, 0, 0, 0, .4);
+    }
+    z0 += TPARTS[i] * zs;
+  }
+  /* antenna e stella */
+  const sp = seg(t, TOWER_T0 + 1.05, .4);
+  if (sp > 0) {
+    frame(6, 6, 1, 1, z0);
+    const X = px(0, 0), Y0 = py(0, 0, 0), Y1 = py(0, 0, .42 * easeOut(sp));
+    ctx.strokeStyle = css(P.ink); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X, Y0); ctx.lineTo(X, Y1); ctx.stroke();
+    const ss = pop(seg(t, TOWER_T0 + 1.3, .7));
+    if (ss > 0) {
+      const cy = Y1 - 12, pulse = 1 + .08 * Math.sin(t * 6), R1 = 17 * ss * pulse, spin = Math.cos((t - TOWER_T0) * 2.4);
+      for (let k = 0; k < 2; k++) {   /* anelli che si allargano */
+        const q = ((t - TOWER_T0 - 1.4) * .8 + k * .5) % 1;
+        if (t > TOWER_T0 + 1.4) { ctx.strokeStyle = raw(P.goldD, (1 - q) * .7); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X, cy, 15 + q * 24, 0, 7); ctx.stroke(); }
+      }
+      const star = (R, c, sx) => {
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R * .46 : R; ctx.lineTo(X + Math.cos(a) * rr * sx, cy + Math.sin(a) * rr); }
+        ctx.closePath(); solid(c);
+      };
+      const sx = .35 + .65 * Math.abs(spin);
+      star(R1, css(spin > 0 ? P.gold : P.goldD), sx); ctx.strokeStyle = css(P.ink); ctx.lineWidth = 1.6; ctx.stroke(); star(R1 * .55, css(mix(P.gold, WARM, .55)), sx);
+    }
+  }
+}
+
+/* ---------- alberi, lampioni, fumo, veicoli ---------- */
+const TREE_G = ['#4FA36A', '#3F9462', '#5BB074', '#479B5C'];
+function drawTree(tr, t) {
+  const z = pop((t - tr.t0) / .6); if (z <= 0) return;
+  frame(tr.x, tr.y, tr.s * (1 + .16 * clamp(1 - z, -.3, 1)), tr.s * z);
+  const g = T(TREE_G[(tr.g * 4) | 0]), sway = Math.sin(t * 1.9 + tr.ph) * 1.6 + Math.sin(t * 3.1 + tr.ph * 2) * .6;
+  box(-.03, -.03, 0, .06, .06, .14, T('#8A5E3C'));
+  const X = px(0, 0);
+  if (tr.kind === 0) {   /* conifera a tre coni */
+    for (let i = 0; i < 3; i++) {
+      const zb = .1 + i * .15, zt = zb + .3 - i * .03, w = (.17 - i * .04) * FS * 1.2247 * K, ry = w * .5;
+      const xb = X + sway * (zb / .6), xt = X + sway * (zt / .6), Yb = py(0, 0, zb), Yt = py(0, 0, zt);
+      ctx.beginPath(); ctx.moveTo(xt, Yt); ctx.lineTo(xb - w, Yb); ctx.quadraticCurveTo(xb - w * .5, Yb + ry, xb, Yb + ry); ctx.closePath(); solid(css(g.l));
+      ctx.beginPath(); ctx.moveTo(xt, Yt); ctx.lineTo(xb + w, Yb); ctx.quadraticCurveTo(xb + w * .5, Yb + ry, xb, Yb + ry); ctx.closePath(); solid(css(g.r));
+    }
+  } else {               /* chioma tonda a tre toni */
+    const R0 = .2 * FS * K * (.4 + .6 * z), Y = py(0, 0, .34), xc = X + sway * .7;
+    ctx.beginPath(); ctx.arc(xc, Y, R0, 0, 7); solid(css(g.r));
+    ctx.beginPath(); ctx.arc(xc - R0 * .16, Y - R0 * .16, R0 * .82, 0, 7); solid(css(g.l));
+    ctx.beginPath(); ctx.arc(xc - R0 * .3 + sway * .15, Y - R0 * .36, R0 * .42, 0, 7); solid(css(g.t));
+  }
+}
+for (const tr of trees) tr.draw = t => drawTree(tr, t);
+
+let GLOW = null;
+function makeGlow() {
+  const g = document.createElement('canvas'); g.width = g.height = 64;
+  const c = g.getContext('2d'), gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,226,150,.95)'); gr.addColorStop(.3, 'rgba(255,206,120,.45)'); gr.addColorStop(1, 'rgba(255,190,90,0)');
+  c.fillStyle = gr; c.fillRect(0, 0, 64, 64); GLOW = g;
+}
+makeGlow();
+const lampOn = l => clamp((NI - .3 - l.h * .25) / .06);
+function drawLamp(l, t) {
+  const z = pop((t - l.t0) / .5); if (z <= 0) return;
+  frame(l.x, l.y, 1, z);
+  const X = px(0, 0), Y0 = py(0, 0, 0), Y1 = py(0, 0, .36), on = lampOn(l);
+  ctx.strokeStyle = css(P.pole); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X, Y0); ctx.lineTo(X, Y1); ctx.stroke();
+  if (on > 0) { ctx.globalAlpha = on * .9; ctx.drawImage(GLOW, X - 13, Y1 - 13, 26, 26); ctx.globalAlpha = 1; }
+  ctx.beginPath(); ctx.arc(X, Y1, 2.5, 0, 7); solid(on > .5 ? '#FFEBB0' : css(P.lampOff));
+}
+for (const l of lamps) l.draw = t => drawLamp(l, t);
+
+function drawPuff(X, Y, R) {
+  ctx.beginPath(); ctx.arc(X, Y, R, 0, 7); solid(css(P.smokeD));
+  ctx.beginPath(); ctx.arc(X - R * .14, Y - R * .16, R * .8, 0, 7); solid(css(P.smokeL));
+}
+function drawCar(c, p, t, sc) {
+  frame(p[0], p[1], sc, sc);
+  const a = p[2], ux = Math.cos(a), uy = Math.sin(a);
+  obox(0, 0, .025, .36, .18, .085, a, c.col);
+  obox(-ux * .025, -uy * .025, .11, .19, .15, .065, a, T('#4E6680'), c.col.t);
+  if (NI > .15) {
+    const vx = -uy, vy = ux, al = clamp((NI - .15) / .2);
+    if (ux + uy > -.2) for (const s of [-1, 1]) {
+      const X = px(ux * .18 + vx * .06 * s, uy * .18 + vy * .06 * s), Y = py(ux * .18 + vx * .06 * s, uy * .18 + vy * .06 * s, .07);
+      ctx.globalAlpha = al * .8; ctx.drawImage(GLOW, X - 7, Y - 7, 14, 14); ctx.globalAlpha = al;
+      ctx.fillStyle = '#FFF3C4'; ctx.beginPath(); ctx.arc(X, Y, 1.5, 0, 7); ctx.fill();
+    }
+    if (ux + uy < .2) for (const s of [-1, 1]) {
+      const X = px(-ux * .18 + vx * .06 * s, -uy * .18 + vy * .06 * s), Y = py(-ux * .18 + vx * .06 * s, -uy * .18 + vy * .06 * s, .07);
+      ctx.globalAlpha = al; ctx.fillStyle = '#FF5A4A'; ctx.beginPath(); ctx.arc(X, Y, 1.4, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+const TRAIN_N = 5, TRAIN_GAP = .74;
+function trainS(t) { const tau = Math.max(0, t - 10.2); return 2 + 2.7 * (tau - (1 - Math.exp(-tau * 1.4)) / 1.4); }
+function drawTrainCar(i, p, t, sc) {
+  frame(p[0], p[1], sc, sc);
+  const a = p[2], loco = i === 0, body = T(loco ? '#3C4A6B' : (i % 2 ? '#EFE8D8' : '#C9D6E2'));
+  obox(0, 0, .04, .64, .25, .2, a, body);
+  const wc = NI > .3 ? hex('#FFD772') : P.glass, wt = { t: wc, l: wc, r: mix(wc, COOL, NI > .3 ? .05 : .2) };
+  if (NI > .3) { const sv = NM0, s1 = NM1, s2 = NM2, a0 = NA0, a1 = NA1, a2 = NA2; NM0 = NM1 = NM2 = 1; NA0 = NA1 = NA2 = 0; obox(0, 0, .13, loco ? .3 : .52, .256, .07, a, wt, body.t); NM0 = sv; NM1 = s1; NM2 = s2; NA0 = a0; NA1 = a1; NA2 = a2; }
+  else obox(0, 0, .13, loco ? .3 : .52, .256, .07, a, wt, body.t);
+  obox(0, 0, .24, .56, .15, .03, a, T(loco ? '#F3E9D4' : '#8A93A6'));
+  if (loco && NI > .15) {
+    const ux = Math.cos(a), uy = Math.sin(a), X = px(ux * .32, uy * .32), Y = py(ux * .32, uy * .32, .12);
+    ctx.globalAlpha = clamp((NI - .15) / .2); ctx.drawImage(GLOW, X - 11, Y - 11, 22, 22); ctx.globalAlpha = 1;
+  }
+}
+function drawBoat(p, t, i) {
+  frame(p[0], p[1], 1, 1, -.22 + Math.sin(t * 2.2 + i * 2) * .012);
+  const a = p[2], ux = Math.cos(a), uy = Math.sin(a);
+  obox(0, 0, 0, .36, .13, .06, a, T(i === 1 ? '#3C4A6B' : '#F3EEE2'));
+  const X = px(ux * .04, uy * .04), Yb = py(ux * .04, uy * .04, .06), Yt = py(ux * .04, uy * .04, .5);
+  const bx = px(-ux * .17, -uy * .17), by = py(-ux * .17, -uy * .17, .1), fx = px(ux * .19, uy * .19), fy = py(ux * .19, uy * .19, .08);
+  ctx.beginPath(); ctx.moveTo(X, Yt); ctx.lineTo(bx, by); ctx.lineTo(X, Yb - 2); ctx.closePath(); solid(css(T(i === 1 ? '#F3EEE2' : '#F6D9C8').l));
+  ctx.beginPath(); ctx.moveTo(X, Yt + 3); ctx.lineTo(fx, fy); ctx.lineTo(X, Yb - 2); ctx.closePath(); solid(css(T('#FFFFFF').r));
+  ctx.strokeStyle = css(P.ink); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X, Yb); ctx.lineTo(X, Yt); ctx.stroke();
+}
+
+/* ---------- ombre morbide: livello a bassa risoluzione, ingrandito con filtro ---------- */
+const shC = document.createElement('canvas'); shC.width = W / 4; shC.height = H / 4;
+const sx2 = shC.getContext('2d');
+function shHex(cx, cy, a, hz) {
+  const dx = .42 * hz, dy = -.22 * hz, x0 = cx - a, y0 = cy - a, x1 = cx + a, y1 = cy + a;
+  const pts = [x0, y1, x1, y1, x1 + dx, y1 + dy, x1 + dx, y0 + dy, x0 + dx, y0 + dy, x0, y0];
+  sx2.beginPath();
+  for (let i = 0; i < 12; i += 2) sx2.lineTo(px(pts[i], pts[i + 1]), py(pts[i], pts[i + 1], 0));
+  sx2.closePath(); sx2.fill();
+}
+function shDisc(x, y, r) { sx2.beginPath(); sx2.ellipse(px(x, y), py(x, y, 0), r * 1.2247 * K, r * .7071 * K, 0, 0, 7); sx2.fill(); }
+let boardShadow = null;
+function makeBoardShadow() {
+  const c = document.createElement('canvas'); c.width = W / 8; c.height = H / 8;
+  const g = c.getContext('2d'); g.setTransform(1 / 8, 0, 0, 1 / 8, 0, 0); g.fillStyle = '#2A2440';
+  frame(0, 0);
+  g.beginPath();
+  for (const p of [[-1.9, -1.9], [13.9, -1.9], [13.9, 13.9], [-1.9, 13.9]]) g.lineTo(px(p[0], p[1]), py(p[0], p[1], -1.5));
+  g.closePath(); g.fill();
+  const d = document.createElement('canvas'); d.width = W / 2; d.height = H / 2;
+  const g2 = d.getContext('2d'); g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high';
+  g2.drawImage(c, 0, 0, d.width, d.height);
+  boardShadow = d;
+}
+makeBoardShadow();
+
+/* ---------- elementi fissi di scena ---------- */
+const SR = rng(77);
+const stars = []; for (let i = 0; i < 90; i++) stars.push({ x: SR() * W, y: SR() * H, r: .6 + SR() * 1.1, ph: SR() * 7 });
+const waves = [];
+while (waves.length < 34) {
+  const x = -1.5 + SR() * 15, y = -1.5 + SR() * 15;
+  if (x > -.95 && x < 12.95 && y > -.95 && y < 12.95) continue;
+  waves.push({ x, y, ph: SR() * 7, front: x > 12.6 || y > 12.6 });
+}
+const ROADS = []; for (let i = 0; i < 4; i++) { ROADS.push({ ax: 0, c: nodeXY(i), t0: 4 + i * .28 }); ROADS.push({ ax: 1, c: nodeXY(i), t0: 4.14 + i * .28 }); }
+const CURSOR = [[3, 3], [6, 2], [9, 5], [8, 8], [5, 9], [2, 6], [6, 6], [6, 6]];
+const LABELS = [
+  { x: 5.58, y: 6.42, z: 2.66, ex: 548, ey: 190, dir: -1, text: 'Vede e sente', t0: 22.1 },
+  { x: 6.5, y: 2.5, z: .44, ex: 862, ey: 214, dir: 1, text: 'Lavora per ore', t0: 22.4 },
+  { x: 9.5, y: 5.5, z: 1.25, ex: 1002, ey: 442, dir: 1, text: 'Codice per il web', t0: 22.7 }
+];
+const PHASES = [[0, 'Terreno e griglia'], [4, 'Strade e zone'], [10, 'La città si anima'], [16, 'Giorno e notte'], [21, 'La torre']];
+
+function nightAt(t) { return t < 16 ? 0 : t < 17.6 ? ease((t - 16) / 1.6) : t < 19.9 ? 1 : t < 21.3 ? 1 - ease((t - 19.9) / 1.4) : 0; }
+function hourAt(t) {
+  const k = [[0, 8], [16, 14.5], [17.6, 21], [19.9, 28.5], [21.3, 32.5], [25, 33.6]];
+  for (let i = 1; i < k.length; i++) if (t <= k[i][0]) return lerp(k[i - 1][1], k[i][1], (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]));
+  return 33.6;
+}
+function popAt(t) {
+  if (t < 10) return 0;
+  if (t < 16) return 41800 * easeOut((t - 10) / 6) * (.35 + .65 * (t - 10) / 6);
+  if (t < 21.6) return 41800 + 4300 * (t - 16) / 5.6;
+  return 46100 + 5900 * easeOut(clamp((t - 21.6) / 2.2));
+}
+
+/* ---------- testo ---------- */
+function tText(s, x, y, sp, align) {
+  let w = -sp; const ws = [];
+  for (const ch of s) { const m = ctx.measureText(ch).width; ws.push(m); w += m + sp; }
+  let cx = align === 'r' ? x - w : align === 'c' ? x - w / 2 : x, i = 0;
+  ctx.textAlign = 'left';
+  for (const ch of s) { ctx.fillText(ch, cx, y); cx += ws[i++] + sp; }
+  return w;
+}
+function isoChip(x, y, s, tn) {
+  const dx = s * .866, dy = s * .5;
+  const f = (c, pts) => { ctx.beginPath(); for (let i = 0; i < pts.length; i += 2) ctx.lineTo(x + pts[i], y + pts[i + 1]); ctx.closePath(); solid(c); };
+  f(css(tn.l), [-dx, -dy, 0, 0, 0, s, -dx, s - dy]); f(css(tn.r), [dx, -dy, 0, 0, 0, s, dx, s - dy]); f(css(tn.t), [0, -2 * dy, dx, -dy, 0, 0, -dx, -dy]);
+}
+
+/* =====================================================================
+   FOTOGRAMMA
+   ===================================================================== */
+const dyn = [];
+function render(t) {
+  const n = nightAt(t);
+  setNight(n);
+  const bg = mix(P.bgDay, P.bgNight, n), bgS = raw(bg), inkUI = mix(P.ink, hex('#ECE6D6'), n), inkS = raw(inkUI);
+  if (render.lastBg !== bgS) { document.body.style.background = bgS; render.lastBg = bgS; }
+  ctx.setTransform(SC, 0, 0, SC, 0, 0);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+  ctx.fillStyle = bgS; ctx.fillRect(0, 0, W, H);
+  frame(0, 0);
+
+  /* reticolo di punti isometrico e stelle */
+  ctx.fillStyle = raw(mix(P.dot, hex('#2A3157'), n));
+  ctx.beginPath();
+  for (let m = -20; m <= 20; m++) for (let q = -19; q <= 19; q++) if (((m + q) & 1) === 0) ctx.rect(CX + m * C30 * K - 1, CY + q * K / 2 - 1, 2, 2);
+  ctx.fill();
+  if (n > 0) for (const s of stars) {
+    ctx.globalAlpha = n * (.45 + .55 * Math.sin(t * 3 + s.ph) ** 2); ctx.fillStyle = '#F6F0D8';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  /* ombra della tavola, lastra d'acqua con strati in sezione */
+  ctx.globalAlpha = .2 * (1 - .5 * n); ctx.drawImage(boardShadow, 0, 0, W, H); ctx.globalAlpha = 1;
+  const wa = -1.6, wb = 13.6, wz = -.22;
+  const band = (z0, z1, c) => {
+    quad(css(c), wa, wb, z0, wb, wb, z0, wb, wb, z1, wa, wb, z1);
+    quad(css(mix(c, COOL, .2)), wb, wa, z0, wb, wb, z0, wb, wb, z1, wb, wa, z1);
+  };
+  band(-1.02, -.9, P.rock); band(-.9, -.76, P.seabed); band(-.76, -.5, P.waterDeep); band(-.5, wz, mix(P.water, P.waterDeep, .45));
+  gq(css(P.water), wa, wa, wb, wb, wz);
+  /* schiuma che respira e onde */
+  const fo = .09 + .035 * Math.sin(t * 1.7);
+  gq(css(P.foam), -.6 - fo, -.6 - fo, 12.6 + fo, 12.6 + fo, wz);
+  ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+  for (const w of waves) {
+    const X = px(w.x, w.y) + Math.sin(t * .8 + w.ph) * 5, Y = py(w.x, w.y, wz), a = .35 + .45 * Math.sin(t * 1.6 + w.ph) ** 2, L = 5 + 2 * Math.sin(t * 1.3 + w.ph);
+    ctx.strokeStyle = css(P.foam, a); ctx.beginPath(); ctx.moveTo(X - L, Y); ctx.quadraticCurveTo(X, Y - 2.5, X + L, Y); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  /* barche dietro l'isola */
+  const boats = [];
+  for (let i = 0; i < 3; i++) { const p = SEA.at(6 + i * SEA.len / 3 + t * .55); boats.push(p); if (!(p[0] > 12.6 || p[1] > 12.6)) drawBoat(p, t, i); }
+  frame(0, 0);
+
+  /* isola */
+  const ia = -.6, ib = 12.6;
+  quad(css(P.sand), ia, ib, wz, ib, ib, wz, ib, ib, -.06, ia, ib, -.06); quad(css(mix(P.sand, COOL, .2)), ib, ia, wz, ib, ib, wz, ib, ib, -.06, ib, ia, -.06);
+  quad(css(P.grassEdge), ia, ib, -.06, ib, ib, -.06, ib, ib, 0, ia, ib, 0); quad(css(mix(P.grassEdge, COOL, .2)), ib, ia, -.06, ib, ib, -.06, ib, ib, 0, ib, ia, 0);
+  gq(css(P.grass), ia, ia, ib, ib);
+
+  /* scacchiera tenue e griglia che si disegna */
+  const ga = seg(t, .4, 1.2);
+  if (ga > 0) {
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) if ((i + j) & 1) {
+      ctx.moveTo(px(i, j), py(i, j, 0)); ctx.lineTo(px(i + 1, j), py(i + 1, j, 0)); ctx.lineTo(px(i + 1, j + 1), py(i + 1, j + 1, 0)); ctx.lineTo(px(i, j + 1), py(i, j + 1, 0)); ctx.closePath();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,' + (.085 * ga * (1 - .6 * n)) + ')'; ctx.fill();
+    ctx.strokeStyle = css(P.grid, .6 * lerp(1, .5, seg(t, 6, 2))); ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const p1 = ease(seg(t, .5 + i * .08, 1)), p2 = ease(seg(t, .7 + i * .08, 1));
+      if (p1 > 0) { ctx.moveTo(px(0, i), py(0, i, 0)); ctx.lineTo(px(12 * p1, i), py(12 * p1, i, 0)); }
+      if (p2 > 0) { ctx.moveTo(px(i, 12), py(i, 12, 0)); ctx.lineTo(px(i, 12 - 12 * p2), py(i, 12 - 12 * p2, 0)); }
+    }
+    ctx.stroke();
+  }
+
+  /* cursore di rilievo (0-4 s) */
+  if (t > 2.1 && t < 4.3) {
+    const u = (t - 2.1) / .3, i = Math.min(Math.floor(u), CURSOR.length - 2), f = easeOut(clamp(u - i)), a = CURSOR[i], b = CURSOR[i + 1];
+    const x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f), al = Math.min(seg(t, 2.1, .2), 1 - seg(t, 4, .3)), g = .04 + .03 * Math.sin(t * 9);
+    ctx.strokeStyle = raw(P.ink, al); ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(px(x - g, y - g), py(x - g, y - g, 0)); ctx.lineTo(px(x + 1 + g, y - g), py(x + 1 + g, y - g, 0)); ctx.lineTo(px(x + 1 + g, y + 1 + g), py(x + 1 + g, y + 1 + g, 0)); ctx.lineTo(px(x - g, y + 1 + g), py(x - g, y + 1 + g, 0)); ctx.closePath(); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = raw(P.ink, al * .1); ctx.fill();
+  }
+
+  /* lotti di zona */
+  if (t > 6) {
+    for (let by = 0; by < 3; by++) for (let bx = 0; bx < 3; bx++) {
+      const z = ZONE[by][bx], x0 = BLOCK0[bx], y0 = BLOCK0[by], col = z === 'R' ? P.zoneR : z === 'C' ? P.zoneC : z === 'I' ? P.zoneI : P.plaza;
+      let pb = 0;
+      for (let dj = 0; dj < 2; dj++) for (let di = 0; di < 2; di++) {
+        const i = x0 + di, j = y0 + dj, p = easeOut(seg(t, 6 + (i + j) * .028, .4)); if (p <= 0) continue;
+        pb = Math.max(pb, p);
+        const m = z === 'T' ? (1 - p) * .5 : .03 + (1 - p) * .47, park = i === 5 && j === 9;
+        gq(css(park ? P.park : col), i + m, j + m, i + 1 - m, j + 1 - m);
+        if (park && p >= 1) { ctx.beginPath(); ctx.ellipse(px(5.52, 9.55), py(5.52, 9.55, 0), .2 * 1.2247 * K, .2 * .7071 * K, 0, 0, 7); solid(css(P.water)); }
+      }
+      if (pb > 0) {
+        ctx.strokeStyle = css(P.ink, .42 * pb); ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(px(x0, y0), py(x0, y0, 0)); ctx.lineTo(px(x0 + 2, y0), py(x0 + 2, y0, 0)); ctx.lineTo(px(x0 + 2, y0 + 2), py(x0 + 2, y0 + 2, 0)); ctx.lineTo(px(x0, y0 + 2), py(x0, y0 + 2, 0)); ctx.closePath(); ctx.stroke();
+        if (z === 'T') { ctx.beginPath(); ctx.ellipse(px(6, 6), py(6, 6, 0), .62 * 1.2247 * K * pb, .62 * .7071 * K * pb, 0, 0, 7); ctx.stroke(); }
+        ctx.setLineDash([]);
+      }
+    }
+  }
+
+  /* strade che si disegnano: marciapiede, asfalto, tratteggio, linea guida */
+  if (t > 4) {
+    for (let pass = 0; pass < 3; pass++) for (const r of ROADS) {
+      const p = ease(seg(t, r.t0, 1.05)); if (p <= 0) continue;
+      const hw = pass === 0 ? .5 : .36, a0 = pass === 0 ? 1 : 1.14, a1 = pass === 0 ? lerp(1, 11, p) : lerp(1.14, 10.86, p);
+      const Q = (c, u0, u1, v0, v1) => r.ax === 0 ? gq(c, u0, v0, u1, v1) : gq(c, v0, u0, v1, u1);
+      if (pass < 2) Q(css(pass === 0 ? P.walk : P.road), a0, a1, r.c - hw, r.c + hw);
+      else {
+        const dc = css(P.dash);
+        for (let kx = 0; kx < 3; kx++) for (let d = 0; d < 5; d++) {
+          const u0 = nodeXY(kx) + .6 + d * .4, u1 = Math.min(u0 + .2, a1);
+          if (u1 > u0) Q(dc, u0, u1, r.c - .016, r.c + .016);
+        }
+        for (let kx = 0; kx < 4; kx++) for (const sgn of [-1, 1]) {   /* linee d'arresto */
+          const u = nodeXY(kx) + sgn * .44; if (u < 1.2 || u > 10.8 || u > a1) continue;
+          Q(dc, u - .02, u + .02, sgn > 0 ? r.c - .34 : r.c + .02, sgn > 0 ? r.c - .02 : r.c + .34);
+        }
+        if (p < 1) {   /* la linea d'inchiostro precede la strada */
+          const h1 = Math.min(a1 + .9, 10.86), P1 = r.ax === 0 ? [a1, r.c] : [r.c, a1], P2 = r.ax === 0 ? [h1, r.c] : [r.c, h1];
+          ctx.strokeStyle = raw(P.ink); ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(px(P1[0], P1[1]), py(P1[0], P1[1], 0)); ctx.lineTo(px(P2[0], P2[1]), py(P2[0], P2[1], 0)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(px(P2[0], P2[1]), py(P2[0], P2[1], 0), 3.5, 0, 7); ctx.fillStyle = raw(P.paper); ctx.fill(); ctx.stroke();
+        }
+      }
+    }
+  }
+
+  /* anello dei binari */
+  const tp = ease(seg(t, 5, 1.5));
+  if (tp > 0) {
+    const L = TRACK.len * tp, s0 = TRACK.len - 8, step = .2, pts = [];
+    for (let s = 0; s <= L + 1e-6; s += step) pts.push(TRACK.at(s0 + Math.min(s, L)));
+    const strip = (off0, off1, c) => {
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) { const p = pts[i], nx = -Math.sin(p[2]), ny = Math.cos(p[2]); ctx.lineTo(px(p[0] + nx * off0, p[1] + ny * off0), py(p[0] + nx * off0, p[1] + ny * off0, 0)); }
+      for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i], nx = -Math.sin(p[2]), ny = Math.cos(p[2]); ctx.lineTo(px(p[0] + nx * off1, p[1] + ny * off1), py(p[0] + nx * off1, p[1] + ny * off1, 0)); }
+      ctx.closePath(); solid(c);
+    };
+    strip(-.21, .21, css(P.ballast));
+    ctx.strokeStyle = css(P.sleeper); ctx.lineWidth = 2; ctx.beginPath();
+    for (const p of pts) { const nx = -Math.sin(p[2]), ny = Math.cos(p[2]); ctx.moveTo(px(p[0] - nx * .16, p[1] - ny * .16), py(p[0] - nx * .16, p[1] - ny * .16, 0)); ctx.lineTo(px(p[0] + nx * .16, p[1] + ny * .16), py(p[0] + nx * .16, p[1] + ny * .16, 0)); }
+    ctx.stroke();
+    strip(-.115, -.085, css(P.rail)); strip(.085, .115, css(P.rail));
+    if (tp < 1) { const p = pts[pts.length - 1]; ctx.beginPath(); ctx.arc(px(p[0], p[1]), py(p[0], p[1], 0), 3.5, 0, 7); ctx.fillStyle = raw(P.paper); ctx.fill(); ctx.strokeStyle = raw(P.ink); ctx.lineWidth = 2; ctx.stroke(); }
+  }
+
+  /* veicoli di questo fotogramma */
+  dyn.length = 0;
+  const carP = [];
+  if (t >= SIM_T0) {
+    for (const c of CARS) {
+      const sc = pop((t - SIM_T0 - c.id * .06) / .5); if (sc <= 0) continue;
+      const p = carAt(c, t); carP.push(p);
+      dyn.push({ k: p[0] + p[1] + .001, draw: () => drawCar(c, p, t, sc) });
+    }
+    const s = trainS(t);
+    for (let i = 0; i < TRAIN_N; i++) {
+      const sc = pop((t - 10 - i * .12) / .5); if (sc <= 0) continue;
+      const p = TRACK.at(s - i * TRAIN_GAP);
+      carP.push(p);
+      dyn.push({ k: p[0] + p[1] + .001, draw: () => drawTrainCar(i, p, t, sc) });
+    }
+    for (const c of chimneys) {
+      const per = .42, life = 2.9, k0 = Math.floor((t - 10 - c.ph * per) / per);
+      for (let k = k0; k > k0 - 7; k--) {
+        const born = 10 + c.ph * per + k * per, a = t - born;
+        if (born < 10 || a < 0 || a > life) continue;
+        const u = a / life, drift = a * .11 + Math.sin(a * 2.3 + k) * .04, zz = c.z + .05 + a * .5 - u * u * .25;
+        const R = (.07 + .085 * Math.sqrt(u)) * K * (u < .12 ? u / .12 : u > .7 ? (1 - u) / .3 : 1);
+        dyn.push({ k: c.x + c.y + .45 + k * 1e-5, draw: () => { frame(0, 0); drawPuff(px(c.x + drift, c.y - drift), py(c.x + drift, c.y - drift, zz), R); } });
+      }
+    }
+  }
+
+  /* ombre morbide a terra */
+  sx2.setTransform(1, 0, 0, 1, 0, 0); sx2.clearRect(0, 0, shC.width, shC.height); sx2.setTransform(.25, 0, 0, .25, 0, 0); sx2.fillStyle = '#1E1838';
+  frame(0, 0);
+  for (const b of buildings) { const z = pop((t - b.t0) / .7); if (z > 0) shHex(b.cx, b.cy, b.w / 2, b.h * z); }
+  for (const tr of trees) { const z = pop((t - tr.t0) / .6); if (z > 0) shDisc(tr.x + .09, tr.y - .05, .15 * tr.s * z); }
+  if (t > TOWER_T0) shHex(6, 6, .4, towerHeight(t) * .8);
+  for (const p of carP) shDisc(p[0] + .04, p[1] - .02, .13);
+  ctx.globalAlpha = .26 * (1 - .7 * n); ctx.imageSmoothingEnabled = true; ctx.drawImage(shC, 0, 0, W, H); ctx.globalAlpha = 1;
+
+  /* luci a terra: aloni dei lampioni e fasci dei fari */
+  if (n > .05) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const l of lamps) { const on = lampOn(l); if (on <= 0) continue; ctx.globalAlpha = on * .55; ctx.drawImage(GLOW, px(l.x, l.y) - 44, py(l.x, l.y, 0) - 22, 88, 44); }
+    const hl = clamp((n - .15) / .2);
+    if (hl > 0) for (let i = 0; i < carP.length; i++) {
+      if (i >= CARS.length && i !== CARS.length) continue;   /* tra i vagoni solo la locomotiva */
+      const p = carP[i], ux = Math.cos(p[2]), uy = Math.sin(p[2]), vx = -uy, vy = ux, f = i < CARS.length ? .18 : .33;
+      for (let q = 0; q < 2; q++) {
+        const len = q ? .55 : .95, wd = q ? .14 : .3;
+        ctx.globalAlpha = hl * (q ? .22 : .16); ctx.fillStyle = '#FFE9A8';
+        ctx.beginPath();
+        ctx.moveTo(px(p[0] + ux * f + vx * .06, p[1] + uy * f + vy * .06), py(p[0] + ux * f + vx * .06, p[1] + uy * f + vy * .06, 0));
+        ctx.lineTo(px(p[0] + ux * (f + len) + vx * wd, p[1] + uy * (f + len) + vy * wd), py(p[0] + ux * (f + len) + vx * wd, p[1] + uy * (f + len) + vy * wd, 0));
+        ctx.lineTo(px(p[0] + ux * (f + len) - vx * wd, p[1] + uy * (f + len) - vy * wd), py(p[0] + ux * (f + len) - vx * wd, p[1] + uy * (f + len) - vy * wd, 0));
+        ctx.lineTo(px(p[0] + ux * f - vx * .06, p[1] + uy * f - vy * .06), py(p[0] + ux * f - vx * .06, p[1] + uy * f - vy * .06, 0));
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* oggetti ordinati per profondità (x + y), poi disegnati da dietro in avanti */
+  const items = STATIC.concat(dyn);
+  items.sort((a, b) => a.k - b.k);
+  for (const it of items) it.draw(t);
+  frame(0, 0);
+  for (let i = 0; i < 3; i++) if (boats[i][0] > 12.6 || boats[i][1] > 12.6) drawBoat(boats[i], t, i);
+  frame(0, 0);
+
+  drawUI(t, n, bgS, inkS, inkUI);
+
+  /* dissolvenza di apertura e chiusura */
+  const fade = Math.max(1 - seg(t, 0, .7), seg(t, 24.25, .7));
+  if (fade > 0) { ctx.globalAlpha = ease(fade); ctx.fillStyle = raw(P.bgDay); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+const STATIC = buildings.concat(trees, lamps, [{ k: 12, draw: drawTower }]);
+
+/* ---------- interfaccia infografica ---------- */
+function drawUI(t, n, bgS, inkS, inkUI) {
+  ctx.textBaseline = 'alphabetic';
+  /* titolo */
+  ctx.font = '600 56px ' + FONT;
+  const title = 'ASTRAPOLI'; let x = 48;
+  for (let i = 0; i < title.length; i++) {
+    const p = seg(t, .9 + i * .09, .45), w = ctx.measureText(title[i]).width;
+    if (p > 0) { ctx.globalAlpha = Math.min(1, p * 2.5); ctx.fillStyle = inkS; ctx.textAlign = 'left'; ctx.fillText(title[i], x, 88 + (1 - backOut(p)) * 22); }
+    x += w + 6.5;
+  }
+  ctx.globalAlpha = 1;
+  const rp = ease(seg(t, 1.7, .6));
+  if (rp > 0) { ctx.strokeStyle = inkS; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(50, 102); ctx.lineTo(50 + (x - 56) * rp, 102); ctx.stroke(); }
+  const sp = seg(t, 2.1, .6);
+  if (sp > 0) {
+    ctx.globalAlpha = sp; ctx.fillStyle = inkS; ctx.font = '500 12px ' + FONT;
+    tText('CITTÀ ISOMETRICA · PIANO REGOLATORE N. 1', 50, 122, 2.2);
+    /* fase corrente e barra del tempo */
+    let ph = 0; for (let i = 0; i < PHASES.length; i++) if (t >= PHASES[i][0]) ph = i;
+    const pa = Math.min(1, (t - PHASES[ph][0]) / .35);
+    ctx.globalAlpha = sp * pa; ctx.font = '600 15px ' + FONT;
+    ctx.fillText('0' + (ph + 1), 50, 160 - (1 - pa) * 5);
+    ctx.font = '400 15px ' + FONT; ctx.fillText(PHASES[ph][1], 78, 160 - (1 - pa) * 5);
+    ctx.globalAlpha = sp;
+    for (let i = 0; i < PHASES.length; i++) {
+      const a = PHASES[i][0], b = i < 4 ? PHASES[i + 1][0] : LOOP, x0 = 50 + a * 9.2, x1 = 50 + b * 9.2 - 3;
+      ctx.fillStyle = raw(inkUI, .2); ctx.fillRect(x0, 136, x1 - x0, 4);
+      const f = clamp((t - a) / (b - a)); if (f > 0) { ctx.fillStyle = inkS; ctx.fillRect(x0, 136, (x1 - x0) * f, 4); }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* contatore abitanti con pittogrammi */
+  const cp = seg(t, 9.6, .5);
+  if (cp > 0) {
+    const pv = popAt(t), shown = Math.round(pv / 10) * 10, RX = 1236;
+    ctx.globalAlpha = cp; ctx.fillStyle = inkS;
+    ctx.font = '600 13px ' + FONT; tText('ABITANTI', RX, 58, 3, 'r');
+    ctx.font = '400 46px ' + FONT; ctx.textAlign = 'right';
+    ctx.fillText(shown.toLocaleString('it-IT').replace(/\u00a0/g, '.'), RX, 106);
+    const filled = pv / 5000;
+    for (let i = 0; i < 11; i++) {
+      const X = RX - 11 * 15 + i * 15 + 8, Y = 124, f = clamp(filled - i), s = f > 0 ? backOut(Math.min(1, f * 1.5)) : 0;
+      ctx.fillStyle = raw(inkUI, .18);
+      ctx.beginPath(); ctx.arc(X, Y, 2.8, 0, 7); ctx.moveTo(X - 4, Y + 13); ctx.lineTo(X - 3, Y + 4.5); ctx.lineTo(X + 3, Y + 4.5); ctx.lineTo(X + 4, Y + 13); ctx.closePath(); ctx.fill();
+      if (s > 0) {
+        ctx.fillStyle = i === 10 ? css(hex(CORAL)) : inkS; ctx.save(); ctx.translate(X, Y + 13); ctx.scale(s, s); ctx.translate(-X, -Y - 13);
+        ctx.beginPath(); ctx.arc(X, Y, 2.8, 0, 7); ctx.moveTo(X - 4, Y + 13); ctx.lineTo(X - 3, Y + 4.5); ctx.lineTo(X + 3, Y + 4.5); ctx.lineTo(X + 4, Y + 13); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+    }
+    ctx.fillStyle = inkS; ctx.font = '400 11px ' + FONT; tText('= 5.000  ·  ANNO ' + (1990 + Math.floor(clamp((t - 4) / 21) * 9)), RX, 156, 1.6, 'r');
+    ctx.globalAlpha = 1;
+  }
+
+  /* legenda delle zone */
+  const LG = [['Residenziale', '#5DAE6B'], ['Commerciale', '#4F8FD6'], ['Industriale', '#EDB93C']];
+  const lg = seg(t, 5.9, .4);
+  if (lg > 0) { ctx.globalAlpha = lg; ctx.fillStyle = inkS; ctx.font = '600 12px ' + FONT; tText('ZONE', 50, 588, 3); ctx.strokeStyle = inkS; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(50, 596); ctx.lineTo(50 + 118 * ease(lg), 596); ctx.stroke(); ctx.globalAlpha = 1; }
+  for (let i = 0; i < 3; i++) {
+    const p = seg(t, 6.45 + i * 1.08, .45); if (p <= 0) continue;
+    const y = 620 + i * 27, s = backOut(p);
+    isoChip(60, y - 4, 9 * s, T(LG[i][1]));
+    ctx.globalAlpha = p; ctx.fillStyle = inkS; ctx.font = '400 16px ' + FONT; ctx.textAlign = 'left'; ctx.fillText(LG[i][0], 80, y + 5); ctx.globalAlpha = 1;
+  }
+
+  /* quadrante giorno-notte */
+  const dp = seg(t, 2.4, .6);
+  if (dp > 0) {
+    const hr = hourAt(t), cx = 1178, cy = 664, R = 44;
+    ctx.globalAlpha = dp; ctx.strokeStyle = inkS; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - R - 12, cy); ctx.lineTo(cx + R + 12, cy); ctx.stroke();
+    ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, 0); ctx.stroke(); ctx.setLineDash([]);
+    const h24 = hr % 24, day = h24 >= 6 && h24 < 18, u = day ? (h24 - 6) / 12 : ((h24 + 6) % 24) / 12, a = Math.PI * (1 - u);
+    const X = cx + Math.cos(a) * R, Y = cy - Math.sin(a) * R;
+    if (day) {
+      ctx.fillStyle = raw(P.gold); ctx.beginPath(); ctx.arc(X, Y, 8, 0, 7); ctx.fill(); ctx.strokeStyle = inkS; ctx.lineWidth = 2; ctx.stroke();
+      for (let k = 0; k < 8; k++) { const q = k * Math.PI / 4 + t * .6; ctx.beginPath(); ctx.moveTo(X + Math.cos(q) * 11, Y + Math.sin(q) * 11); ctx.lineTo(X + Math.cos(q) * 15, Y + Math.sin(q) * 15); ctx.stroke(); }
+    } else {
+      ctx.fillStyle = '#F4EFD8'; ctx.beginPath(); ctx.arc(X, Y, 8, 0, 7); ctx.fill();
+      ctx.fillStyle = bgS; ctx.beginPath(); ctx.arc(X + 4, Y - 3, 6.5, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = inkS; ctx.font = '600 12px ' + FONT;
+    const hh = Math.floor(h24), mm = Math.floor((h24 - hh) * 6) * 10;
+    tText('ORE ' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm, cx, 688, 2.5, 'c');
+    ctx.globalAlpha = 1;
+  }
+
+  /* etichette infografiche: punto, filo, regolo, testo */
+  for (const L of LABELS) {
+    const p = t - L.t0; if (p <= 0) continue;
+    frame(0, 0);
+    const ax = px(L.x, L.y), ay = py(L.x, L.y, L.z);
+    const a = clamp(p / .2), b = ease(clamp((p - .12) / .35)), c = ease(clamp((p - .42) / .35)), d = clamp((p - .6) / .4);
+    ctx.font = '600 20px ' + FONT;
+    const tw = ctx.measureText(L.text).width, lx = lerp(ax, L.ex, b), ly = lerp(ay, L.ey, b), rx = L.ex + L.dir * (tw + 14) * c;
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass ? inkS : bgS; ctx.lineWidth = pass ? 2 : 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(lx, ly); if (c > 0) ctx.lineTo(rx, L.ey); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    if (d > 0) {
+      const tx = L.dir > 0 ? L.ex + 8 : L.ex - 8 - tw;
+      ctx.save(); ctx.beginPath(); ctx.rect(L.dir > 0 ? tx - 6 : tx + tw + 6 - (tw + 12) * d, L.ey - 34, (tw + 12) * d, 32); ctx.clip();
+      ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.strokeStyle = bgS; ctx.lineWidth = 7; ctx.strokeText(L.text, tx, L.ey - 9);
+      ctx.fillStyle = inkS; ctx.fillText(L.text, tx, L.ey - 9); ctx.restore();
+    }
+    const r = 5 * backOut(a);
+    ctx.beginPath(); ctx.arc(ax, ay, r, 0, 7); ctx.fillStyle = raw(P.paper); ctx.fill(); ctx.strokeStyle = inkS; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+
+/* ---------- ciclo ---------- */
+const q = new URLSearchParams(location.search);
+const fixedT = q.has('t') ? parseFloat(q.get('t')) : null;
+let paused = false, tNow = 0, last = performance.now();
+addEventListener('keydown', e => { if (e.code === 'Space') { paused = !paused; e.preventDefault(); } });
+function tick(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (fixedT != null) tNow = fixedT; else if (!paused) tNow = (tNow + dt) % LOOP;
+  render(tNow);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+Crea un'animazione web di 15 secondi di un incontro tra due lottatori in stile picchiaduro 2.5D anni 90: arena vista di lato con profondità (pavimento in prospettiva, sfondo a strati), barre dell'energia in alto. Parte da sola e va in loop. Non è giocabile: è una coreografia animata.
+
+TECNOLOGIA
+- pixelfx per lo stile pixel e gli effetti retro: https://github.com/patch-gg/pixelfx
+- matter-js per la fisica: https://github.com/liabru/matter-js
+Leggi i README. Usa matter-js per gravità, cadute, rimbalzi e urti negli scontri (corpi dei lottatori, detriti, oggetti dell'arena). Progetto minimo con server statico locale e comandi di avvio nel README.
+
+PERSONAGGI E ARENA (originali, nessun personaggio esistente)
+- "Nova": lottatrice con tuta blu e stella sul petto, veloce.
+- "Granito": lottatore massiccio con armatura grigia a blocchi, lento e potente.
+- Arena: tetto di un grattacielo al tramonto, con casse e barili.
+
+SEQUENZA
+- 0-2 s: scritta "ROUND 1" poi "VIA!".
+- 2-6 s: scambio di colpi, ogni colpo andato a segno fa scintille e scala la barra.
+- 6-9 s: Granito colpisce, Nova viene sbalzata, rimbalza sul pavimento e urta una cassa che cade e rotola (fisica reale).
+- 9-13 s: Nova si rialza, salto e calcio in aria; Granito vola all'indietro, colpisce i barili che rimbalzano e si sparpagliano.
+- 13-15 s: Granito a terra, scritta "K.O." e "NOVA VINCE", poi loop.
+
+REQUISITI
+- Nessuna immagine esterna: sprite disegnati da codice.
+- Le collisioni e i rimbalzi devono venire dal motore fisico, non da animazioni a mano.
+- Fluidità prima di tutto.

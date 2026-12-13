@@ -96,6 +96,7 @@ src/
   tictactoe29/  → batch di test con Qwen4-35B-A3B Q3_K_XL (UD 3.1) (vedi nota)
   tictactoe30/  → batch di test con Hy4 (Tencent) via OpenRouter (vedi nota)
   tictactoe31/  → confronto Ling 3.2 Flash, Ling 3.2 Air e GPT-6.1 Terra, via OpenCode (vedi nota)
+  tictactoe32/  → confronto GPT-6.3 Astra vs Fable 5.2 (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -133,6 +134,7 @@ src/
 | `tictactoe29` | Qwen4-35B-A3B Q3_K_XL (UD 3.1, Unsloth Dynamic) — batch di test multipli (hello world, sito Natale, snake3d), vedi nota |
 | `tictactoe30` | Hy4 (Tencent, via OpenRouter) — batch di test multipli (sito "CHROME TIDE" a tema car racing, bilancio d'esercizio di Novalia S.p.A.), vedi nota |
 | `tictactoe31` | InclusionAI Ling 3.2 Flash, Ling 3.2 Air e GPT-6.1 Terra, tutti via **OpenCode** — hello world, sito di Natale, tris 3D; QA di GPT-6.2 Astra su un file, vedi nota |
+| `tictactoe32` | GPT-6.3 Astra vs Fable 5.2 — quattro animazioni web con lo stesso prompt (cartoon di carta, platform, picchiaduro, città isometrica), vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -472,6 +474,26 @@ tictactoe31/
   tris3d-ling32-flash-qa.md      → QA di GPT-6.2 Astra sul file qui sopra
   tris3d-ling32-air.html.old     → tris 3D di Natale (three.js), Ling 3.2 Air, tenuto come .old
   tris3d-gpt61-terra.html        → tris 3D di Natale (three.js), GPT-6.1 Terra
+```
+
+## tictactoe32 — GPT-6.3 Astra vs Fable 5.2
+
+Cartella di confronto: **GPT-6.3 Astra** e **Fable 5.2** sugli stessi quattro
+prompt, ciascuno incluso come file di testo. Il suffisso del nome indica il
+modello (`astra63` / `fable52`):
+
+```
+tictactoe32/
+  01-prompt.txt                  → animazione in stile "paper lantern"
+  01-cartoon-astra63.html / 01-cartoon-fable52.html
+  02-prompt.txt                  → platform anni '90, pixel art
+  02-arcade-astra63.html / 02-arcade-fable52.html
+  03-prompt.txt                  → picchiaduro 2.5D con fisica
+  03-picchiaduro-astra63.html / 03-picchiaduro-fable52.html
+  04-prompt.txt                  → città isometrica "Astrapoli"
+  04-city-astra63.html / 04-city-fable52.html
+  tris3d.html                    → tris 3D (three.js), dalla demo di GPT-6.3 Astra
+  wow.html                       → "Notte di Natale · Sfera di neve" (three.js), dalla stessa demo
 ```
 
 ## Altre demo

@@ -1,0 +1,22 @@
+Crea un'animazione web di 15 secondi in stile videogioco platform a scorrimento orizzontale dei primi anni 90, con profondità 2.5D (livelli di parallasse, piattaforme con un lato visibile). Parte da sola e va in loop. Non è un gioco giocabile: è una sequenza animata, il personaggio si muove da solo.
+
+TECNOLOGIA
+Usa la libreria pixelfx: https://github.com/patch-gg/pixelfx
+Leggi il README del repository e usala per l'effetto pixel art e gli effetti retro (palette limitata, scanline o dithering se disponibili). Crea un progetto minimo eseguibile con un server statico locale; scrivi nel README i comandi per avviarlo.
+
+PERSONAGGIO E MONDO (originali, nessun personaggio esistente)
+- Eroe: "Stellino", un piccolo robot con casco tondo e una stella sulla fronte, mantellina rossa.
+- Mondo: colline a scacchi, nuvole a blocchi, piattaforme sospese, sfondo con tre livelli di parallasse.
+
+SEQUENZA
+- 0-3 s: Stellino entra correndo da sinistra, la camera lo segue.
+- 3-12 s: salta tra le piattaforme e raccoglie tre power-up, uno alla volta. A ogni raccolta compare per 1 secondo un'etichetta pixel sopra di lui:
+  1) un'icona orecchio+occhio con scritto "VEDE E SENTE"
+  2) una saetta con scritto "+25% VELOCITÀ"
+  3) tre cuori con scritto "3X ENERGIA"
+  Ogni power-up cambia qualcosa di visibile: dopo il primo gli si accendono gli occhi, dopo il secondo corre più veloce con scia, dopo il terzo brilla.
+- 12-15 s: arriva a una bandiera con una stella, salta e la bandiera sale. Schermata "LIVELLO COMPLETATO" in stile pixel, poi loop.
+
+REQUISITI
+- 60 fps a occhio, animazione di corsa e salto con almeno 4 fotogrammi ciascuna, disegnati da codice (nessuna immagine esterna).
+- Risoluzione logica bassa (es. 320x180) scalata a schermo intero senza sfocatura.

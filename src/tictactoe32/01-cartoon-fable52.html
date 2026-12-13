@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astra 6.3</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050302; overflow: hidden; }
+  #stage {
+    position: absolute; inset: 0; margin: auto;
+    width: min(100vw, 177.778vh); height: min(100vh, 56.25vw);
+    overflow: hidden; background: #120a06;
+  }
+  #stage > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  .static { will-change: transform; }
+  #night { background: #0d1236; opacity: 0; }
+  #dark { background: #080402; opacity: 1; }
+  #lights { mix-blend-mode: screen; }
+  text { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 700; text-anchor: middle; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="sky" viewBox="0 0 1920 1080">
+    <defs>
+      <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="#2a0f04" flood-opacity=".5"/>
+      </filter>
+      <filter id="shUp" x="-10%" y="-30%" width="120%" height="160%">
+        <feDropShadow dx="0" dy="-5" stdDeviation="9" flood-color="#2a0f04" flood-opacity=".5"/>
+      </filter>
+      <filter id="grainF" x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/>
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 .22  0 0 0 0 .12  0 0 0 0 .05  0 0 0 .5 -.13" result="g"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".02 .22" numOctaves="3" seed="8" result="f"/>
+        <feColorMatrix in="f" type="matrix" values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .8  0 0 0 .2 -.07" result="fl"/>
+        <feMerge><feMergeNode in="g"/><feMergeNode in="fl"/></feMerge>
+      </filter>
+      <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+        <stop id="skyTop" offset="0" stop-color="#161a3e"/>
+        <stop id="skyBot" offset="1" stop-color="#48305c"/>
+      </linearGradient>
+      <radialGradient id="gSun"><stop offset="0" stop-color="#fff1c0" stop-opacity=".95"/><stop offset=".35" stop-color="#ffd27a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gMoon"><stop offset="0" stop-color="#e8ecff" stop-opacity=".55"/><stop offset="1" stop-color="#b9c3ff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gWarm"><stop offset="0" stop-color="#ffdf95" stop-opacity=".95"/><stop offset=".4" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gCore"><stop offset="0" stop-color="#fff6c8" stop-opacity="1"/><stop offset=".55" stop-color="#ffd166" stop-opacity=".8"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gRay" gradientUnits="userSpaceOnUse" cx="540" cy="700" r="400"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".6"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="gVig" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#1a0802" stop-opacity="0"/><stop offset="1" stop-color="#1a0802" stop-opacity=".6"/></radialGradient>
+      <clipPath id="scrollClip"><rect id="scrollClipR" x="-130" y="-2" width="260" height="0"/></clipPath>
+    </defs>
+  </svg>
+  <svg id="hills" class="static" viewBox="0 0 1920 1080"></svg>
+  <svg id="hang" viewBox="0 0 1920 1080"></svg>
+  <svg id="table" class="static" viewBox="0 0 1920 1080"></svg>
+  <div id="night"></div>
+  <svg id="actors" viewBox="0 0 1920 1080"></svg>
+  <svg id="frame" class="static" viewBox="0 0 1920 1080"></svg>
+  <div id="dark"></div>
+  <svg id="lights" viewBox="0 0 1920 1080"></svg>
+  <svg id="grain" class="static" viewBox="0 0 1920 1080"><rect width="1920" height="1080" filter="url(#grainF)"/></svg>
+</div>
+
+<script>
+(() => {
+'use strict';
+const DUR = 15, NS = 'http://www.w3.org/2000/svg', PI = Math.PI, TAU = PI * 2;
+const $ = id => document.getElementById(id);
+
+/* ---------- helpers ---------- */
+let seed = 20263;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const S = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const G = (parent, attrs) => S('g', attrs || {}, parent);
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, u) => a + (b - a) * u;
+const smooth = (a, b, v) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
+const E = {
+  lin: u => u,
+  i: u => u * u * u,
+  o: u => 1 - Math.pow(1 - u, 3),
+  io: u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2,
+  back: u => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); },
+  bounce: u => { const n = 7.5625, d = 2.75; if (u < 1 / d) return n * u * u; if (u < 2 / d) return n * (u -= 1.5 / d) * u + .75; if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + .9375; return n * (u -= 2.625 / d) * u + .984375; }
+};
+// keyframes: [[time, value, easeOfSegmentEndingHere], ...]
+const kf = (t, k) => {
+  if (t <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i++) if (t < k[i][0]) {
+    const a = k[i - 1], b = k[i];
+    return a[1] + (b[1] - a[1]) * (E[b[2]] || E.io)((t - a[0]) / (b[0] - a[0]));
+  }
+  return k[k.length - 1][1];
+};
+const hop = (t, a, b, h, n = 1) => (t <= a || t >= b) ? 0 : h * Math.abs(Math.sin(PI * n * (t - a) / (b - a)));
+const bump = (u, a, b) => Math.sin(PI * clamp((u - a) / (b - a)));
+const mix3 = (a, b, u) => `rgb(${Math.round(lerp(a[0], b[0], u))},${Math.round(lerp(a[1], b[1], u))},${Math.round(lerp(a[2], b[2], u))})`;
+const mixA = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+
+/* hand-cut paper outlines: subdivide every edge and jitter the points */
+function rough(pts, j = 2, step = 36, closed = true) {
+  const out = [], n = pts.length;
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const k = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (let s = 0; s < k; s++) {
+      const u = s / k, m = s ? 1 : .5;
+      out.push([a[0] + (b[0] - a[0]) * u + (rnd() - .5) * 2 * j * m, a[1] + (b[1] - a[1]) * u + (rnd() - .5) * 2 * j * m]);
+    }
+  }
+  if (!closed) out.push(pts[n - 1]);
+  return 'M' + out.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + (closed ? 'Z' : '');
+}
+const rectP = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+function rrectP(x, y, w, h, r) {
+  const p = [], c = [[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]];
+  for (const [cx, cy, a0] of c) for (let i = 0; i <= 4; i++) { const a = (a0 + i * 22.5) * PI / 180; p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+  return p;
+}
+function ellP(cx, cy, rx, ry, n = 26) { const p = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; p.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return p; }
+function starP(cx, cy, R, r = R * .46, rot = -90) { const p = []; for (let i = 0; i < 10; i++) { const a = (rot + i * 36) * PI / 180, q = i % 2 ? r : R; p.push([cx + q * Math.cos(a), cy + q * Math.sin(a)]); } return p; }
+const paper = (parent, pts, fill, j = 2, step = 36, extra) => S('path', Object.assign({ d: rough(pts, j, step), fill }, extra || {}), parent);
+const curve = (parent, pts, fill, j = 1.2, extra) => paper(parent, pts, fill, j, 1e4, extra);
+
+/* ---------- SKY (backlit sheet, stars, rays, sun, moon) ---------- */
+const sky = $('sky');
+S('rect', { width: 1920, height: 1080, fill: 'url(#skyG)' }, sky);
+const gStars = G(sky), skyStars = [];
+for (let i = 0; i < 11; i++) {
+  const x = 130 + i * 160 + rnd() * 70, y = 110 + rnd() * 300, g = G(gStars);
+  S('line', { x1: x, y1: 0, x2: x, y2: y, stroke: '#f6e3b0', 'stroke-width': 1.5, opacity: .45 }, g);
+  paper(g, starP(x, y, 13 + rnd() * 9), '#fbeec4', 1, 1e4);
+  skyStars.push({ g, x, ph: rnd() * TAU, sp: 1.1 + rnd() * .9 });
+}
+const TOP = [1300, 448];                       // where the star ends up, on top of the tower
+const gRays = G(sky, { opacity: 0 }), gRaysR = G(gRays);
+for (let i = 0; i < 12; i++) { const a = i * 30 * PI / 180, w = 6.5 * PI / 180; S('path', { d: `M0 0L${1500 * Math.cos(a - w)} ${1500 * Math.sin(a - w)}L${1500 * Math.cos(a + w)} ${1500 * Math.sin(a + w)}Z`, fill: '#fff8dc', opacity: .42 }, gRaysR); }
+const gSun = G(sky);
+S('circle', { r: 250, fill: 'url(#gSun)' }, gSun);
+curve(gSun, ellP(0, 0, 98, 98, 30), '#ffd27a', 2, { opacity: .55 });
+curve(gSun, ellP(0, 0, 70, 70, 28), '#fff4cf', 1.5);
+const gMoon = G(sky);
+S('circle', { r: 210, fill: 'url(#gMoon)' }, gMoon);
+S('path', { d: 'M0 -60A60 60 0 1 0 0 60A75 75 0 0 1 0 -60Z', fill: '#fdf3d0', transform: 'rotate(-20)' }, gMoon);
+
+/* ---------- HILLS (static cut sheets) ---------- */
+const hills = $('hills');
+function hill(fn, fill, parent) {
+  const p = []; for (let x = -30; x <= 1950; x += 30) p.push([x, fn(x) + (rnd() - .5) * 5]);
+  p.push([1950, 1120], [-30, 1120]);
+  return S('path', { d: 'M' + p.map(q => q[0] + ' ' + q[1].toFixed(1)).join('L') + 'Z', fill, filter: 'url(#shUp)', stroke: 'rgba(255,240,200,.22)', 'stroke-width': 2 }, parent);
+}
+const hFar = x => 640 + 50 * Math.sin(x / 260 + 1) + 22 * Math.sin(x / 90);
+const hMid = x => 718 + 45 * Math.sin(x / 310 + 4) + 16 * Math.sin(x / 120 + 2);
+const hNear = x => 792 + 28 * Math.sin(x / 200 + 2.5) + 8 * Math.sin(x / 70);
+hill(hFar, '#f4b267', hills);
+const gMid = G(hills, { filter: 'url(#shUp)' });
+for (const x of [150, 215, 700, 1490, 1560, 1800]) { const b = hMid(x) + 12, h = 70 + rnd() * 50; paper(gMid, [[x, b - h], [x + 26, b], [x - 26, b]], '#cf6f38', 2, 30); }
+hill(hMid, '#e0803f', hills);
+const gNear = G(hills, { filter: 'url(#shUp)' });
+for (const x of [90, 340, 420, 1180, 1700, 1760]) { const b = hNear(x) + 12, h = 90 + rnd() * 60; paper(gNear, [[x, b - h], [x + 32, b], [x - 32, b]], '#9f4827', 2, 30); }
+hill(hNear, '#b9552c', hills);
+
+/* ---------- HANGING CLOUDS ---------- */
+const hang = $('hang'), clouds = [];
+for (const [x, y, s] of [[170, 330, 1], [1060, 180, .85]]) {
+  const g = G(hang);
+  S('line', { x1: x - 30 * s, y1: 0, x2: x - 30 * s, y2: y, stroke: '#7a4a2a', 'stroke-width': 2 }, g);
+  S('line', { x1: x + 40 * s, y1: 0, x2: x + 40 * s, y2: y, stroke: '#7a4a2a', 'stroke-width': 2 }, g);
+  const c = G(g, { filter: 'url(#sh)' });
+  curve(c, ellP(x - 48 * s, y + 8 * s, 46 * s, 34 * s), '#fdecc8', 1.5);
+  curve(c, ellP(x + 8 * s, y - 12 * s, 58 * s, 48 * s), '#fdecc8', 1.5);
+  curve(c, ellP(x + 62 * s, y + 10 * s, 42 * s, 30 * s), '#fdecc8', 1.5);
+  paper(c, rrectP(x - 90 * s, y + 6 * s, 190 * s, 36 * s, 17 * s), '#fdecc8', 1.5, 1e4);
+  clouds.push({ g, x, ph: rnd() * TAU, sp: .9 + rnd() * .5 });
+}
+
+/* ---------- TABLE (static) ---------- */
+const table = $('table');
+paper(table, [[-30, 838], [1950, 838], [1950, 1120], [-30, 1120]], '#a34f2c', 2.5, 44, { filter: 'url(#shUp)', stroke: 'rgba(255,230,190,.2)', 'stroke-width': 2 });
+paper(table, [[-30, 902], [1950, 902], [1950, 1120], [-30, 1120]], '#70311c', 2.5, 44, { filter: 'url(#shUp)', stroke: 'rgba(255,220,180,.16)', 'stroke-width': 2 });
+S('path', { d: 'M40 926H1880', stroke: '#c98a55', 'stroke-width': 3, 'stroke-dasharray': '16 14', opacity: .45, 'stroke-linecap': 'round' }, table);
+
+/* ---------- ACTORS ---------- */
+const actors = $('actors');
+const C = { dark: '#5a2a16', ink: '#3b1c10', cream: '#fde8c0', gold: '#f6b93b' };
+
+// clock
+const CK = [1640, 270];
+const gClock = G(actors);
+S('line', { x1: CK[0], y1: 0, x2: CK[0], y2: CK[1] - 90, stroke: '#7a4a2a', 'stroke-width': 2.5 }, gClock);
+const gClockB = G(gClock, { filter: 'url(#sh)' });
+curve(gClockB, ellP(CK[0], CK[1], 98, 98, 30), '#c9482b', 2);
+curve(gClockB, ellP(CK[0], CK[1], 80, 80, 28), C.cream, 1.5);
+for (let i = 0; i < 12; i++) S('rect', { x: -3, y: -72, width: 6, height: i % 3 ? 10 : 18, rx: 2, fill: C.dark, transform: `translate(${CK[0]} ${CK[1]}) rotate(${i * 30})` }, gClockB);
+const handH = S('rect', { x: -5, y: -44, width: 10, height: 52, rx: 5, fill: C.ink }, gClockB);
+const handM = S('rect', { x: -3.5, y: -66, width: 7, height: 74, rx: 3.5, fill: '#c9482b' }, gClockB);
+S('circle', { cx: CK[0], cy: CK[1], r: 8, fill: C.gold }, gClockB);
+
+// box (back + side petals)
+const BX = 540, BY = 870;
+const gBox = G(actors, { filter: 'url(#sh)' });
+const boxBack = paper(gBox, rectP(440, 700, 200, 170), '#2a1408', 1.5, 40);
+function sidePetal(parent) {
+  const g = G(parent);
+  const lid = G(g);
+  paper(lid, rectP(432, 684, 108, 16), '#a4622f', 1.2, 40);
+  paper(g, rectP(440, 700, 12, 170), '#8a5226', 1.2, 40);
+  return { g, lid };
+}
+const petalL = sidePetal(gBox);
+const petalR = sidePetal(G(gBox, { transform: 'translate(1080 0) scale(-1 1)' }));
+
+// scroll with the goal
+const gScroll = G(actors);
+const scrollStr = S('line', { x1: 0, y1: -600, x2: 0, y2: 0, stroke: '#7a4a2a', 'stroke-width': 2.5 }, gScroll);
+const gScrollB = G(gScroll, { filter: 'url(#sh)' });
+const gScrollPaper = G(gScrollB, { 'clip-path': 'url(#scrollClip)' });
+paper(gScrollPaper, rectP(-112, 0, 224, 134), '#fdebc8', 1.8, 30);
+S('text', { x: 0, y: 82, 'font-size': 44, fill: '#4a2112' }, gScrollPaper).textContent = 'obiettivo';
+S('path', { d: 'M-70 104Q0 96 70 104', stroke: '#c9482b', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, gScrollPaper);
+const scrollRoll = G(gScrollB);
+paper(scrollRoll, rrectP(-122, -9, 244, 18, 9), '#e6c58c', 1, 1e4);
+paper(gScrollB, rrectP(-134, -11, 268, 22, 11), C.dark, 1, 1e4);
+
+// tower
+const TX = 1300;
+const BLOCKS = [[190, 84, '#c9503a'], [160, 80, '#e39a3b'], [150, 78, '#5f8c7b'], [124, 76, '#f0c75e'], [100, 74, '#d9694a']];
+const LAUNCH = [7.55, 8.05, 8.55, 9.8, 10.25], FLY = .5;
+const gTower = G(actors, { filter: 'url(#sh)' });
+let stackY = BY;
+const blocks = BLOCKS.map(([w, h, col], i) => {
+  const g = G(gTower, { opacity: 0 });
+  paper(g, rrectP(-w / 2, -h / 2, w, h, 8), col, 1.6, 28);
+  S('path', { d: `M${-w / 2 + 8} ${h / 2 - 14}H${w / 2 - 8}`, stroke: 'rgba(60,20,5,.22)', 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+  const win = 'M-13 14V-6A13 13 0 0 1 13 -6V14Z';
+  S('path', { d: win, fill: 'rgba(60,20,5,.4)' }, g);
+  const glow = S('path', { d: win, fill: '#fff3bd', opacity: 0 }, g);
+  const cy = stackY - h / 2; stackY -= h;
+  return { g, glow, w, h, cy, i };
+});
+
+// Astra shadow + Astra
+const aShadow = S('ellipse', { rx: 74, ry: 11, fill: 'rgba(40,14,4,.4)' }, actors);
+const gA = G(actors, { filter: 'url(#sh)' });
+const armL = G(gA), armR = G(gA);
+for (const a of [armL, armR]) { paper(a, rrectP(-8, -6, 16, 68, 8), '#c9482b', 1, 1e4); curve(a, ellP(0, 64, 12, 12, 14), C.cream, 1); }
+curve(gA, ellP(-28, -7, 21, 10, 14), C.dark, 1);
+curve(gA, ellP(28, -7, 21, 10, 14), C.dark, 1);
+paper(gA, rrectP(-38, -36, 76, 20, 6), C.dark, 1, 1e4);
+{ // lantern body
+  const p = [], hw = y => 44 + 27 * Math.sin(PI * (y + 150) / 120);
+  for (let y = -150; y <= -30; y += 12) p.push([hw(y), y]);
+  for (let y = -30; y >= -150; y -= 12) p.push([-hw(y), y]);
+  curve(gA, p, '#e8573a', 1.3);
+  for (const y of [-126, -102, -78, -54]) { const w = hw(y) - 2; S('path', { d: `M${-w} ${y}Q0 ${y + 7} ${w} ${y}`, stroke: '#b5371f', 'stroke-width': 2.5, fill: 'none', opacity: .6 }, gA); }
+}
+const aGlow = S('ellipse', { cx: 0, cy: -90, rx: 46, ry: 50, fill: 'url(#gCore)' }, gA);
+paper(gA, rrectP(-34, -164, 68, 18, 6), C.dark, 1, 1e4);
+const gHead = G(gA);
+S('path', { d: 'M-30 -264Q0 -312 30 -264', stroke: C.dark, 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'round' }, gHead);
+paper(gHead, rrectP(-66, -268, 132, 106, 30), C.cream, 1.4, 1e4);
+S('circle', { cx: -44, cy: -192, r: 10, fill: '#f29a6e', opacity: .65 }, gHead);
+S('circle', { cx: 44, cy: -192, r: 10, fill: '#f29a6e', opacity: .65 }, gHead);
+const eyeL = S('ellipse', { rx: 8.5, ry: 10, fill: C.ink }, gHead), eyeR = S('ellipse', { rx: 8.5, ry: 10, fill: C.ink }, gHead);
+const mouth = S('path', { stroke: C.ink, 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, gHead);
+const aStar = G(gHead);
+paper(aStar, starP(0, 0, 17), C.gold, .8, 1e4);
+
+// box front panel (in front of Astra)
+const gFront = G(actors, { filter: 'url(#sh)' });
+const front = S('path', { d: rough(rectP(440, 700, 200, 170), 1.5, 40) + rough(starP(540, 785, 30), .8, 1e4), 'fill-rule': 'evenodd', fill: '#b9773f' }, gFront);
+
+// the travelling star
+const gFly = G(actors, { filter: 'url(#sh)', opacity: 0 });
+paper(gFly, starP(0, 0, 17), '#ffd35c', .8, 1e4);
+paper(gFly, starP(0, 0, 8), '#fff6cf', .5, 1e4);
+
+// final banner
+const gBanner = G(actors);
+const gBannerB = G(gBanner, { filter: 'url(#sh)' });
+paper(gBannerB, rrectP(-610, -52, 1220, 104, 10), '#e39a3b', 2, 40, { transform: 'rotate(-1.2)' });
+paper(gBannerB, rrectP(-590, -48, 1180, 96, 8), '#fdebc8', 2, 40);
+S('text', { x: 0, y: 22, 'font-size': 64, fill: '#4a2112' }, gBanner).textContent = 'Lavora finché non ha finito.';
+
+/* ---------- FRAME (static) ---------- */
+const frame = $('frame');
+S('rect', { width: 1920, height: 1080, fill: 'url(#gVig)' }, frame);
+const fr = (hole, fill) => S('path', { d: 'M-20 -20H1940V1100H-20Z' + hole, 'fill-rule': 'evenodd', fill, filter: 'url(#sh)' }, frame);
+fr(rough(rrectP(74, 70, 1772, 940, 46), 3, 48), '#5b2a17');
+fr(rough(rrectP(44, 42, 1832, 996, 40), 3, 48), '#2c140b');
+
+/* ---------- LIGHTS (screen-blended, above the darkness) ---------- */
+const lights = $('lights');
+const gL = G(lights);
+const boxHalo = S('circle', { cx: BX, cy: 770, r: 430, fill: 'url(#gWarm)', opacity: 0 }, gL);
+const gSlits = G(gL, { opacity: 0 });
+for (const pts of [[[446, 699], [250, 470], [345, 415]], [[634, 699], [830, 470], [735, 415]], [[520, 690], [500, 360], [580, 360], [560, 690]]]) S('path', { d: 'M' + pts.map(p => p.join(' ')).join('L') + 'Z', fill: 'url(#gRay)' }, gSlits);
+S('rect', { x: 438, y: 697, width: 204, height: 5, rx: 2, fill: '#fff3c4' }, gSlits);
+S('rect', { x: 437, y: 702, width: 4, height: 166, rx: 2, fill: '#ffe2a0', opacity: .7 }, gSlits);
+S('rect', { x: 639, y: 702, width: 4, height: 166, rx: 2, fill: '#ffe2a0', opacity: .7 }, gSlits);
+S('path', { d: rough(starP(540, 785, 29), .6, 1e4), fill: '#fff3c4' }, gSlits);
+S('circle', { cx: 540, cy: 785, r: 90, fill: 'url(#gCore)', opacity: .6 }, gSlits);
+const aHalo = S('circle', { r: 300, fill: 'url(#gWarm)', opacity: 0 }, gL);
+const topHalo = S('circle', { cx: TOP[0], cy: TOP[1], r: 560, fill: "url(#gWarm)", opacity: 0 }, gL);
+const topCore = S('circle', { cx: TOP[0], cy: TOP[1], r: 120, fill: 'url(#gCore)', opacity: 0 }, gL);
+const sparks = [];
+for (let i = 0; i < 16; i++) sparks.push({ e: S('circle', { r: 4 + rnd() * 4, fill: '#ffe9a8', opacity: 0 }, gL), dx: (rnd() - .5) * 2, ph: rnd(), w: rnd() * TAU });
+
+/* ---------- TIMELINE ---------- */
+const K = {
+  dark: [[0, 1], [.7, .84], [3, .84], [4.6, 0], [14, 0], [15, 1]],
+  light: [[0, 0], [.9, 0], [.95, .5, 'lin'], [1.02, .1, 'lin'], [1.12, .6, 'lin'], [1.2, .25, 'lin'], [1.45, .5, 'o'], [3, 1]],
+  burst: [[3, 0], [3.3, 1, 'o'], [4.6, 0]],
+  lid: [[3, 0], [3.25, .28, 'o'], [3.5, .28], [4.15, 1, 'bounce']],
+  side: [[3.2, 0], [4.0, 1, 'bounce']],
+  front: [[3.25, 1], [4.0, -.16, 'bounce']],
+  back: [[3.6, 1], [4.3, .14, 'o']],
+  aOp: [[2.95, 0], [3.05, 1, 'lin']],
+  aSc: [[3.9, .5], [4.6, 1, 'back']],
+  aX: [[5.3, 540], [5.9, 790], [7.15, 790], [7.65, 1010], [9.08, 1010], [9.38, 1115], [9.75, 1115], [9.98, 1010], [10.6, 1010], [10.85, 1075], [11, 1075], [11.8, 1125], [12.5, 1125], [13.4, 1040]],
+  aFloat: [[11, 0], [11.8, 230], [12.5, 230], [13.4, 0]],
+  aTilt: [[9.3, 0], [9.5, 8], [9.75, 8], [9.95, 0], [11.5, 0], [11.9, 6], [12.4, 6], [12.8, 0]],
+  armL: [[4.2, 10], [4.6, 155, 'back'], [5.1, 150], [5.4, 25], [6.3, 25], [6.6, 125, 'back'], [7.05, 125], [7.3, 20], [11, 20], [11.6, 70], [12.4, 70], [12.7, 150, 'back']],
+  armR: [[4.2, 10], [4.6, 155, 'back'], [5.4, 140], [5.6, 20], [9.38, 20], [9.52, 122, 'o'], [9.74, 122], [9.95, 20], [10.85, 20], [10.92, 95, 'o'], [11.05, 95], [11.2, 30], [11.6, 30], [11.9, 140], [12.35, 140], [12.7, 150]],
+  lookX: [[4.6, 0], [4.85, -1], [5.15, 1], [5.45, 0], [6.1, 0], [6.35, -1], [7.1, -1], [7.4, .8], [12.6, .9], [13.4, 0]],
+  lookY: [[6.1, 0], [6.35, -.7], [7.1, -.7], [7.4, -.1], [9.1, -.1], [9.3, -.6], [9.8, -.6], [10, -.1], [11, -.1], [11.6, -.5], [12.3, .2], [12.6, -.7], [13.4, 0]],
+  smile: [[9.1, .6], [9.2, -.25], [9.72, -.25], [9.8, 1], [10.3, .6], [12.3, .6], [12.5, 1.4]],
+  scY: [[5.95, -220], [6.5, 400, 'back'], [7.2, 400], [7.7, 130]],
+  scX: [[7.2, 600], [7.7, 400]],
+  scH: [[6.45, 0], [6.95, 132, 'o']],
+  fix: [[9.42, 0], [9.74, 1, 'back']],
+  clock: [[6, 0], [11, 1, 'lin']],
+  place: [[11.85, 0], [12.3, 1]],
+  bright: [[12.25, 0], [12.6, 1, 'o']],
+  topFlash: [[12.25, 0], [12.45, .9, "o"], [13.3, .32]],
+  banner: [[12.6, 1140], [13.2, 954, 'back']]
+};
+const BLINKS = [4.7, 6.05, 7.9, 10.5, 12.95, 13.9];
+const NIGHT = [[22, 26, 62], [72, 48, 92]], DUSK = [[214, 104, 84], [247, 170, 96]], DAY = [[250, 208, 128], [253, 232, 180]], GLORY = [[255, 240, 196], [255, 228, 160]];
+const skyTop = $('skyTop'), skyBot = $('skyBot'), nightEl = $('night'), darkEl = $('dark'), clipR = $('scrollClipR');
+const sunPhase = t => t < 3 ? -.3 : t < 6 ? lerp(-.3, -.06, E.io((t - 3) / 3)) : t < 11 ? -.06 + lerp((t - 6) / 5, smooth(0, 1, (t - 6) / 5), .5) : -.06 + (t - 11) / 4 * .06;
+
+function blockState(b, t) {
+  const u = (t - LAUNCH[b.i]) / FLY;
+  if (u < 0) return null;
+  let x = TX, y = b.cy, r = 0, sx = 1, sy = 1;
+  if (b.i === 2) { const f = 1 - kf(t, K.fix); x += 24 * f; r = 12 * f; y -= 7 * f; }
+  if (u < 1) {
+    const s = lerp(.25, 1, E.o(clamp(u * 1.6)));
+    return { x: lerp(BX, x, E.io(u)), y: lerp(820, y, u) - 240 * 4 * u * (1 - u), r: r + (1 - E.o(u)) * (-220 + b.i * 35), sx: s, sy: s, u };
+  }
+  const tau = t - LAUNCH[b.i] - FLY, q = .14 * Math.exp(-7 * tau) * Math.cos(20 * tau);
+  sy = 1 - q; sx = 1 + q * .7;
+  return { x, y: y + b.h / 2 * q, r, sx, sy, u };
+}
+
+function render(t) {
+  const fade = kf(t, [[14, 0], [15, 1]]);
+
+  /* sky, sun, moon */
+  const p = sunPhase(t), day = smooth(-.2, .45, Math.cos(TAU * p)), bright = kf(t, K.bright);
+  let top = day < .5 ? mixA(NIGHT[0], DUSK[0], day * 2) : mixA(DUSK[0], DAY[0], day * 2 - 1);
+  let bot = day < .5 ? mixA(NIGHT[1], DUSK[1], day * 2) : mixA(DUSK[1], DAY[1], day * 2 - 1);
+  skyTop.setAttribute('stop-color', mix3(top, GLORY[0], bright * .7));
+  skyBot.setAttribute('stop-color', mix3(bot, GLORY[1], bright * .7));
+  gSun.setAttribute('transform', `translate(${960 + 760 * Math.sin(TAU * p)} ${900 - 640 * Math.cos(TAU * p)})`);
+  gMoon.setAttribute('transform', `translate(${960 + 760 * Math.sin(TAU * (p + .5))} ${900 - 640 * Math.cos(TAU * (p + .5))})`);
+  gStars.setAttribute('opacity', clamp(1 - day * 2.2));
+  for (const s of skyStars) s.g.setAttribute('transform', `rotate(${2.2 * Math.sin(t * s.sp + s.ph)} ${s.x} 0)`);
+  gRays.setAttribute('opacity', bright * .9);
+  gRays.setAttribute('transform', `translate(${TOP[0]} ${TOP[1]})`);
+  gRaysR.setAttribute('transform', `rotate(${t * 7})`);
+  nightEl.style.opacity = (1 - day) * .52;
+  for (const c of clouds) c.g.setAttribute('transform', `rotate(${1.5 * Math.sin(t * c.sp + c.ph)} ${c.x} 0)`);
+
+  /* darkness and the light inside the box */
+  const dk = kf(t, K.dark), L = kf(t, K.light) * (1 + .05 * Math.sin(t * 31)), open = clamp((t - 3) / .4), burst = kf(t, K.burst);
+  if (dk <= 0) darkEl.style.opacity = 0;
+  else {
+    darkEl.style.opacity = 1;
+    darkEl.style.background = `radial-gradient(circle at 28.1% 72%, rgba(8,4,2,${(dk * (1 - .55 * L)).toFixed(3)}) 0%, rgba(8,4,2,${(dk * (1 - .08 * L)).toFixed(3)}) 46%)`;
+  }
+  const wig = 1.6 * Math.sin(t * 42) * bump(t, 2.2, 3.05), wigT = `rotate(${wig} ${BX} ${BY})`;
+  boxHalo.setAttribute('opacity', clamp(L * .7 * (1 - open) + burst * .85));
+  boxHalo.setAttribute('r', 430 + 260 * burst);
+  gSlits.setAttribute('opacity', L * (1 - open));
+  gSlits.setAttribute('transform', wigT);
+  gL.setAttribute('opacity', 1 - fade);
+
+  /* box petals */
+  const eSide = kf(t, K.side), eLid = kf(t, K.lid), sF = kf(t, K.front);
+  gBox.setAttribute('transform', wigT);
+  boxBack.setAttribute('transform', `translate(0 ${BY}) scale(1 ${kf(t, K.back)}) translate(0 ${-BY})`);
+  boxBack.setAttribute('fill', mix3([42, 20, 8], [255, 214, 130], clamp(L)));
+  for (const q of [petalL, petalR]) {
+    q.g.setAttribute('transform', `rotate(${-90 * eSide} 440 ${BY})`);
+    q.lid.setAttribute('transform', `rotate(${-90 * eLid} 452 700)`);
+  }
+  gFront.setAttribute('transform', `${wigT} translate(0 ${BY}) scale(1 ${Math.abs(sF) < .012 ? .012 : sF}) translate(0 ${-BY})`);
+  front.setAttribute('fill', sF < 0 ? '#e6b575' : '#b9773f');
+
+  /* tower */
+  let flying = null;
+  for (const b of blocks) {
+    const s = blockState(b, t);
+    if (!s) { b.g.setAttribute('opacity', 0); continue; }
+    if (s.u < 1) flying = s;
+    b.g.setAttribute('opacity', 1);
+    b.g.setAttribute('transform', `translate(${s.x} ${s.y}) rotate(${s.r}) scale(${s.sx} ${s.sy})`);
+    b.glow.setAttribute('opacity', bright * (.85 + .15 * Math.sin(t * 8 + b.i)));
+  }
+  const tap = t - 10.9;
+  gTower.setAttribute('transform', `rotate(${tap > 0 ? 1.8 * Math.exp(-5 * tap) * Math.sin(24 * tap) : 0} ${TX} ${BY})`);
+
+  /* Astra */
+  const fl = kf(t, K.aFloat), fN = fl / 230;
+  const hp = hop(t, 3.9, 4.7, 70) + hop(t, 5.3, 5.9, 95) + hop(t, 7.15, 7.65, 50, 2) + hop(t, 9.08, 9.38, 40) + hop(t, 9.75, 9.98, 30) + hop(t, 10.6, 10.85, 30) + hop(t, 13.5, 14.3, 42, 2);
+  const ax = kf(t, K.aX), ay = BY - hp - fl - 7 * Math.sin(t * 5) * fN, sc = kf(t, K.aSc);
+  const tilt = kf(t, K.aTilt) + 1.3 * Math.sin(t * 2.1) + 2.2 * Math.sin(t * 3.2) * fN;
+  gA.setAttribute('opacity', kf(t, K.aOp));
+  gA.setAttribute('transform', `translate(${ax} ${ay}) rotate(${tilt}) scale(${sc * (1 - hp / 900)} ${sc * (1 + hp / 600)})`);
+  aShadow.setAttribute('transform', `translate(${ax} ${BY + 3}) scale(${sc * (1 - .45 * fN - hp / 300)})`);
+  aShadow.setAttribute('opacity', t < 4 ? 0 : 1 - .5 * fN);
+  let aL = kf(t, K.armL) + 5 * Math.sin(t * 2.6), aR = kf(t, K.armR) + 5 * Math.sin(t * 2.6 + 1);
+  aR += 24 * Math.sin(t * 17) * bump(t, 4.75, 5.4) + 9 * Math.sin(t * 50) * bump(t, 10.9, 11.08);
+  const cel = smooth(12.8, 13.2, t); aL += 14 * Math.sin(t * 9) * cel; aR += 14 * Math.sin(t * 9 + 2) * cel;
+  let lx = kf(t, K.lookX), ly = kf(t, K.lookY);
+  if (flying) {
+    aL += 85 * bump(flying.u, -.05, .5); aR += 105 * bump(flying.u, .4, 1.1);
+    const dx = flying.x - ax, dy = flying.y - (ay - 210), d = Math.hypot(dx, dy) || 1, w = clamp(flying.u * 7);
+    lx = lerp(lx, dx / d, w); ly = lerp(ly, dy / d, w);
+  }
+  armL.setAttribute('transform', `translate(-60 -128) rotate(${aL})`);
+  armR.setAttribute('transform', `translate(60 -128) rotate(${-aR})`);
+  gHead.setAttribute('transform', `rotate(${3 * lx + 2 * Math.sin(t * 1.7)} 0 -160)`);
+  let blink = 1; for (const b of BLINKS) blink = Math.min(blink, clamp(Math.abs(t - b) / .08));
+  blink = Math.min(blink, 1 - .5 * bump(t, 9.08, 9.45));
+  const eyeT = s => `translate(${s * 26 + lx * 5} ${-210 + ly * 4}) scale(1 ${Math.max(.1, blink)})`;
+  eyeL.setAttribute('transform', eyeT(-1)); eyeR.setAttribute('transform', eyeT(1));
+  mouth.setAttribute('d', `M-11 -187Q0 ${-187 + 13 * kf(t, K.smile)} 11 -187`);
+  aGlow.setAttribute('opacity', .78 + .14 * Math.sin(t * 9) + .07 * Math.sin(t * 23));
+  const tw = 1 + .35 * bump(t, 5.0, 5.5) + .05 * Math.sin(t * 6);
+  aStar.setAttribute('transform', `translate(0 -244) rotate(${360 * E.io(clamp((t - 5) / .5))}) scale(${tw})`);
+  aStar.setAttribute('opacity', t < 11.85 ? 1 : 0);
+  aHalo.setAttribute('cx', ax); aHalo.setAttribute('cy', ay - 110 * sc);
+  aHalo.setAttribute('opacity', smooth(3.2, 4.4, t) * (.1 + .3 * (1 - day)) * (1 - .6 * bright) * (.92 + .08 * Math.sin(t * 9)));
+
+  /* the star travels to the top of the tower */
+  const pl = kf(t, K.place);
+  if (t < 11.85) gFly.setAttribute('opacity', 0);
+  else {
+    const tr = tilt * PI / 180, fx = ax + 244 * Math.sin(tr), fy = ay - 244 * Math.cos(tr);
+    const sx = lerp(fx, TOP[0], pl), sy = lerp(fy, TOP[1], pl) - 70 * Math.sin(PI * pl);
+    const ss = lerp(1, 2.3, pl) * (1 + .06 * Math.sin(t * 6) * bright + .5 * bump(t, 12.28, 12.6));
+    gFly.setAttribute('opacity', 1);
+    gFly.setAttribute('transform', `translate(${sx} ${sy}) rotate(${360 * pl + 4 * Math.sin(t * 2.4) * bright}) scale(${ss})`);
+  }
+  const flash = kf(t, K.topFlash);
+  topHalo.setAttribute('opacity', flash * (.92 + .08 * Math.sin(t * 7)));
+  topCore.setAttribute('opacity', flash * .35);
+  for (const s of sparks) {
+    const u = ((t - 12.3) * .45 + s.ph) % 1, on = t > 12.3 ? Math.min(1, (t - 12.3) * 2) : 0;
+    s.e.setAttribute('cx', TOP[0] + s.dx * 330 * u + 18 * Math.sin(t * 3 + s.w));
+    s.e.setAttribute('cy', TOP[1] - 30 - 400 * u);
+    s.e.setAttribute('opacity', on * Math.sin(PI * u) * .9);
+  }
+
+  /* scroll, clock, banner */
+  const scx = kf(t, K.scX), scy = kf(t, K.scY), sch = kf(t, K.scH);
+  gScroll.setAttribute('transform', `rotate(${1.5 * Math.sin(t * 1.7 + 1)} ${scx} 0) translate(${scx} ${scy})`);
+  clipR.setAttribute('height', sch + 2);
+  scrollRoll.setAttribute('transform', `translate(0 ${sch})`);
+  const ck = kf(t, K.clock), ce = lerp(ck, smooth(0, 1, ck), .7);
+  handH.setAttribute('transform', `translate(${CK[0]} ${CK[1]}) rotate(${270 + 720 * ce})`);
+  handM.setAttribute('transform', `translate(${CK[0]} ${CK[1]}) rotate(${8640 * ce})`);
+  gClock.setAttribute('transform', `rotate(${1.8 * Math.sin(t * 1.4) + 1.2 * Math.sin(t * 30) * bump(ck, 0, 1) * (ck < 1 ? 1 : 0)} ${CK[0]} 0)`);
+  gBanner.setAttribute('transform', `translate(960 ${kf(t, K.banner)}) rotate(${.5 * Math.sin(t * 1.6)})`);
+}
+
+/* ---------- loop ---------- */
+const frozen = new URLSearchParams(location.search).get('t');
+if (frozen !== null) render(parseFloat(frozen) % DUR);
+else {
+  let t0 = null;
+  const tick = now => { if (t0 === null) t0 = now; render(((now - t0) / 1000) % DUR); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+})();
+</script>
+</body>
+</html>

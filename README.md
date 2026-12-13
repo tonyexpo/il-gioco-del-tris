@@ -492,8 +492,8 @@ tictactoe32/
   03-picchiaduro-astra63.html / 03-picchiaduro-fable52.html
   04-prompt.txt                  → città isometrica "Astrapoli"
   04-city-astra63.html / 04-city-fable52.html
-  tris3d.html                    → tris 3D (three.js), dalla demo di GPT-6.3 Astra
-  wow.html                       → "Notte di Natale · Sfera di neve" (three.js), dalla stessa demo
+  tris3d.html                    → tris 3D (three.js), GPT-6.3 Astra, con il prompt tris3d della libreria `prompt/`
+  wow.html                       → "Notte di Natale · Sfera di neve" (three.js), GPT-6.3 Astra, a scelta libera sul tema Natale
 ```
 
 ## Altre demo

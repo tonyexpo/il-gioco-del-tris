@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 Natale Incantato — SPA Natalizia</title>
+<style>
+  :root {
+    --rosso: #c0392b;
+    --rosso-scuro: #8e1f14;
+    --verde: #1e6b45;
+    --verde-scuro: #124a2f;
+    --oro: #f1c40f;
+    --crema: #fdf6ec;
+    --notte: #0b1d33;
+    --neve: #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Segoe UI', 'Trebuchet MS', Verdana, sans-serif;
+    background: linear-gradient(180deg, var(--notte) 0%, #16324f 55%, #1e4d6b 100%);
+    color: var(--crema);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---------- Fiocco di neve (animazione) ---------- */
+  .fiocco {
+    position: fixed;
+    top: -30px;
+    color: #fff;
+    user-select: none;
+    pointer-events: none;
+    z-index: 9999;
+    animation: cadere linear infinite, oscillare ease-in-out infinite alternate;
+    text-shadow: 0 0 6px rgba(255,255,255,.8);
+    opacity: .85;
+  }
+  @keyframes cadere {
+    to { transform: translateY(110vh); }
+  }
+  @keyframes oscillare {
+    from { margin-left: -18px; }
+    to   { margin-left: 18px; }
+  }
+
+  /* ---------- Header & Nav ---------- */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 29, 51, .92);
+    backdrop-filter: blur(6px);
+    border-bottom: 3px solid var(--oro);
+    box-shadow: 0 4px 18px rgba(0,0,0,.45);
+  }
+
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .logo {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--oro);
+    text-shadow: 0 2px 8px rgba(241,196,15,.5);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .logo span.rosso { color: #ff7b6b; }
+
+  nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+
+  nav button {
+    background: transparent;
+    border: 2px solid transparent;
+    color: var(--crema);
+    font-size: 1rem;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all .25s ease;
+    font-family: inherit;
+  }
+  nav button:hover {
+    background: rgba(241,196,15,.15);
+    border-color: var(--oro);
+    transform: translateY(-2px);
+  }
+  nav button.attivo {
+    background: var(--rosso);
+    border-color: var(--oro);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(192,57,43,.6);
+  }
+
+  /* ---------- Sticky session bar ---------- */
+  #session-bar {
+    background: linear-gradient(90deg, var(--verde-scuro), var(--verde));
+    border-bottom: 2px solid var(--oro);
+    font-size: .9rem;
+    overflow: hidden;
+    transition: max-height .4s ease;
+    max-height: 60px;
+  }
+  #session-bar.nascosta { max-height: 0; }
+  #session-bar .inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 8px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  #session-bar strong { color: var(--oro); }
+  #session-bar .chip {
+    background: rgba(255,255,255,.14);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: .8rem;
+  }
+  #reset-sessione {
+    margin-left: auto;
+    background: var(--rosso);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 14px;
+    cursor: pointer;
+    font-size: .8rem;
+    transition: transform .2s;
+  }
+  #reset-sessione:hover { transform: scale(1.06); }
+
+  /* ---------- Layout pagine ---------- */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 34px 18px 80px;
+    min-height: 70vh;
+  }
+
+  .pagina { display: none; animation: appare .5s ease both; }
+  .pagina.attiva { display: block; }
+  @keyframes appare {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  h2.titolo {
+    font-size: 2rem;
+    color: var(--oro);
+    margin-bottom: 8px;
+    text-shadow: 0 2px 10px rgba(241,196,15,.35);
+  }
+  p.sottotitolo {
+    color: #cfe3f0;
+    margin-bottom: 26px;
+    font-size: 1.05rem;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    text-align: center;
+    padding: 46px 18px;
+    background: radial-gradient(ellipse at center, rgba(30,107,69,.35), transparent 70%);
+    border-radius: 22px;
+    border: 2px dashed rgba(241,196,15,.4);
+    margin-bottom: 36px;
+    position: relative;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    background: linear-gradient(90deg, #ff7b6b, var(--oro), #7ee8a2);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 14px;
+  }
+  .hero p { font-size: 1.15rem; color: #e8f2fa; max-width: 640px; margin: 0 auto 22px; }
+
+  .albero {
+    font-size: 4.5rem;
+    display: inline-block;
+    animation: pulsazione 2.2s ease-in-out infinite;
+    filter: drop-shadow(0 0 18px rgba(126,232,162,.55));
+  }
+  @keyframes pulsazione {
+    0%, 100% { transform: scale(1) rotate(-2deg); }
+    50%      { transform: scale(1.08) rotate(2deg); }
+  }
+
+  .cta {
+    display: inline-block;
+    background: var(--rosso);
+    color: #fff;
+    border: 2px solid var(--oro);
+    padding: 12px 28px;
+    font-size: 1.1rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all .25s ease;
+    font-family: inherit;
+    box-shadow: 0 6px 20px rgba(192,57,43,.5);
+  }
+  .cta:hover { transform: translateY(-3px) scale(1.03); background: var(--rosso-scuro); }
+
+  /* ---------- Conto alla rovescia ---------- */
+  .countdown {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 26px;
+  }
+  .count-box {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(241,196,15,.45);
+    border-radius: 14px;
+    padding: 14px 20px;
+    min-width: 92px;
+  }
+  .count-box .num {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--oro);
+    display: block;
+  }
+  .count-box .lbl { font-size: .8rem; color: #cfe3f0; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ---------- Card grid ---------- */
+  .griglia {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 18px;
+    padding: 22px;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s;
+    position: relative;
+    overflow: hidden;
+  }
+  .card:hover {
+    transform: translateY(-6px);
+    border-color: var(--oro);
+    box-shadow: 0 12px 30px rgba(0,0,0,.4);
+  }
+  .card .emoji { font-size: 2.4rem; display: block; margin-bottom: 10px; }
+  .card h3 { color: var(--oro); margin-bottom: 8px; font-size: 1.2rem; }
+  .card p { color: #dce9f2; font-size: .95rem; line-height: 1.5; }
+
+  .card .badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: var(--verde);
+    color: #fff;
+    font-size: .7rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: .5px;
+  }
+
+  /* ---------- Lista regali (sticky!) ---------- */
+  .regalo-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    transition: all .3s ease;
+  }
+  .regalo-item.fatto {
+    opacity: .55;
+    border-color: var(--verde);
+  }
+  .regalo-item.fatto .nome-regalo { text-decoration: line-through; }
+
+  .check-regalo {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    border-radius: 8px;
+    border: 2px solid var(--oro);
+    background: transparent;
+    cursor: pointer;
+    font-size: 1rem;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all .2s;
+  }
+  .regalo-item.fatto .check-regalo { background: var(--verde); border-color: var(--verde); }
+
+  .nome-regalo { flex: 1; font-size: 1.05rem; }
+  .persone { color: #9fb8c9; font-size: .85rem; }
+
+  .form-aggiungi {
+    display: flex;
+    gap: 10px;
+    margin: 22px 0 30px;
+    flex-wrap: wrap;
+  }
+  .form-aggiungi input {
+    flex: 1;
+    min-width: 200px;
+    padding: 12px 16px;
+    border-radius: 999px;
+    border: 2px solid rgba(241,196,15,.5);
+    background: rgba(255,255,255,.08);
+    color: var(--crema);
+    font-size: 1rem;
+    font-family: inherit;
+  }
+  .form-aggiungi input::placeholder { color: #8fa8bb; }
+  .form-aggiungi input:focus { outline: none; border-color: var(--oro); background: rgba(255,255,255,.12); }
+  .form-aggiungi button {
+    background: var(--verde);
+    color: #fff;
+    border: 2px solid var(--oro);
+    padding: 12px 24px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: transform .2s;
+    font-family: inherit;
+  }
+  .form-aggiungi button:hover { transform: scale(1.05); }
+
+  /* ---------- Ricette ---------- */
+  .ricetta-card { cursor: pointer; }
+  .ricetta-card.preferita { border-color: var(--oro); box-shadow: 0 0 22px rgba(241,196,15,.25); }
+  .cuore {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    font-size: 1.3rem;
+    cursor: pointer;
+    filter: grayscale(1) opacity(.5);
+    transition: all .25s;
+    background: none;
+    border: none;
+  }
+  .cuore:hover { transform: scale(1.25); }
+  .ricetta-card.preferita .cuore { filter: none; }
+
+  .dettaglio-ricetta {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(241,196,15,.4);
+    font-size: .9rem;
+    color: #cfe3f0;
+    display: none;
+  }
+  .ricetta-card.aperta .dettaglio-ricetta { display: block; animation: appare .35s ease; }
+  .dettaglio-ricetta strong { color: var(--oro); }
+
+  /* ---------- Storie ---------- */
+  .storia {
+    background: rgba(255,255,255,.05);
+    border-left: 4px solid var(--rosso);
+    border-radius: 0 16px 16px 0;
+    padding: 20px 24px;
+    margin-bottom: 18px;
+  }
+  .storia h3 { color: #ff9d8a; margin-bottom: 8px; }
+  .storia p { line-height: 1.65; color: #e4eef6; }
+  .storia .meta { font-size: .8rem; color: #8fa8bb; margin-top: 10px; }
+
+  /* ---------- Tracker Babbo Natale ---------- */
+  .tracker-box {
+    text-align: center;
+    background: rgba(255,255,255,.06);
+    border: 2px solid var(--oro);
+    border-radius: 22px;
+    padding: 34px 20px;
+  }
+  .reno-track {
+    font-size: 2.6rem;
+    margin: 18px 0;
+    letter-spacing: 6px;
+    animation: volo 3s ease-in-out infinite alternate;
+    display: inline-block;
+  }
+  @keyframes volo {
+    from { transform: translateX(-30px) rotate(-4deg); }
+    to   { transform: translateX(30px) rotate(4deg); }
+  }
+  .stato-tracker { font-size: 1.2rem; margin-top: 8px; color: var(--oro); min-height: 1.6em; }
+
+  /* ---------- Footer ---------- */
+  footer {
+    text-align: center;
+    padding: 26px 18px 40px;
+    color: #8fa8bb;
+    font-size: .9rem;
+    border-top: 1px solid rgba(255,255,255,.1);
+  }
+  footer .decoro { font-size: 1.3rem; letter-spacing: 8px; margin-bottom: 8px; }
+
+  @media (max-width: 600px) {
+    nav button { padding: 7px 10px; font-size: .9rem; }
+    .logo { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Sticky session bar ===== -->
+<div id="session-bar">
+  <div class="inner">
+    <span>🎅 <strong>Stato salvato:</strong></span>
+    <span class="chip" id="chip-visite">visite: 0</span>
+    <span class="chip" id="chip-regali">regali fatti: 0/0</span>
+    <span class="chip" id="chip-favoriti">preferiti: 0</span>
+    <button id="reset-sessione" title="Cancella i dati della sessione">🗑️ Reset</button>
+  </div>
+</div>
+
+<!-- ===== Header & Navigation ===== -->
+<header>
+  <div class="header-inner">
+    <div class="logo" onclick="naviga('home')">🎄 Natale<span class="rosso">Incantato</span></div>
+    <nav id="nav">
+      <button data-pagina="home"    onclick="naviga('home')">🏠 Home</button>
+      <button data-pagina="regali"  onclick="naviga('regali')">🎁 Regali</button>
+      <button data-pagina="ricette" onclick="naviga('ricette')">🍪 Ricette</button>
+      <button data-pagina="storie"  onclick="naviga('storie')">📖 Storie</button>
+      <button data-pagina="tracker" onclick="naviga('tracker')">🛷 Tracker</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===== PAGINA HOME ===== -->
+  <section class="pagina" id="pag-home">
+    <div class="hero">
+      <span class="albero">🎄</span>
+      <h1>Benvenuto a Natale Incantato!</h1>
+      <p>Un villaggio incantato dove le luci brillano, la neve cade senza fine e ogni desiderio trova casa sotto l'albero.</p>
+      <button class="cta" onclick="naviga('regali')">Apri la lista dei regali →</button>
+      <div class="countdown" id="countdown"></div>
+    </div>
+
+    <div class="griglia">
+      <div class="card"><span class="emoji">❄️</span><h3>Neve eterna</h3><p>Fiocchi di neve che cadono in continuazione su tutto il villaggio. Osserva e lasciati incantare.</p></div>
+      <div class="card"><span class="emoji">🎁</span><h3>Lista magica</h3><p>La tua lista dei regali viene salvata automaticamente: anche se chiudi la pagina, tutto ti aspetta.</p></div>
+      <div class="card"><span class="emoji">🍪</span><h3>Cucine deluxe</h3><p>Ricette della tradizione natalizia italiana, con i preferiti che restano salvati per te.</p></div>
+    </div>
+  </section>
+
+  <!-- ===== PAGINA REGALI (sticky) ===== -->
+  <section class="pagina" id="pag-regali">
+    <h2 class="titolo">🎁 Lista dei Regali</h2>
+    <p class="sottotitolo">Spunta i regali comprati: lo stato viene salvato nella sessione (sticky) e resta al tuo ritorno.</p>
+
+    <div class="form-aggiungi">
+      <input type="text" id="nuovo-regalo" placeholder="Aggiungi un regalo (es. libro per Anna)..." maxlength="60">
+      <button onclick="aggiungiRegalo()">➕ Aggiungi</button>
+    </div>
+
+    <div id="lista-regali"></div>
+    <p id="nessun-regalo" style="display:none; color:#8fa8bb; text-align:center; padding:30px;">Nessun regalo in lista... aggiungine uno! 🎀</p>
+  </section>
+
+  <!-- ===== PAGINA RICETTE ===== -->
+  <section class="pagina" id="pag-ricette">
+    <h2 class="titolo">🍪 Ricette della Festa</h2>
+    <p class="sottotitolo">Clicca su una ricetta per scoprire gli ingredienti. Il cuore ❤️ salva i preferiti nella sessione.</p>
+    <div class="griglia" id="griglia-ricette"></div>
+  </section>
+
+  <!-- ===== PAGINA STORIE ===== -->
+  <section class="pagina" id="pag-storie">
+    <h2 class="titolo">📖 Storie del Villaggio</h2>
+    <p class="sottotitolo">Racconti incantati da leggere sotto il camino acceso.</p>
+
+    <div class="storia">
+      <h3>La stella dell'albero più antico</h3>
+      <p>Si dice che ogni anno, la notte più lunga, un albero di abeti nel cuore della foresta accenda da solo le sue luci. I bambini del villaggio corrono a vederlo e chi ci arriva per primo può fare un desiderio: quello desideri verrà custodito dalla neve fino alla Befana.</p>
+      <div class="meta">🕯️ Racconto del nonno Pino · 3 letture</div>
+    </div>
+
+    <div class="storia">
+      <h3>Il renzo che non sapeva volare</h3>
+      <p>Nel laboratorio di Babbo Natale c'era un piccolo renno di nome Luce che aveva paura dell'altezza. Ogni notte provava a saltare dai tetti ma tornava sempre indietro. La vigilia, però, quando la slitta era in pericolo, fu proprio Luce ad attraversare la tempesta guidando i altri renni. Da allora nessuno lo chiama più "paurone": lo chiamano "il coraggioso della slitta".</p>
+      <div class="meta">🛷 Racconto di Babbo Natale · 7 letture</div>
+    </div>
+
+    <div class="storia">
+      <h3>Il biscotto magico</h3>
+      <p>Una volta una nonna impastò l'impasto dei panettoni con una parola d'oro invece dello zucchero. Da quel giorno ogni fetta di quel panettone, condivisa con chi ti sta a cuore, rendeva il giorno di chi la mangiava un po' più luminoso. La ricetta è andata perduta, ma dice il villaggio che basta un po' di gentilezza nell'impasto per ritrovarla.</p>
+      <div class="meta">🍞 Racconto della Befana · 5 letture</div>
+    </div>
+  </section>
+
+  <!-- ===== PAGINA TRACKER ===== -->
+  <section class="pagina" id="pag-tracker">
+    <h2 class="titolo">🛷 Tracker di Babbo Natale</h2>
+    <p class="sottotitolo">Aggiorna lo stato della slitta magica in tempo reale.</p>
+
+    <div class="tracker-box">
+      <div class="reno-track" id="reno-track">🦌🛷🎅</div>
+      <div class="stato-tracker" id="stato-tracker">Inizializzazione radar...</div>
+      <button class="cta" style="margin-top:22px;" onclick="aggiornaTracker()">📡 Aggiorna posizione</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="decoro">❄ 🎄 ❄ 🎁 ❄ ⭐ ❄</div>
+  Fatto con ❤️ e tantissima neve — Natale Incantato SPA · La sessione è appiccicata (sticky) sul tuo browser.
+</footer>
+
+<script>
+/* =========================================================
+   STICKY SESSION — tutto lo stato vive in localStorage,
+   quindi sopravvive a richiamo di pagina e navigazione SPA.
+   ========================================================= */
+const CHIAVE_SESSIONE = 'nataleIncantatoSessione';
+
+const sessioneDefault = {
+  visite: 0,
+  regali: [
+    { id: 1, nome: 'Calze faitte a mano', persona: 'per la nonna', fatto: true },
+    { id: 2, nome: 'Libro di avventure', persona: 'per Marco', fatto: false },
+    { id: 3, nome: 'Puzzle 1000 pezzi', persona: 'per i cugini', fatto: false },
+    { id: 4, nome: 'Cioccolato caldo', persona: 'per se stessi', fatto: true },
+  ],
+  preferiti: [],        // id delle ricette preferite
+  ultimaPagina: 'home'
+};
+
+function caricaSessione() {
+  try {
+    const salvata = localStorage.getItem(CHIAVE_SESSIONE);
+    if (salvata) return Object.assign({}, sessioneDefault, JSON.parse(salvata));
+  } catch (e) { /* dati corrotti -> riparti da default */ }
+  return JSON.parse(JSON.stringify(sessioneDefault));
+}
+
+function salvaSessione() {
+  localStorage.setItem(CHIAVE_SESSIONE, JSON.stringify(sessione));
+}
+
+let sessione = caricaSessione();
+
+/* ---------- Barra di stato (sticky bar) ---------- */
+function aggiornaStatoBarra() {
+  const fatti = sessione.regali.filter(r => r.fatto).length;
+  document.getElementById('chip-visite').textContent = 'visite: ' + sessione.visite;
+  document.getElementById('chip-regali').textContent = 'regali fatti: ' + fatti + '/' + sessione.regali.length;
+  document.getElementById('chip-favoriti').textContent = 'preferiti: ' + sessione.preferiti.length;
+}
+
+/* ---------- Navigazione SPA (hash routing) ---------- */
+function naviga(pagina) {
+  // nascondi tutte le pagine
+  document.querySelectorAll('.pagina').forEach(p => p.classList.remove('attiva'));
+  // mostra quella richiesta
+  const pag = document.getElementById('pag-' + pagina);
+  if (pag) pag.classList.add('attiva');
+
+  // evidenzia il bottone attivo
+  document.querySelectorAll('nav button').forEach(b => {
+    b.classList.toggle('attivo', b.dataset.pagina === pagina);
+  });
+
+  sessionStorage.setItem('ultimaPagina', pagina);
+  sessione.ultimaPagina = pagina;
+  salvaSessione();
+  location.hash = '#' + pagina;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- Regali ---------- */
+function renderRegali() {
+  const lista = document.getElementById('lista-regali');
+  lista.innerHTML = '';
+  document.getElementById('nessun-regalo').style.display = sessione.regali.length ? 'none' : 'block';
+
+  sessione.regali.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'regalo-item' + (r.fatto ? ' fatto' : '');
+    div.innerHTML = `
+      <button class="check-regalo" onclick="toggleRegalo(${r.id})" title="Segna come comprato">${r.fatto ? '✔' : ''}</button>
+      <span class="nome-regalo">${escapeHtml(r.nome)}</span>
+      <span class="persone">${escapeHtml(r.persona || '')}</span>
+    `;
+    lista.appendChild(div);
+  });
+}
+
+function toggleRegalo(id) {
+  const r = sessione.regali.find(x => x.id === id);
+  if (r) { r.fatto = !r.fatto; salvaSessione(); renderRegali(); aggiornaStatoBarra(); }
+}
+
+function aggiungiRegalo() {
+  const input = document.getElementById('nuovo-regalo');
+  const nome = input.value.trim();
+  if (!nome) return;
+  const nuovoId = sessione.regali.length ? Math.max(...sessione.regali.map(r => r.id)) + 1 : 1;
+  sessione.regali.push({ id: nuovoId, nome: nome, persona: '', fatto: false });
+  input.value = '';
+  salvaSessione();
+  renderRegali();
+  aggiornaStatoBarra();
+}
+
+document.getElementById('nuovo-regalo').addEventListener('keydown', e => {
+  if (e.key === 'Enter') aggiungiRegalo();
+});
+
+/* ---------- Ricette ---------- */
+const ricette = [
+  { id: 'panettone', emoji: '🍞', nome: 'Panettone classico', desc: 'Morbido, con uvetta e canditi.', ingredienti: 'Farina 00, burro, uova, lievito madre, uvetta, scorze d\'arancia e cedro canditi.', tempo: '6 ore di riposo' },
+  { id: 'panforte', emoji: '🍫', nome: 'Panforte di Siena', desc: 'Speziato, denso e longevo.', ingredienti: 'Miele, mandorle, nocciole, frutta secca, scorze d\'arancia, chiodi di garofano e cannella.', tempo: '2 ore' },
+  { id: 'torrone', emoji: '🥜', nome: 'Torrone marzapane', desc: 'Il classico della vigilia.', ingredienti: 'Miele, zucchero, albume, mandorle sgusciate, glassa e cartina dorata.', tempo: '1 ora' },
+  { id: 'brutti', emoji: '🍪', nome: 'Brutti brutti', desc: 'Biscotti fragili e burrosi.', ingredienti: 'Farina, amido di mais, zucchero a velo, tuorli e burro. Si sciolgono in bocca!', tempo: '40 minuti' },
+  { id: 'vinbrule', emoji: '🍷', nome: 'Vin brulé', desc: 'Il caldo della festa.', ingredienti: 'Vino rosso, arancia, chiodi di garofano, cannella e un filo di brandy (facoltativo).', tempo: '20 minuti' },
+  { id: 'castagne', emoji: '🌰', nome: 'Castagne arrostite', desc: 'Profumo diNovembera.', ingredienti: 'Castagne fresche, un taglio a X, un goccio d\'olio e sale grosso. Croccare fuori, morbide dentro.', tempo: '25 minuti' },
+];
+
+function renderRicette() {
+  const griglia = document.getElementById('griglia-ricette');
+  griglia.innerHTML = '';
+  ricette.forEach(r => {
+    const preferita = sessione.preferiti.includes(r.id);
+    const card = document.createElement('div');
+    card.className = 'card ricetta-card' + (preferita ? ' preferita' : '');
+    card.innerHTML = `
+      <button class="cuore" onclick="togglePreferito('${r.id}', event)" title="Aggiungi ai preferiti">${preferita ? '❤️' : '🤍'}</button>
+      <span class="emoji">${r.emoji}</span>
+      <h3>${r.nome}</h3>
+      <p>${r.desc}</p>
+      <div class="dettaglio-ricetta">
+        <strong>Ingredienti:</strong> ${r.ingredienti}<br><br>
+        <strong>Tempo:</strong> ${r.tempo}
+      </div>
+    `;
+    card.addEventListener('click', () => card.classList.toggle('aperta'));
+    griglia.appendChild(card);
+  });
+}
+
+function togglePreferito(id, event) {
+  event.stopPropagation();
+  const idx = sessione.preferiti.indexOf(id);
+  if (idx >= 0) { sessione.preferiti.splice(idx, 1); }
+  else { sessione.preferiti.push(id); }
+  salvaSessione();
+  renderRicette();
+  aggiornaStatoBarra();
+}
+
+/* ---------- Tracker ---------- */
+const statiTracker = [
+  '🎅 La slitta è a casa: i renri riposano!',
+  '🌍 Sorvolo le Alpi, carico di pacchi...',
+  '🏔️ Riconoscibile in Val d\'Aosta, buio ma spedito!',
+  '🇫🇷 Oltremanica... le renne sono in forma!',
+  '⭐ Quasi arrivato: preparate le carote!'
+];
+let statoTrackerIdx = 0;
+
+function aggiornaTracker() {
+  statoTrackerIdx = (statoTrackerIdx + 1) % statiTracker.length;
+  document.getElementById('stato-tracker').textContent = statiTracker[statoTrackerIdx];
+}
+
+/* ---------- Conto alla rovescia ---------- */
+function aggiornaCountdown() {
+  const ora = new Date();
+  let Natale = new Date(ora.getFullYear(), 11, 25); // 25 dicembre
+  if (Natale < ora) Natale = new Date(ora.getFullYear() + 1, 11, 25);
+  const diff = Natale - ora;
+
+  const giorni = Math.floor(diff / 86400000);
+  const ore = Math.floor((diff % 86400000) / 3600000);
+  const min = Math.floor((diff % 3600000) / 60000);
+  const sec = Math.floor((diff % 60000) / 1000);
+
+  const box = document.getElementById('countdown');
+  if (!box) return;
+  box.innerHTML = `
+    <div class="count-box"><span class="num">${giorni}</span><span class="lbl">Giorni</span></div>
+    <div class="count-box"><span class="num">${String(ore).padStart(2,'0')}</span><span class="lbl">Ore</span></div>
+    <div class="count-box"><span class="num">${String(min).padStart(2,'0')}</span><span class="lbl">Minuti</span></div>
+    <div class="count-box"><span class="num">${String(sec).padStart(2,'0')}</span><span class="lbl">Secondi</span></div>
+  `;
+}
+
+/* ---------- Neve ---------- */
+function creaNeve() {
+  const simboli = ['❄', '❅', '❆', '✻'];
+  for (let i = 0; i < 26; i++) {
+    const f = document.createElement('span');
+    f.className = 'fiocco';
+    f.textContent = simboli[Math.floor(Math.random() * simboli.length)];
+    f.style.left = Math.random() * 100 + 'vw';
+    f.style.fontSize = (10 + Math.random() * 18) + 'px';
+    f.style.animationDuration = (6 + Math.random() * 10) + 's, ' + (2 + Math.random() * 3) + 's';
+    f.style.animationDelay = (-Math.random() * 15) + 's, 0s';
+    document.body.appendChild(f);
+  }
+}
+
+/* ---------- Utility ---------- */
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ---------- Reset sessione ---------- */
+document.getElementById('reset-sessione').addEventListener('click', () => {
+  if (!confirm('Sicuro di voler azzerare la sessione natalizia?')) return;
+  localStorage.removeItem(CHIAVE_SESSIONE);
+  sessionStorage.clear();
+  sessione = JSON.parse(JSON.stringify(sessioneDefault));
+  salvaSessione();
+  renderRegali();
+  renderRicette();
+  aggiornaStatoBarra();
+});
+
+/* ---------- Boot ---------- */
+function avvia() {
+  sessione.visite++;
+  salvaSessione();
+
+  creaNeve();
+  renderRegali();
+  renderRicette();
+  aggiornaCountdown();
+  setInterval(aggiornaCountdown, 1000);
+  aggiornaStatoBarra();
+
+  // Riprendi l'ultima pagina visitata (sticky!) oppure quella dall'hash
+  const hash = location.hash.replace('#', '');
+  const pagineValidhe = ['home', 'regali', 'ricette', 'storie', 'tracker'];
+  const paginaIniziale = pagineValidhe.includes(hash) ? hash : sessione.ultimaPagina;
+  naviga(paginaIniziale);
+
+  // Torna indietro/avanti nel browser
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.replace('#', '');
+    if (pagineValidhe.includes(h)) naviga(h);
+  });
+}
+
+avvia();
+</script>
+</body>
+</html>

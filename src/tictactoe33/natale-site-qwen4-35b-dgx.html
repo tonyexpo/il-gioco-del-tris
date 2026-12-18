@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏠 La Casina dell'Avvento — Natale in Cartapesta</title>
+<style>
+  :root {
+    --crema: #f6eedd;
+    --carta: #fffaf0;
+    --rosso: #a4243b;
+    --rosso-chiaro: #c9455c;
+    --verde: #2d6a4f;
+    --oro: #c9a227;
+    --marrone: #6b4f3a;
+    --inchiostro: #3a2e26;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(201,162,39,.10), transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(45,106,79,.10), transparent 50%),
+      var(--crema);
+    color: var(--inchiostro);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---------- Neve delicata su sfondo chiaro ---------- */
+  .fiocco {
+    position: fixed;
+    top: -30px;
+    color: rgba(255,255,255,.9);
+    text-shadow: 0 1px 4px rgba(107,79,58,.35);
+    user-select: none;
+    pointer-events: none;
+    z-index: 9999;
+    animation: cadere linear infinite, oscillare ease-in-out infinite alternate;
+  }
+  @keyframes cadere { to { transform: translateY(110vh); } }
+  @keyframes oscillare { from { margin-left: -14px; } to { margin-left: 14px; } }
+
+  /* ---------- Sticky session bar ---------- */
+  #session-bar {
+    background: var(--verde);
+    color: #fdf6ec;
+    border-bottom: 3px double var(--oro);
+    font-size: .88rem;
+    overflow: hidden;
+    transition: max-height .4s ease;
+    max-height: 60px;
+  }
+  #session-bar.nascosta { max-height: 0; }
+  #session-bar .inner {
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 8px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #session-bar strong { color: #ffe9a8; }
+  .chip {
+    background: rgba(255,255,255,.16);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: .78rem;
+  }
+  #reset-sessione {
+    margin-left: auto;
+    background: var(--rosso);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 14px;
+    cursor: pointer;
+    font-size: .78rem;
+    font-family: inherit;
+    transition: transform .2s;
+  }
+  #reset-sessione:hover { transform: scale(1.06); }
+
+  /* ---------- Header ---------- */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(246,238,221,.95);
+    backdrop-filter: blur(5px);
+    border-bottom: 3px double var(--marrone);
+    box-shadow: 0 4px 16px rgba(107,79,58,.18);
+  }
+  .header-inner {
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    font-size: 1.45rem;
+    font-weight: bold;
+    color: var(--rosso);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .logo em { color: var(--verde); font-style: normal; }
+
+  nav { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  nav button {
+    background: transparent;
+    border: 2px dashed transparent;
+    color: var(--inchiostro);
+    font-size: .95rem;
+    padding: 7px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .25s ease;
+    font-family: inherit;
+  }
+  nav button:hover {
+    background: rgba(201,162,39,.14);
+    border-color: var(--oro);
+    transform: translateY(-2px);
+  }
+  nav button.attivo {
+    background: var(--rosso);
+    color: #fff;
+    border: 2px solid var(--oro);
+    box-shadow: 0 4px 12px rgba(164,36,59,.4);
+  }
+
+  /* ---------- Layout ---------- */
+  main {
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 32px 18px 70px;
+    min-height: 70vh;
+  }
+  .pagina { display: none; animation: appare .5s ease both; }
+  .pagina.attiva { display: block; }
+  @keyframes appare {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  h2.titolo {
+    font-size: 1.9rem;
+    color: var(--rosso);
+    margin-bottom: 6px;
+  }
+  p.sottotitolo { color: #7a6a58; margin-bottom: 24px; font-size: 1.02rem; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    text-align: center;
+    background: var(--carta);
+    border: 3px dashed var(--oro);
+    border-radius: 20px;
+    padding: 40px 20px;
+    margin-bottom: 34px;
+    box-shadow: 0 8px 26px rgba(107,79,58,.14);
+  }
+  .hero h1 {
+    font-size: clamp(1.9rem, 5vw, 3rem);
+    color: var(--verde);
+    margin-bottom: 12px;
+  }
+  .hero p { max-width: 620px; margin: 0 auto 20px; color: #5c4d3f; font-size: 1.1rem; }
+  .casina {
+    font-size: 4.2rem;
+    display: inline-block;
+    animation: cullare 3s ease-in-out infinite;
+    filter: drop-shadow(0 6px 10px rgba(107,79,58,.3));
+  }
+  @keyframes cullare {
+    0%, 100% { transform: rotate(-2deg); }
+    50%      { transform: rotate(2deg) translateY(-4px); }
+  }
+
+  .cta {
+    display: inline-block;
+    background: var(--rosso);
+    color: #fff;
+    border: 2px solid var(--oro);
+    padding: 11px 26px;
+    font-size: 1.05rem;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all .25s ease;
+    font-family: inherit;
+    box-shadow: 0 5px 16px rgba(164,36,59,.35);
+  }
+  .cta:hover { transform: translateY(-3px); background: var(--rosso-chiaro); }
+
+  /* ---------- Countdown ---------- */
+  .countdown { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+  .count-box {
+    background: #fff;
+    border: 2px solid var(--marrone);
+    border-radius: 12px;
+    padding: 12px 18px;
+    min-width: 86px;
+    box-shadow: 3px 3px 0 rgba(107,79,58,.25);
+  }
+  .count-box .num { font-size: 1.8rem; font-weight: bold; color: var(--rosso); display: block; }
+  .count-box .lbl { font-size: .72rem; color: #8a7a66; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ---------- Barra progresso avvento ---------- */
+  .progress-wrap { margin-top: 26px; }
+  .progress-label { font-size: .9rem; color: #6b5b48; margin-bottom: 6px; }
+  .progress-track {
+    height: 18px;
+    background: #e8dcc6;
+    border: 2px solid var(--marrone);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: repeating-linear-gradient(45deg, var(--rosso), var(--rosso) 12px, var(--rosso-chiaro) 12px, var(--rosso-chiaro) 24px);
+    border-radius: 999px;
+    transition: width .6s ease;
+  }
+
+  /* ---------- Calendario dell'Avvento ---------- */
+  .griglia-porte {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 14px;
+  }
+  .porta {
+    position: relative;
+    background: var(--carta);
+    border: 2px dashed var(--marrone);
+    border-radius: 14px;
+    padding: 18px 10px 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .25s ease;
+    font-family: inherit;
+    box-shadow: 3px 3px 0 rgba(107,79,58,.18);
+  }
+  .porta:nth-child(odd)  { transform: rotate(-1.2deg); }
+  .porta:nth-child(even) { transform: rotate(1.2deg); }
+  .porta:hover {
+    transform: rotate(0deg) translateY(-5px) scale(1.04);
+    border-color: var(--oro);
+    box-shadow: 0 10px 22px rgba(107,79,58,.28);
+    z-index: 2;
+  }
+  .porta .numero {
+    font-size: 1.7rem;
+    font-weight: bold;
+    color: var(--verde);
+    display: block;
+  }
+  .porta .icona { font-size: 1.5rem; margin-top: 4px; display: block; }
+  .porta.aperta {
+    background: #fdf3d7;
+    border-style: solid;
+    border-color: var(--oro);
+  }
+  .porta.aperta .numero { color: var(--rosso); }
+  .porta.aperta::after {
+    content: '✅';
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    font-size: .9rem;
+  }
+
+  /* ---------- Modal porta ---------- */
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(58,46,38,.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  #overlay.visible { display: flex; animation: appare .3s ease; }
+  .modal {
+    background: var(--carta);
+    border: 3px double var(--oro);
+    border-radius: 18px;
+    max-width: 480px;
+    width: 100%;
+    padding: 28px 26px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.35);
+    position: relative;
+    text-align: center;
+  }
+  .modal .tipo {
+    display: inline-block;
+    font-size: .75rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 999px;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+  .tipo.versetto   { background: var(--verde); }
+  .tipo.curiosita  { background: #3d6b8e; }
+  .tipo.barzelletta{ background: var(--oro); color: var(--inchiostro); }
+  .tipo.azione     { background: var(--rosso); }
+  .modal .testo { font-size: 1.15rem; line-height: 1.6; color: #4a3c2e; margin-bottom: 20px; }
+  .modal .chiudi {
+    background: var(--verde);
+    color: #fff;
+    border: none;
+    padding: 9px 22px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: .95rem;
+    transition: transform .2s;
+  }
+  .modal .chiudi:hover { transform: scale(1.05); }
+
+  /* ---------- Quiz ---------- */
+  .quiz-box {
+    background: var(--carta);
+    border: 3px dashed var(--verde);
+    border-radius: 18px;
+    padding: 28px 24px;
+    box-shadow: 0 8px 24px rgba(107,79,58,.14);
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .quiz-domanda { font-size: 1.25rem; color: var(--inchiostro); margin-bottom: 18px; line-height: 1.5; }
+  .quiz-opzioni { display: grid; gap: 10px; }
+  .quiz-opzione {
+    background: #fff;
+    border: 2px solid #d8c9ae;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 1rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all .2s ease;
+    font-family: inherit;
+    color: var(--inchiostro);
+  }
+  .quiz-opzione:hover:not(:disabled) { border-color: var(--oro); transform: translateX(4px); }
+  .quiz-opzione.corretta { background: #d9efdf; border-color: var(--verde); font-weight: bold; }
+  .quiz-opzione.sbagliata { background: #f6d7db; border-color: var(--rosso); }
+  .quiz-opzione:disabled { cursor: default; opacity: .85; }
+  .quiz-feedback { margin-top: 16px; font-size: 1rem; min-height: 1.5em; color: #5c4d3f; }
+  .quiz-avanti {
+    margin-top: 16px;
+    background: var(--rosso);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    display: none;
+  }
+  .quiz-risultato { text-align: center; }
+  .quiz-risultato .punteggio { font-size: 3rem; color: var(--rosso); font-weight: bold; }
+  .quiz-risultato .messaggio { font-size: 1.1rem; margin: 10px 0 20px; color: #5c4d3f; }
+
+  /* ---------- Pupazzo di neve ---------- */
+  .pupazzo-layout { display: flex; gap: 30px; flex-wrap: wrap; align-items: flex-start; justify-content: center; }
+  .pupazzo-stage {
+    background: linear-gradient(180deg, #cfe3ee 0%, #e9f2f7 60%, #ffffff 100%);
+    border: 3px solid var(--marrone);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: inset 0 -14px 0 rgba(255,255,255,.9), 0 8px 22px rgba(107,79,58,.16);
+  }
+  .pupazzo { position: relative; width: 230px; height: 350px; margin: 0 auto; }
+
+  .p-corpo {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 35% 30%, #ffffff, #dfe9ef);
+    border: 2px solid #c3d2da;
+    border-radius: 50%;
+    box-shadow: inset -6px -8px 14px rgba(160,180,190,.35);
+  }
+  .p-basso  { width: 170px; height: 170px; bottom: 0; }
+  .p-medio  { width: 125px; height: 125px; bottom: 140px; }
+  .p-testa  { width: 92px;  height: 92px;  bottom: 240px; }
+
+  .parte { display: none; position: absolute; }
+  .pupazzo.con-occhi   .parte-occhi   { display: block; }
+  .pupazzo.con-bocca   .parte-bocca   { display: block; }
+  .pupazzo.con-naso    .parte-naso    { display: block; }
+  .pupazzo.con-cappello .parte-cappello { display: block; }
+  .pupazzo.con-sciarpa .parte-sciarpa { display: block; }
+  .pupazzo.con-bottoni .parte-bottoni { display: block; }
+  .pupazzo.con-braccia .parte-braccia { display: block; }
+
+  /* Occhi */
+  .occhio {
+    position: absolute;
+    width: 10px; height: 10px;
+    background: #2b2b2b;
+    border-radius: 50%;
+    top: 34px;
+  }
+  .occhio.sx { left: 26px; }
+  .occhio.dx { right: 26px; }
+
+  /* Bocca (pallini) */
+  .bocca { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 7px; }
+  .bocca span { width: 6px; height: 6px; background: #2b2b2b; border-radius: 50%; }
+  .bocca span:nth-child(1) { transform: translateY(3px); }
+  .bocca span:nth-child(3) { transform: translateY(3px); }
+
+  /* Naso di carota */
+  .naso {
+    position: absolute;
+    top: 48px; left: 50%;
+    width: 0; height: 0;
+    border-top: 9px solid transparent;
+    border-bottom: 9px solid transparent;
+    border-left: 34px solid #e8722a;
+    transform: translateX(-6px) rotate(8deg);
+    filter: drop-shadow(1px 2px 2px rgba(0,0,0,.2));
+  }
+
+  /* Cappello di Babbo Natale */
+  .cappello { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); }
+  .cappello .conico {
+    width: 0; height: 0;
+    border-left: 26px solid transparent;
+    border-right: 26px solid transparent;
+    border-bottom: 44px solid var(--rosso);
+    margin: 0 auto;
+    transform: rotate(-8deg);
+  }
+  .cappello .pompone {
+    position: absolute;
+    top: -10px; right: -6px;
+    width: 18px; height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: inset -2px -2px 4px rgba(0,0,0,.12);
+  }
+  .cappello .banda {
+    width: 62px; height: 13px;
+    background: #fff;
+    border-radius: 8px;
+    margin-top: -3px;
+    box-shadow: inset -2px -2px 4px rgba(0,0,0,.1);
+  }
+
+  /* Sciarpa */
+  .sciarpa { position: absolute; bottom: 226px; left: 50%; transform: translateX(-50%); }
+  .sciarpa .collo {
+    width: 104px; height: 20px;
+    background: var(--colore-sciarpa, #a4243b);
+    border-radius: 10px;
+    box-shadow: inset -3px -3px 6px rgba(0,0,0,.18);
+  }
+  .sciarpa .coda {
+    position: absolute;
+    top: 14px; right: 6px;
+    width: 20px; height: 52px;
+    background: var(--colore-sciarpa, #a4243b);
+    border-radius: 0 0 8px 8px;
+    transform: rotate(12deg);
+    box-shadow: inset -3px -3px 6px rgba(0,0,0,.18);
+  }
+
+  /* Bottoni */
+  .bottoni { position: absolute; bottom: 165px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .bottoni span { width: 12px; height: 12px; background: #2b2b2b; border-radius: 50%; box-shadow: inset -2px -2px 3px rgba(255,255,255,.25); }
+
+  /* Braccia */
+  .braccio {
+    position: absolute;
+    width: 74px; height: 6px;
+    background: #7a5230;
+    border-radius: 4px;
+    bottom: 195px;
+  }
+  .braccio.sx { left: -34px; transform: rotate(28deg); }
+  .braccio.dx { right: -34px; transform: rotate(-28deg); }
+  .braccio::after {
+    content: '';
+    position: absolute;
+    width: 22px; height: 4px;
+    background: #7a5230;
+    border-radius: 3px;
+    top: -8px;
+  }
+  .braccio.sx::after { left: 6px; transform: rotate(-40deg); }
+  .braccio.dx::after { right: 6px; transform: rotate(40deg); }
+
+  .pupazzo-controlli { max-width: 340px; }
+  .toggle-parti { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .toggle-parti button {
+    background: #fff;
+    border: 2px solid #d8c9ae;
+    border-radius: 999px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: .9rem;
+    transition: all .2s;
+    color: var(--inchiostro);
+  }
+  .toggle-parti button:hover { border-color: var(--oro); transform: translateY(-2px); }
+  .toggle-parti button.on { background: var(--verde); color: #fff; border-color: var(--verde); }
+
+  .colori-sciarpa { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; font-size: .9rem; color: #6b5b48; }
+  .colore-dot {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: transform .2s;
+  }
+  .colore-dot:hover { transform: scale(1.15); }
+  .colore-dot.on { border-color: var(--inchiostro); }
+
+  .azioni-pupazzo { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-sec {
+    background: #fff;
+    border: 2px solid var(--marrone);
+    border-radius: 10px;
+    padding: 9px 18px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: .95rem;
+    transition: all .2s;
+    color: var(--inchiostro);
+  }
+  .btn-sec:hover { background: var(--oro); transform: translateY(-2px); }
+
+  /* ---------- Lettera a Babbo Natale ---------- */
+  .lettera-box {
+    max-width: 640px;
+    margin: 0 auto;
+    background: var(--carta);
+    border: 3px dashed var(--rosso);
+    border-radius: 18px;
+    padding: 28px 24px;
+    box-shadow: 0 8px 24px rgba(107,79,58,.14);
+  }
+  .lettera-box label { display: block; font-size: .95rem; color: #6b5b48; margin-bottom: 6px; }
+  .lettera-box input, .lettera-box textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid #d8c9ae;
+    border-radius: 10px;
+    background: #fff;
+    font-family: inherit;
+    font-size: 1rem;
+    color: var(--inchiostro);
+    margin-bottom: 16px;
+    resize: vertical;
+  }
+  .lettera-box input:focus, .lettera-box textarea:focus { outline: none; border-color: var(--oro); }
+  .lettera-sigillata { text-align: center; }
+  .lettera-sigillata .busta { font-size: 3.4rem; display: block; margin-bottom: 10px; animation: cullare 3s ease-in-out infinite; }
+  .lettera-sigillata h3 { color: var(--rosso); margin-bottom: 8px; }
+  .lettera-sigillata .mittente { font-size: 1.05rem; color: #4a3c2e; margin-bottom: 4px; }
+  .lettera-sigillata .data { font-size: .85rem; color: #9a8a74; margin-bottom: 16px; }
+  .lettera-sigillata .messaggio {
+    background: #fff;
+    border: 2px solid #e4d6ba;
+    border-radius: 12px;
+    padding: 16px;
+    font-style: italic;
+    color: #5c4d3f;
+    line-height: 1.6;
+    margin-bottom: 18px;
+    white-space: pre-wrap;
+    text-align: left;
+  }
+
+  /* ---------- Footer ---------- */
+  footer {
+    text-align: center;
+    padding: 24px 18px 38px;
+    color: #9a8a74;
+    font-size: .88rem;
+    border-top: 3px double var(--marrone);
+  }
+  footer .decoro { font-size: 1.25rem; letter-spacing: 8px; margin-bottom: 8px; }
+
+  @media (max-width: 600px) {
+    nav button { padding: 6px 9px; font-size: .85rem; }
+    .logo { font-size: 1.15rem; }
+    .griglia-porte { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Sticky session bar ===== -->
+<div id="session-bar">
+  <div class="inner">
+    <span>🕯️ <strong>La casina ricorda:</strong></span>
+    <span class="chip" id="chip-porte">porte aperte: 0/24</span>
+    <span class="chip" id="chip-quiz">miglior quiz: —</span>
+    <span class="chip" id="chip-pupazzo">pupazzo: no</span>
+    <span class="chip" id="chip-lettera">lettera: non sigillata</span>
+    <button id="reset-sessione" title="Azzera la sessione">🧹 Reset</button>
+  </div>
+</div>
+
+<!-- ===== Header ===== -->
+<header>
+  <div class="header-inner">
+    <div class="logo" onclick="naviga('home')">🏠 La Casina <em>dell'Avvento</em></div>
+    <nav id="nav">
+      <button data-pagina="home"    onclick="naviga('home')">🕯️ Home</button>
+      <button data-pagina="avvento" onclick="naviga('avvento')">🚪 Avvento</button>
+      <button data-pagina="quiz"    onclick="naviga('quiz')">❓ Quiz</button>
+      <button data-pagina="pupazzo" onclick="naviga('pupazzo')">⛄ Pupazzo</button>
+      <button data-pagina="lettera" onclick="naviga('lettera')">💌 Lettera</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===== HOME ===== -->
+  <section class="pagina" id="pag-home">
+    <div class="hero">
+      <span class="casina">🏠</span>
+      <h1>Benvenuto nella Casina dell'Avvento</h1>
+      <p>Una casina di cartapesta dove ogni giorno di dicembre si apre una porta, si accende una candela e una piccola sorpresa aspetta dentro. Tutto ciò che fai qui viene ricordato: la tua casina è appiccicata ai tuoi ricordi.</p>
+      <button class="cta" onclick="naviga('avvento')">Apri la prima porta →</button>
+      <div class="countdown" id="countdown"></div>
+      <div class="progress-wrap">
+        <div class="progress-label" id="progress-label">Porte dell'Avvento aperte: 0 su 24</div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:18px;">
+      <div style="background:var(--carta); border:2px dashed var(--verde); border-radius:16px; padding:20px;">
+        <span style="font-size:2rem;">🚪</span>
+        <h3 style="color:var(--verde); margin:8px 0;">24 Porte</h3>
+        <p style="color:#5c4d3f; font-size:.95rem;">Versetti, curiosità, barzellette e piccole azioni da fare. Ogni porta aperta resta salvata.</p>
+      </div>
+      <div style="background:var(--carta); border:2px dashed var(--rosso); border-radius:16px; padding:20px;">
+        <span style="font-size:2rem;">❓</span>
+        <h3 style="color:var(--rosso); margin:8px 0;">Quiz Natalizio</h3>
+        <p style="color:#5c4d3f; font-size:.95rem;">Metti alla prova le tue conoscenze sulle tradizioni di Natale. Il tuo miglior punteggio viene conservato.</p>
+      </div>
+      <div style="background:var(--carta); border:2px dashed var(--oro); border-radius:16px; padding:20px;">
+        <span style="font-size:2rem;">⛄💌</span>
+        <h3 style="color:#9a7b1e; margin:8px 0;">Pupazzo & Lettera</h3>
+        <p style="color:#5c4d3f; font-size:.95rem;">Costruisci il tuo pupazzo di neve pezzo per pezzo e sigilla una lettera per Babbo Natale.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== AVVENTO ===== -->
+  <section class="pagina" id="pag-avvento">
+    <h2 class="titolo">🚪 Il Calendario dell'Avvento</h2>
+    <p class="sottotitolo">Clicca su una porta per scoprire la sorpresa di quel giorno. Le porte aperte restano such salvate nella sessione.</p>
+    <div class="griglia-porte" id="griglia-porte"></div>
+  </section>
+
+  <!-- ===== QUIZ ===== -->
+  <section class="pagina" id="pag-quiz">
+    <h2 class="titolo">❓ Quiz sulle Tradizioni</h2>
+    <p class="sottotitolo">Cinque domande sul Natale nel mondo. Il tuo miglior punteggio viene salvato.</p>
+    <div class="quiz-box" id="quiz-box"></div>
+  </section>
+
+  <!-- ===== PUPAZZO ===== -->
+  <section class="pagina" id="pag-pupazzo">
+    <h2 class="titolo">⛄ Costruisci il tuo Pupazzo</h2>
+    <p class="sottotitolo">Aggiungi e togli pezzi: cappello, sciarpa, naso di carota... La tua creazione viene salvata.</p>
+    <div class="pupazzo-layout">
+      <div class="pupazzo-stage">
+        <div class="pupazzo" id="pupazzo">
+          <div class="p-corpo p-basso"></div>
+          <div class="p-corpo p-medio"></div>
+          <div class="p-corpo p-testa">
+            <div class="parte parte-occhi"><span class="occhio sx"></span><span class="occhio dx"></span></div>
+            <div class="parte parte-naso"><div class="naso"></div></div>
+            <div class="parte parte-bocca"><div class="bocca"><span></span><span></span><span></span></div></div>
+            <div class="parte parte-cappello">
+              <div class="cappello"><div class="conico"></div><div class="pompone"></div><div class="banda"></div></div>
+            </div>
+          </div>
+          <div class="parte parte-sciarpa">
+            <div class="sciarpa" id="sciarpa"><div class="collo"></div><div class="coda"></div></div>
+          </div>
+          <div class="parte parte-bottoni"><div class="bottoni"><span></span><span></span><span></span></div></div>
+          <div class="parte parte-braccia">
+            <div class="braccio sx"></div><div class="braccio dx"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pupazzo-controlli">
+        <div class="toggle-parti" id="toggle-parti"></div>
+        <div class="colori-sciarpa">
+          <span>Colore sciarpa:</span>
+          <span class="colore-dot" data-colore="#a4243b" style="background:#a4243b;" onclick="scegliColoreSciarpa('#a4243b')"></span>
+          <span class="colore-dot" data-colore="#2d6a4f" style="background:#2d6a4f;" onclick="scegliColoreSciarpa('#2d6a4f')"></span>
+          <span class="colore-dot" data-colore="#3d6b8e" style="background:#3d6b8e;" onclick="scegliColoreSciarpa('#3d6b8e')"></span>
+          <span class="colore-dot" data-colore="#c9a227" style="background:#c9a227;" onclick="scegliColoreSciarpa('#c9a227')"></span>
+        </div>
+        <div class="azioni-pupazzo">
+          <button class="btn-sec" onclick="pupazzoCasuale()">🎲 Sorprendimi</button>
+          <button class="btn-sec" onclick="pupazzoReset()">↩️ Torna al nudo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LETTERA ===== -->
+  <section class="pagina" id="pag-lettera">
+    <h2 class="titolo">💌 Lettera a Babbo Natale</h2>
+    <p class="sottotitolo">Scrivi la tua lettera e sigillala con il sigillo di cera. Resterà salvata finché non la riapri.</p>
+    <div class="lettera-box" id="lettera-box"></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="decoro">❄ 🕯️ ❄ 🎁 ❄ ⭐ ❄</div>
+  La Casina dell'Avvento · Fatto a mano con cartapesta, cera e un po' di magia. La sessione è appiccicata sul tuo browser.
+</footer>
+
+<!-- ===== Modal porta ===== -->
+<div id="overlay">
+  <div class="modal" id="modal-porta">
+    <span class="tipo" id="modal-tipo"></span>
+    <p class="testo" id="modal-testo"></p>
+    <button class="chiudi" onclick="chiudiModal()">Chiudi la porta 🔒</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   STICKY SESSION — lo stato della casina vive in localStorage
+   ========================================================= */
+const CHIAVE = 'casinaAvventoSessione';
+
+const sessioneDefault = {
+  visite: 0,
+  porteAperte: [],          // indici 1..24
+  quizMigliore: null,       // punteggio massimo
+  pupazzo: { parti: ['occhi', 'naso', 'bocca'], sciarpa: '#a4243b' },
+  lettera: null,            // { nome, messaggio, data }
+  ultimaPagina: 'home'
+};
+
+function caricaSessione() {
+  try {
+    const s = localStorage.getItem(CHIAVE);
+    if (s) return Object.assign({}, sessioneDefault, JSON.parse(s));
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(sessioneDefault));
+}
+function salvaSessione() { localStorage.setItem(CHIAVE, JSON.stringify(sessione)); }
+
+let sessione = caricaSessione();
+
+/* ---------- Barra di stato ---------- */
+function aggiornaStatoBarra() {
+  document.getElementById('chip-porte').textContent = 'porte aperte: ' + sessione.porteAperte.length + '/24';
+  document.getElementById('chip-quiz').textContent = 'miglior quiz: ' + (sessione.quizMigliore === null ? '—' : sessione.quizMigliore + '/5');
+  const haPupazzo = sessione.pupazzo.parti.length > 0;
+  document.getElementById('chip-pupazzo').textContent = 'pupazzo: ' + (haPupazzo ? 'costruito ⛄' : 'no');
+  document.getElementById('chip-lettera').textContent = 'lettera: ' + (sessione.lettera ? 'sigillata 💌' : 'non sigillata');
+
+  // progresso in home
+  const pct = Math.round(sessione.porteAperte.length / 24 * 100);
+  const fill = document.getElementById('progress-fill');
+  const label = document.getElementById('progress-label');
+  if (fill) fill.style.width = pct + '%';
+  if (label) label.textContent = "Porte dell'Avvento aperte: " + sessione.porteAperte.length + ' su 24';
+}
+
+/* ---------- Navigazione SPA ---------- */
+function naviga(pagina) {
+  document.querySelectorAll('.pagina').forEach(p => p.classList.remove('attiva'));
+  const pag = document.getElementById('pag-' + pagina);
+  if (pag) pag.classList.add('attiva');
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('attivo', b.dataset.pagina === pagina));
+  sessionStorage.setItem('ultimaPagina', pagina);
+  sessione.ultimaPagina = pagina;
+  salvaSessione();
+  location.hash = '#' + pagina;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* =========================================================
+   CALENDARIO DELL'AVVENTO — 24 porte
+   ========================================================= */
+const porte = [
+  { tipo: 'versetto',    testo: "Ogni fiocco di neve è una lettera d'amore scritta dal cielo. ❄️" },
+  { tipo: 'curiosita',   testo: "Secondo la leggenda, il panettone fu inventato a Milano nel 1495 dal cuoco di Ludovico il Moro." },
+  { tipo: 'barzelletta', testo: "Perché Babbo Natale non usa mai il GPS? Perché conosce ogni camino a memoria!" },
+  { tipo: 'azione',      testo: "Fai un respiro profondo e pensa alla persona che ti rende più felice. Poi mandale un sorriso. 😊" },
+  { tipo: 'versetto',    testo: "La luce più bella è quella condivisa sotto l'albero." },
+  { tipo: 'curiosita',   testo: "Le renne cambiano colore degli occhi con le stagioni: dorati d'estate, blu d'inverno per vedere meglio nella neve." },
+  { tipo: 'barzelletta', testo: "Perché Rudolph ha il naso rosso? Perché era l'unico che non aveva finito i compiti e Babbo Natale gli diede una carota come premio!" },
+  { tipo: 'azione',      testo: "Disegna una stellina su un foglio e attaccala alla finestra: stasera brillerà più forte di tutte." },
+  { tipo: 'versetto',    testo: "Il Natale non è una stagione, è uno stato d'animo che si accende quando accendiamo gli occhi agli altri." },
+  { tipo: 'curiosita',   testo: "A Rovaniemi, in Lapponia, c'è l'Ufficio Ufficiale di Babbo Natale: lì lavorano elfi e renne vere!" },
+  { tipo: 'barzelletta', testo: "Cosa fa un omino di pan di zenzero quando ha freddo? Si mette lo scialle di glassa!" },
+  { tipo: 'azione',      testo: "Scrivi una sola parola su un regalo per qualcuno: quella parola sarà il suo incantesimo per tutto l'anno." },
+  { tipo: 'versetto',    testo: "Nella notte più lunga dell'anno, le stelle si fanno più vicine agli umani." },
+  { tipo: 'curiosita',   testo: "Il vischio non è solo decorazione: nella tradizione antiche, chi ne passava sotto bacia l'albero e porta fortuna!" },
+  { tipo: 'barzelletta', testo: "Perché la Befana vola con la scopa? Perché le renne erano tutte occupate a fare i regali!" },
+  { tipo: 'azione',      testo: "Manda oggi un 'buon Natale' in anticipo a chi non te l'ha mai scritto. Sorprendilo." },
+  { tipo: 'versetto',    testo: "Ogni calza appende un pezzetto di speranza nel camino del mondo." },
+  { tipo: 'curiosita',   testo: "Gli omini di pan di zenzero prendono forma umana ispirandosi alle tradizioni tedesche portate in Inghilterra dalla regina Vittoria." },
+  { tipo: 'barzelletta', testo: "Perché le calze si appendono al camino? Perché è l'unico posto dove Babbo Natale trova parcheggio!" },
+  { tipo: 'azione',      testo: "Accendi una candela (o la luce del telefono) e dedicala a chi sei grato quest'anno." },
+  { tipo: 'versetto',    testo: "L'avvento sono 24 giorni per imparare che le cose belle arrivano piano, una porta alla volta." },
+  { tipo: 'curiosita',   testo: "In Islanda esiste il 'Jólabókaflóð': a Natale si regalano libri e si passa la notte a leggerli insieme!" },
+  { tipo: 'barzelletta', testo: "Cosa dice la stellina all'albero? 'Tranquillo, io ti tengo su anche quando spegni le luci!'" },
+  { tipo: 'versetto',    testo: "Domani è il grande giorno! Auguri di cuore: che la tua casa sia piena di luce e la tua tavola di sorrisi. 🎄✨" }
+];
+
+const etichetteTipo = { versetto: 'Versetto', curiosita: 'Curiosità', barzelletta: 'Barzelletta', azione: 'Piccola azione' };
+
+function renderPorte() {
+  const griglia = document.getElementById('griglia-porte');
+  griglia.innerHTML = '';
+  for (let i = 1; i <= 24; i++) {
+    const aperta = sessione.porteAperte.includes(i);
+    const btn = document.createElement('button');
+    btn.className = 'porta' + (aperta ? ' aperta' : '');
+    btn.innerHTML = `<span class="numero">${i}</span><span class="icona">${aperta ? '✨' : '🚪'}</span>`;
+    btn.onclick = () => apriPorta(i);
+    griglia.appendChild(btn);
+  }
+}
+
+function apriPorta(numero) {
+  const porta = porte[numero - 1];
+  if (!sessione.porteAperte.includes(numero)) {
+    sessione.porteAperte.push(numero);
+    salvaSessione();
+    renderPorte();
+    aggiornaStatoBarra();
+  }
+  document.getElementById('modal-tipo').textContent = etichetteTipo[porta.tipo];
+  document.getElementById('modal-tipo').className = 'tipo ' + porta.tipo;
+  document.getElementById('modal-testo').textContent = porta.testo;
+  document.getElementById('overlay').classList.add('visible');
+}
+
+function chiudiModal() { document.getElementById('overlay').classList.remove('visible'); }
+document.getElementById('overlay').addEventListener('click', e => { if (e.target.id === 'overlay') chiudiModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiModal(); });
+
+/* =========================================================
+   QUIZ
+   ========================================================= */
+const domande = [
+  { q: "In quale città è nata secondo la leggenda la tradizione del panettone?", opzioni: ["Milano", "Roma", "Napoli", "Torino"], corretta: 0 },
+  { q: "Qual è il nome della renna dal naso luminoso?", opzioni: ["Comet", "Rudolph", "Cupid", "Dasher"], corretta: 1 },
+  { q: "Cosa porta la Befana ai bambini il 6 gennaio?", opzioni: ["Renne al pascolo", "Niente, dorme tutto il giorno", "Dolci e regali (o carbone per i birichini)", "Pupazzi di neve"], corretta: 2 },
+  { q: "In quale paese si celebra il 'Jólabókaflóð', la tradizione dei regali di libri?", opzioni: ["Norvegia", "Finlandia", "Danimarca", "Islanda"], corretta: 3 },
+  { q: "Quante porte ha il calendario dell'Avvento tradizionale?", opzioni: ["12", "24", "30", "25"], corretta: 1 }
+];
+
+let quizStato = { idx: 0, punti: 0, risposto: false };
+
+function renderQuiz() {
+  const box = document.getElementById('quiz-box');
+  if (quizStato.idx >= domande.length) {
+    // risultato finale
+    const punti = quizStato.punti;
+    if (sessione.quizMigliore === null || punti > sessione.quizMigliore) {
+      sessione.quizMigliore = punti;
+      salvaSessione();
+      aggiornaStatoBarra();
+    }
+    let msg;
+    if (punti === 5) msg = "Perfetto! Sei un vero maestro del Natale! 🌟";
+    else if (punti >= 3) msg = "Bravo! Conosci bene le tradizioni! 🎄";
+    else msg = "Non male! Rileggi le porte dell'Avvento e riprova! ❄️";
+    box.innerHTML = `
+      <div class="quiz-risultato">
+        <span style="font-size:2.6rem;">🏆</span>
+        <div class="punteggio">${punti}/5</div>
+        <div class="messaggio">${msg}</div>
+        <button class="cta" onclick="riavviaQuiz()">🔄 Rigioca il quiz</button>
+      </div>`;
+    return;
+  }
+
+  const d = domande[quizStato.idx];
+  box.innerHTML = `
+    <div style="font-size:.85rem; color:#9a8a74; margin-bottom:10px;">Domanda ${quizStato.idx + 1} di ${domande.length}</div>
+    <div class="quiz-domanda">${d.q}</div>
+    <div class="quiz-opzioni" id="quiz-opzioni"></div>
+    <div class="quiz-feedback" id="quiz-feedback"></div>
+    <button class="quiz-avanti" id="quiz-avanti" onclick="avantiQuiz()">Avanti →</button>`;
+
+  const opzioniDiv = document.getElementById('quiz-opzioni');
+  d.opzioni.forEach((testo, i) => {
+    const b = document.createElement('button');
+    b.className = 'quiz-opzione';
+    b.textContent = testo;
+    b.onclick = () => rispondiQuiz(i);
+    opzioniDiv.appendChild(b);
+  });
+}
+
+function rispondiQuiz(scelta) {
+  if (quizStato.risposto) return;
+  quizStato.risposto = true;
+  const d = domande[quizStato.idx];
+  const bottoni = document.querySelectorAll('.quiz-opzione');
+  bottoni.forEach((b, i) => {
+    b.disabled = true;
+    if (i === d.corretta) b.classList.add('corretta');
+    else if (i === scelta) b.classList.add('sbagliata');
+  });
+  const feedback = document.getElementById('quiz-feedback');
+  if (scelta === d.corretta) {
+    quizStato.punti++;
+    feedback.textContent = '✅ Esatto! Bravissimo!';
+  } else {
+    feedback.textContent = '❌ Ops! La risposta giusta era: "' + d.opzioni[d.corretta] + '"';
+  }
+  document.getElementById('quiz-avanti').style.display = 'inline-block';
+}
+
+function avantiQuiz() {
+  quizStato.idx++;
+  quizStato.risposto = false;
+  renderQuiz();
+}
+
+function riavviaQuiz() {
+  quizStato = { idx: 0, punti: 0, risposto: false };
+  renderQuiz();
+}
+
+/* =========================================================
+   PUPAZZO DI NEVE
+   ========================================================= */
+const partiPupazzo = [
+  { id: 'occhi',    label: '👀 Occhi' },
+  { id: 'naso',     label: '🥕 Naso' },
+  { id: 'bocca',    label: '🙂 Bocca' },
+  { id: 'cappello', label: '🎅 Cappello' },
+  { id: 'sciarpa',  label: '🧣 Sciarpa' },
+  { id: 'bottoni',  label: '⚫ Bottoni' },
+  { id: 'braccia',  label: '🌿 Braccia' }
+];
+
+function renderPupazzo() {
+  const pupazzo = document.getElementById('pupazzo');
+  partiPupazzo.forEach(p => pupazzo.classList.toggle('con-' + p.id, sessione.pupazzo.parti.includes(p.id)));
+  document.getElementById('sciarpa').style.setProperty('--colore-sciarpa', sessione.pupazzo.sciarpa);
+
+  const toggle = document.getElementById('toggle-parti');
+  toggle.innerHTML = '';
+  partiPupazzo.forEach(p => {
+    const b = document.createElement('button');
+    const on = sessione.pupazzo.parti.includes(p.id);
+    b.className = on ? 'on' : '';
+    b.textContent = p.label;
+    b.onclick = () => toggleParte(p.id);
+    toggle.appendChild(b);
+  });
+
+  document.querySelectorAll('.colore-dot').forEach(dot => {
+    dot.classList.toggle('on', dot.dataset.colore === sessione.pupazzo.sciarpa);
+  });
+}
+
+function toggleParte(id) {
+  const idx = sessione.pupazzo.parti.indexOf(id);
+  if (idx >= 0) sessione.pupazzo.parti.splice(idx, 1);
+  else sessione.pupazzo.parti.push(id);
+  salvaSessione();
+  renderPupazzo();
+  aggiornaStatoBarra();
+}
+
+function scegliColoreSciarpa(colore) {
+  if (!sessione.pupazzo.parti.includes('sciarpa')) sessione.pupazzo.parti.push('sciarpa');
+  sessione.pupazzo.sciarpa = colore;
+  salvaSessione();
+  renderPupazzo();
+}
+
+function pupazzoCasuale() {
+  const casuali = partiPupazzo.filter(() => Math.random() > 0.35).map(p => p.id);
+  if (casuali.length === 0) casuali.push('occhi', 'naso');
+  sessione.pupazzo.parti = casuali;
+  const colori = ['#a4243b', '#2d6a4f', '#3d6b8e', '#c9a227'];
+  sessione.pupazzo.sciarpa = colori[Math.floor(Math.random() * colori.length)];
+  salvaSessione();
+  renderPupazzo();
+  aggiornaStatoBarra();
+}
+
+function pupazzoReset() {
+  sessione.pupazzo.parti = [];
+  salvaSessione();
+  renderPupazzo();
+  aggiornaStatoBarra();
+}
+
+/* =========================================================
+   LETTERA A BABBO NATALE
+   ========================================================= */
+function renderLettera() {
+  const box = document.getElementById('lettera-box');
+  if (sessione.lettera) {
+    box.innerHTML = `
+      <div class="lettera-sigillata">
+        <span class="busta">💌</span>
+        <h3>Lettera sigillata con cera rossa! 🔴</h3>
+        <div class="mittente">Da: ${escapeHtml(sessione.lettera.nome)}</div>
+        <div class="data">Sigillata il ${sessione.lettera.data}</div>
+        <div class="messaggio">${escapeHtml(sessione.lettera.messaggio)}</div>
+        <button class="btn-sec" onclick="riapriLettera()">✉️ Riapri e modifica</button>
+        <button class="btn-sec" onclick="eliminaLettera()" style="margin-left:8px;">🗑️ Elimina</button>
+      </div>`;
+  } else {
+    box.innerHTML = `
+      <label for="lettera-nome">Il tuo nome</label>
+      <input type="text" id="lettera-nome" placeholder="Es. Antonio" maxlength="40">
+      <label for="lettera-testo">La tua lettera per Babbo Natale</label>
+      <textarea id="lettera-testo" rows="7" placeholder="Caro Babbo Natale, quest'anno mi sono comportato così... e vorrei tanto..."></textarea>
+      <button class="cta" onclick="sigillaLettera()">🔴 Sigilla la lettera</button>`;
+  }
+}
+
+function sigillaLettera() {
+  const nome = document.getElementById('lettera-nome').value.trim();
+  const testo = document.getElementById('lettera-testo').value.trim();
+  if (!nome || !testo) { alert('Scrivi almeno il tuo nome e la lettera! ✍️'); return; }
+  sessione.lettera = {
+    nome: nome,
+    messaggio: testo,
+    data: new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+  };
+  salvaSessione();
+  renderLettera();
+  aggiornaStatoBarra();
+}
+
+function riapriLettera() {
+  const vecchia = sessione.lettera;
+  sessione.lettera = null;
+  salvaSessione();
+  renderLettera();
+  // precompila con i valori precedenti
+  setTimeout(() => {
+    const n = document.getElementById('lettera-nome');
+    const t = document.getElementById('lettera-testo');
+    if (n) n.value = vecchia.nome;
+    if (t) t.value = vecchia.messaggio;
+  }, 0);
+}
+
+function eliminaLettera() {
+  if (!confirm('Eliminare la lettera? Il sigillo di cera si scioglierà...')) return;
+  sessione.lettera = null;
+  salvaSessione();
+  renderLettera();
+  aggiornaStatoBarra();
+}
+
+/* ---------- Utility ---------- */
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ---------- Conto alla rovescia ---------- */
+function aggiornaCountdown() {
+  const ora = new Date();
+  let Natale = new Date(ora.getFullYear(), 11, 25);
+  if (Natale < ora) Natale = new Date(ora.getFullYear() + 1, 11, 25);
+  const diff = Natale - ora;
+  const giorni = Math.floor(diff / 86400000);
+  const ore = Math.floor((diff % 86400000) / 3600000);
+  const min = Math.floor((diff % 3600000) / 60000);
+  const sec = Math.floor((diff % 60000) / 1000);
+  const box = document.getElementById('countdown');
+  if (!box) return;
+  box.innerHTML = `
+    <div class="count-box"><span class="num">${giorni}</span><span class="lbl">Giorni</span></div>
+    <div class="count-box"><span class="num">${String(ore).padStart(2,'0')}</span><span class="lbl">Ore</span></div>
+    <div class="count-box"><span class="num">${String(min).padStart(2,'0')}</span><span class="lbl">Minuti</span></div>
+    <div class="count-box"><span class="num">${String(sec).padStart(2,'0')}</span><span class="lbl">Secondi</span></div>`;
+}
+
+/* ---------- Neve ---------- */
+function creaNeve() {
+  const simboli = ['❄', '❅', '❆'];
+  for (let i = 0; i < 20; i++) {
+    const f = document.createElement('span');
+    f.className = 'fiocco';
+    f.textContent = simboli[Math.floor(Math.random() * simboli.length)];
+    f.style.left = Math.random() * 100 + 'vw';
+    f.style.fontSize = (9 + Math.random() * 15) + 'px';
+    f.style.animationDuration = (7 + Math.random() * 9) + 's, ' + (2.5 + Math.random() * 3) + 's';
+    f.style.animationDelay = (-Math.random() * 16) + 's, 0s';
+    document.body.appendChild(f);
+  }
+}
+
+/* ---------- Reset sessione ---------- */
+document.getElementById('reset-sessione').addEventListener('click', () => {
+  if (!confirm('Sicuro di voler azzerare la casina? Perderai porte aperte, quiz, pupazzo e lettera.')) return;
+  localStorage.removeItem(CHIAVE);
+  sessionStorage.clear();
+  sessione = JSON.parse(JSON.stringify(sessioneDefault));
+  salvaSessione();
+  renderPorte();
+  renderPupazzo();
+  renderLettera();
+  riavviaQuiz();
+  aggiornaStatoBarra();
+});
+
+/* ---------- Boot ---------- */
+function avvia() {
+  sessione.visite++;
+  salvaSessione();
+
+  creaNeve();
+  renderPorte();
+  renderPupazzo();
+  renderLettera();
+  riavviaQuiz();
+  aggiornaCountdown();
+  setInterval(aggiornaCountdown, 1000);
+  aggiornaStatoBarra();
+
+  const hash = location.hash.replace('#', '');
+  const valide = ['home', 'avvento', 'quiz', 'pupazzo', 'lettera'];
+  naviga(valide.includes(hash) ? hash : sessione.ultimaPagina);
+
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.replace('#', '');
+    if (valide.includes(h)) naviga(h);
+  });
+}
+
+avvia();
+</script>
+</body>
+</html>

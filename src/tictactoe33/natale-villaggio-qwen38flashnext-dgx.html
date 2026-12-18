@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 Il Villaggio di Natale — DGX</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<style>
+  :root {
+    --notte: #0b1e3a;
+    --notte-2: #14315c;
+    --neve: #f4f8ff;
+    --pannello: #fffaf0;
+    --inchiostro: #3a2e26;
+    --rosso: #b3243b;
+    --rosso-chiaro: #d9455f;
+    --verde: #1e6b47;
+    --verde-chiaro: #2d8a5d;
+    --oro: #f2c14e;
+    --oro-scuro: #c9a227;
+    --legno: #7a5230;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background:
+      radial-gradient(ellipse at 15% 8%, rgba(242,193,78,.08), transparent 45%),
+      radial-gradient(ellipse at 85% 12%, rgba(255,255,255,.06), transparent 40%),
+      linear-gradient(to bottom, var(--notte) 0%, var(--notte-2) 55%, #1d3f74 100%);
+    background-attachment: fixed;
+    color: var(--neve);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---------- Stelle nel cielo ---------- */
+  .stella {
+    position: fixed;
+    width: 3px; height: 3px;
+    background: #fff;
+    border-radius: 50%;
+    opacity: .7;
+    pointer-events: none;
+    z-index: 0;
+    animation: luccica ease-in-out infinite alternate;
+  }
+  @keyframes luccica { from { opacity: .15; transform: scale(.6); } to { opacity: .9; transform: scale(1.2); } }
+
+  /* ---------- Neve globale ---------- */
+  #neve { position: fixed; inset: 0; pointer-events: none; z-index: 9998; transition: opacity .5s; }
+  body.neve-off #neve { opacity: 0; }
+  .fiocco {
+    position: absolute;
+    top: -34px;
+    color: rgba(255,255,255,.9);
+    text-shadow: 0 1px 6px rgba(20,49,92,.6);
+    user-select: none;
+    animation: cadere linear infinite, oscillare ease-in-out infinite alternate;
+  }
+  @keyframes cadere { to { transform: translateY(112vh); } }
+  @keyframes oscillare { from { margin-left: -16px; } to { margin-left: 16px; } }
+
+  /* ---------- Lucine del villaggio (header) ---------- */
+  .lucine {
+    display: flex;
+    justify-content: center;
+    gap: 26px;
+    padding: 4px 0 0;
+    position: relative;
+    height: 30px;
+  }
+  .lucine::before {
+    content: '';
+    position: absolute;
+    top: 1px; left: 2%; right: 2%;
+    border-top: 2px solid rgba(242,193,78,.35);
+    border-radius: 0 0 60% 60% / 0 0 14px 14px;
+  }
+  .bulbo {
+    width: 12px; height: 16px;
+    border-radius: 50% 50% 55% 55%;
+    position: relative;
+    top: 3px;
+    animation: lampeggia 2.4s ease-in-out infinite alternate;
+    transition: opacity .6s, filter .6s;
+  }
+  .bulbo::before {
+    content: '';
+    position: absolute;
+    top: -4px; left: 3px;
+    width: 6px; height: 5px;
+    background: #caa53d;
+    border-radius: 2px;
+  }
+  @keyframes lampeggia { from { filter: brightness(.55); opacity: .7; } to { filter: brightness(1.35); opacity: 1; } }
+  body.luci-off .bulbo { animation-play-state: paused; opacity: .18; filter: grayscale(.8); }
+
+  /* ---------- Header ---------- */
+  header {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 14px 16px 10px;
+  }
+  header h1 {
+    font-size: clamp(1.7rem, 5vw, 2.9rem);
+    color: var(--oro);
+    letter-spacing: .04em;
+    text-shadow: 0 2px 14px rgba(242,193,78,.35), 0 1px 0 #6b4f12;
+  }
+  header p.sottotitolo {
+    font-style: italic;
+    color: #cfe0f5;
+    margin-top: 4px;
+    font-size: clamp(.85rem, 2.4vw, 1.05rem);
+  }
+  .comandi-header {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .btn-mini {
+    background: rgba(255,255,255,.1);
+    color: var(--neve);
+    border: 1px solid rgba(242,193,78,.45);
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-family: inherit;
+    font-size: .85rem;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .btn-mini:hover { background: rgba(242,193,78,.22); }
+  .btn-mini:active { transform: scale(.96); }
+
+  /* ---------- Navigazione (le vie del villaggio) ---------- */
+  nav#vie {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    background: rgba(9,22,43,.88);
+    backdrop-filter: blur(6px);
+    border-bottom: 2px solid rgba(242,193,78,.35);
+  }
+  nav#vie a {
+    color: var(--neve);
+    text-decoration: none;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: .86rem;
+    border: 1px solid transparent;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  nav#vie a:hover { background: rgba(255,255,255,.1); border-color: rgba(242,193,78,.4); }
+  nav#vie a.attivo {
+    background: var(--rosso);
+    border-color: var(--oro);
+    box-shadow: 0 0 12px rgba(217,69,95,.5);
+  }
+
+  /* ---------- Viste SPA ---------- */
+  main { position: relative; z-index: 2; max-width: 1080px; margin: 0 auto; padding: 24px 16px 60px; }
+  .vista { display: none; animation: entra .45s ease both; }
+  .vista.attiva { display: block; }
+  @keyframes entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  h2.titolo-vista {
+    color: var(--oro);
+    font-size: clamp(1.35rem, 4vw, 2rem);
+    margin-bottom: 6px;
+    text-shadow: 0 2px 10px rgba(242,193,78,.3);
+  }
+  p.intro-vista { color: #cfe0f5; font-style: italic; margin-bottom: 20px; }
+
+  /* ---------- Pannelli pergamena ---------- */
+  .pannello {
+    background: var(--pannello);
+    color: var(--inchiostro);
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.35), inset 0 0 0 2px rgba(201,162,39,.25);
+    margin-bottom: 18px;
+  }
+  .pannello h3 { color: var(--rosso); margin-bottom: 10px; font-size: 1.15rem; }
+
+  /* ---------- Scena del villaggio (SVG) ---------- */
+  .scena-contenitore {
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+    margin-bottom: 22px;
+    border: 3px solid rgba(242,193,78,.4);
+  }
+  .scena-contenitore svg { display: block; width: 100%; height: auto; background: linear-gradient(to bottom, #0a1a33 0%, #16335f 62%, #274b80 100%); }
+  .finestra { fill: #ffd97a; opacity: .18; transition: opacity .8s, filter .8s; }
+  body:not(.luci-off) .finestra { opacity: 1; filter: drop-shadow(0 0 6px #ffcf5e); }
+  body:not(.luci-off) .finestra.ammicca { animation: finestraBlink 3.4s ease-in-out infinite alternate; }
+  @keyframes finestraBlink { from { opacity: .45; } to { opacity: 1; } }
+  .fumo circle { fill: #dfe9f5; opacity: 0; animation: salitaFumo 5s linear infinite; transform-origin: center; }
+  body.luci-off .fumo circle { animation-play-state: paused; opacity: 0; }
+  @keyframes salitaFumo {
+    0%   { transform: translate(0,0) scale(.4); opacity: 0; }
+    15%  { opacity: .5; }
+    100% { transform: translate(-16px,-58px) scale(1.9); opacity: 0; }
+  }
+  .stella-albero { fill: var(--oro); animation: pulsastella 2s ease-in-out infinite alternate; transform-origin: center; }
+  @keyframes pulsastella { from { filter: drop-shadow(0 0 3px #f2c14e); } to { filter: drop-shadow(0 0 16px #ffe9a8) brightness(1.3); } }
+  .luna { cursor: pointer; }
+
+  /* ---------- Countdown ---------- */
+  .countdown-box { text-align: center; margin-bottom: 24px; }
+  .countdown { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .cd-cell {
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(242,193,78,.45);
+    border-radius: 12px;
+    padding: 12px 16px;
+    min-width: 86px;
+  }
+  .cd-cell .num { font-size: clamp(1.6rem, 5vw, 2.4rem); color: var(--oro); font-weight: bold; text-shadow: 0 0 12px rgba(242,193,78,.4); }
+  .cd-cell .etichetta { font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: #cfe0f5; }
+  .auguri-natale { font-size: clamp(1.6rem, 5vw, 2.4rem); color: var(--oro); animation: pulsastella 1.6s ease-in-out infinite alternate; }
+
+  /* ---------- Card edifici (piazza) ---------- */
+  .griglia-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .card-edificio {
+    background: rgba(255,255,255,.07);
+    border: 1px solid rgba(242,193,78,.35);
+    border-radius: 14px;
+    padding: 18px;
+    text-decoration: none;
+    color: var(--neve);
+    transition: transform .2s, box-shadow .2s, background .2s;
+    display: block;
+  }
+  .card-edificio:hover {
+    transform: translateY(-4px);
+    background: rgba(242,193,78,.12);
+    box-shadow: 0 10px 26px rgba(0,0,0,.4);
+  }
+  .card-edificio .emoji { font-size: 2.2rem; display: block; margin-bottom: 8px; }
+  .card-edificio strong { color: var(--oro); display: block; margin-bottom: 4px; }
+  .card-edificio span.desc { font-size: .85rem; color: #cfe0f5; }
+
+  /* ---------- Form generici ---------- */
+  input[type=text], textarea, select {
+    width: 100%;
+    font-family: inherit;
+    font-size: .95rem;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1.5px solid #cbb894;
+    background: #fffdf6;
+    color: var(--inchiostro);
+    margin-bottom: 10px;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--oro-scuro); box-shadow: 0 0 0 3px rgba(242,193,78,.25); }
+
+  .btn {
+    background: var(--rosso);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-family: inherit;
+    font-size: .95rem;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #7d1626, 0 6px 14px rgba(0,0,0,.3);
+    transition: transform .1s, filter .2s;
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #7d1626; }
+  .btn.verde { background: var(--verde); box-shadow: 0 3px 0 #12452c, 0 6px 14px rgba(0,0,0,.3); }
+  .btn.verde:active { box-shadow: 0 1px 0 #12452c; }
+  .btn.oro { background: var(--oro-scuro); color: #2b2007; box-shadow: 0 3px 0 #8a6d12, 0 6px 14px rgba(0,0,0,.3); }
+  .btn.oro:active { box-shadow: 0 1px 0 #8a6d12; }
+  .btn.ghost { background: transparent; color: var(--rosso); border: 1.5px solid var(--rosso); box-shadow: none; }
+
+  /* ---------- Lettere a Babbo Natale ---------- */
+  .lettera-card {
+    background: #fffdf4;
+    border-left: 6px solid var(--rosso);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    font-size: .9rem;
+  }
+  .lettera-card .meta { font-size: .75rem; color: #8a7355; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .lettera-card .risposta { margin-top: 8px; padding: 8px 10px; background: #f2ead3; border-radius: 6px; font-style: italic; color: #5c4a2e; }
+  .sigillo { font-size: 1.2rem; }
+
+  /* ---------- Lista desideri ---------- */
+  .riga-lista { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .riga-lista input[type=checkbox] { width: auto; margin: 0; accent-color: var(--verde); transform: scale(1.35); cursor: pointer; }
+  .riga-lista .testo-desiderio { flex: 1; font-size: .95rem; }
+  .riga-lista.fatto .testo-desiderio { text-decoration: line-through; color: #9c8b74; }
+  .riga-lista .x { background: none; border: none; color: var(--rosso); font-size: 1.05rem; cursor: pointer; padding: 2px 6px; }
+
+  /* ---------- Ricette ---------- */
+  details.ricetta { background: #fffdf4; border-radius: 10px; margin-bottom: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  details.ricetta summary {
+    cursor: pointer;
+    padding: 13px 16px;
+    font-weight: bold;
+    color: var(--rosso);
+    background: linear-gradient(to right, #fdf3d7, #fffdf4);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  details.ricetta summary::-webkit-details-marker { display: none; }
+  details.ricetta summary::after { content: '▸'; margin-left: auto; transition: transform .2s; color: var(--oro-scuro); }
+  details.ricetta[open] summary::after { transform: rotate(90deg); }
+  details.ricetta .corpo { padding: 12px 18px 16px; font-size: .9rem; }
+  details.ricetta .corpo h4 { color: var(--verde); margin: 10px 0 4px; }
+  details.ricetta .corpo ul, details.ricetta .corpo ol { padding-left: 22px; }
+  details.ricetta .corpo li { margin-bottom: 3px; }
+
+  /* ---------- Laboratorio idee regalo ---------- */
+  .idea-box {
+    background: linear-gradient(135deg, #fffdf4, #fdf0d0);
+    border: 2px dashed var(--oro-scuro);
+    border-radius: 14px;
+    padding: 26px 20px;
+    text-align: center;
+    margin: 14px 0;
+    min-height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    color: var(--inchiostro);
+  }
+  .filtri { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .filtro-idea {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(242,193,78,.4);
+    color: var(--neve);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-family: inherit;
+    font-size: .82rem;
+    cursor: pointer;
+  }
+  .filtro-idea.attivo { background: var(--verde); border-color: var(--oro); }
+
+  /* ---------- Amico segreto ---------- */
+  .chips-nomi { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 16px; }
+  .chip-nome {
+    background: rgba(45,138,93,.25);
+    border: 1px solid var(--verde-chiaro);
+    color: #d9f2e3;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: .85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .chip-nome button { background: none; border: none; color: #ffb3b3; cursor: pointer; font-size: .95rem; padding: 0; line-height: 1; }
+  .carta-segreta {
+    background: linear-gradient(160deg, var(--rosso) 0%, #7d1626 100%);
+    border: 3px solid var(--oro);
+    border-radius: 16px;
+    padding: 28px 22px;
+    text-align: center;
+    color: #fff;
+    margin-top: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  }
+  .carta-segreta .per { font-size: 1rem; color: #ffe9a8; }
+  .carta-segreta .nome-segreto { font-size: clamp(1.5rem, 5vw, 2.2rem); margin: 14px 0; min-height: 1.3em; letter-spacing: .03em; }
+  .copri { filter: blur(9px); user-select: none; }
+
+  /* ---------- Gioco acchiappa fiocchi ---------- */
+  #area-gioco {
+    position: relative;
+    height: 340px;
+    background: linear-gradient(to bottom, rgba(10,26,51,.85), rgba(39,75,128,.85));
+    border: 2px solid rgba(242,193,78,.5);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: crosshair;
+    margin-top: 12px;
+  }
+  .flocc {
+    position: absolute;
+    top: -30px;
+    user-select: none;
+    cursor: pointer;
+    animation: neveGioco linear forwards;
+    text-shadow: 0 0 8px rgba(255,255,255,.7);
+  }
+  @keyframes neveGioco { to { transform: translateY(390px) rotate(160deg); } }
+  .flocc.pop { animation: scoppio .3s ease forwards; pointer-events: none; }
+  @keyframes scoppio { to { transform: scale(2.4); opacity: 0; } }
+  .plance { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .plancia {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(242,193,78,.45);
+    border-radius: 10px;
+    padding: 8px 18px;
+    text-align: center;
+    min-width: 96px;
+  }
+  .plancia b { color: var(--oro); font-size: 1.3rem; display: block; }
+  .plancia small { color: #cfe0f5; letter-spacing: .08em; text-transform: uppercase; font-size: .68rem; }
+
+  /* ---------- Cori / musica ---------- */
+  .btn-coro { margin-right: 8px; margin-bottom: 8px; }
+  .nota-anim { display: inline-block; animation: saltella 1s ease-in-out infinite; font-size: 1.3rem; visibility: hidden; }
+  body.musica-on .nota-anim { visibility: visible; }
+  @keyframes saltella { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px) rotate(8deg); } }
+
+  /* ---------- Toast ---------- */
+  #toast {
+    position: fixed;
+    bottom: 26px; left: 50%;
+    transform: translateX(-50%) translateY(90px);
+    background: var(--verde);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 999px;
+    border: 1.5px solid var(--oro);
+    box-shadow: 0 8px 26px rgba(0,0,0,.45);
+    z-index: 99999;
+    transition: transform .35s cubic-bezier(.2,.9,.3,1.3);
+    font-size: .95rem;
+    max-width: 90vw;
+    text-align: center;
+  }
+  #toast.visibile { transform: translateX(-50%) translateY(0); }
+
+  footer {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    padding: 26px 14px 34px;
+    color: #9fb6d8;
+    font-size: .8rem;
+    border-top: 1px solid rgba(242,193,78,.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fiocco, .stella, .bulbo, .fumo circle, .stella-albero { animation: none !important; }
+  }
+</style>
+</head>
+<body class="luci-on">
+
+<!-- Stelle e neve di sfondo -->
+<div id="cielo"></div>
+<div id="neve" aria-hidden="true"></div>
+
+<header>
+  <div class="lucine" id="lucine" aria-hidden="true"></div>
+  <h1>🎄 Il Villaggio di Natale</h1>
+  <p class="sottotitolo">Un angolino incantato dove la neve cade piano e le luci brillano sempre</p>
+  <div class="comandi-header">
+    <button class="btn-mini" id="btn-luci">💡 Spegni le luci</button>
+    <button class="btn-mini" id="btn-neve">❄️ Fermala neve</button>
+  </div>
+</header>
+
+<nav id="vie">
+  <a href="#piazza">🏘️ Piazza</a>
+  <a href="#babbo">🎅 Da Babbo Natale</a>
+  <a href="#lista">🎁 I Miei Desideri</a>
+  <a href="#forno">🍪 Il Forno</a>
+  <a href="#laboratorio">🛠️ Laboratorio</a>
+  <a href="#amico">🤝 Amico Segreto</a>
+  <a href="#giochi">⛄ Giochi</a>
+  <a href="#cori">🎶 Cori</a>
+</nav>
+
+<main>
+
+  <!-- ============ PIAZZA ============ -->
+  <section class="vista attiva" id="view-piazza">
+    <h2 class="titolo-vista">🏘️ La Piazza del Villaggio</h2>
+    <p class="intro-vista">Benvenuto! Le case sono illuminate, dai camini sale il fumo e l'albero aspetta solo te.</p>
+
+    <div class="scena-contenitore">
+      <svg viewBox="0 0 1200 460" role="img" aria-label="Panorama del villaggio di Natale di notte">
+        <!-- Luna -->
+        <g class="luna" id="luna">
+          <circle cx="1085" cy="72" r="38" fill="#fdf3d0"/>
+          <circle cx="1098" cy="62" r="7" fill="#eadfb4" opacity=".7"/>
+          <circle cx="1072" cy="84" r="5" fill="#eadfb4" opacity=".6"/>
+          <circle cx="1092" cy="88" r="4" fill="#eadfb4" opacity=".5"/>
+        </g>
+        <!-- Colline innevate -->
+        <path d="M0,378 Q160,330 320,372 T640,366 T960,378 T1200,358 L1200,460 L0,460 Z" fill="#dfeaf7"/>
+        <path d="M0,404 Q220,372 460,400 T920,398 T1200,392 L1200,460 L0,460 Z" fill="#f4f8ff"/>
+
+        <!-- Casa 1 -->
+        <g>
+          <rect x="70" y="300" width="120" height="90" fill="#8a4b3b"/>
+          <polygon points="55,300 130,246 205,300" fill="#5e3327"/>
+          <path d="M55,300 L130,246 L205,300 L193,300 L130,256 L67,300 Z" fill="#f4f8ff"/>
+          <rect x="112" y="342" width="30" height="48" rx="3" fill="#4a2c1e"/>
+          <circle cx="136" cy="367" r="2.5" fill="#f2c14e"/>
+          <rect class="finestra" x="84" y="316" width="20" height="20" rx="2"/>
+          <rect class="finestra ammicca" x="156" y="316" width="20" height="20" rx="2"/>
+          <rect x="170" y="258" width="14" height="26" fill="#4a2c1e"/>
+          <g class="fumo"><circle cx="177" cy="252" r="6"/><circle cx="177" cy="252" r="6" style="animation-delay:1.6s"/><circle cx="177" cy="252" r="6" style="animation-delay:3.2s"/></g>
+        </g>
+
+        <!-- Casa 2 -->
+        <g>
+          <rect x="240" y="286" width="100" height="104" fill="#3f6d55"/>
+          <polygon points="228,286 290,238 352,286" fill="#2b4c3c"/>
+          <path d="M228,286 L290,238 L352,286 L341,286 L290,247 L239,286 Z" fill="#f4f8ff"/>
+          <rect x="276" y="346" width="28" height="44" rx="3" fill="#233c2f"/>
+          <circle cx="298" cy="369" r="2.5" fill="#f2c14e"/>
+          <rect class="finestra ammicca" x="252" y="300" width="18" height="18" rx="2"/>
+          <rect class="finestra" x="310" y="300" width="18" height="18" rx="2"/>
+        </g>
+
+        <!-- Casa 3 (alta) -->
+        <g>
+          <rect x="390" y="256" width="90" height="134" fill="#a4573f"/>
+          <polygon points="378,256 435,206 492,256" fill="#6e3a28"/>
+          <path d="M378,256 L435,206 L492,256 L481,256 L435,215 L389,256 Z" fill="#f4f8ff"/>
+          <rect x="420" y="350" width="28" height="40" rx="3" fill="#4a2c1e"/>
+          <rect class="finestra" x="402" y="272" width="18" height="18" rx="2"/>
+          <rect class="finestra ammicca" x="450" y="272" width="18" height="18" rx="2"/>
+          <rect class="finestra" x="402" y="306" width="18" height="18" rx="2"/>
+          <rect class="finestra" x="450" y="306" width="18" height="18" rx="2"/>
+        </g>
+
+        <!-- Campanile / chiesetta -->
+        <g>
+          <rect x="560" y="270" width="110" height="120" fill="#e9dcc3"/>
+          <polygon points="548,270 615,214 682,270" fill="#b3243b"/>
+          <path d="M548,270 L615,214 L682,270 L670,270 L615,224 L560,270 Z" fill="#f4f8ff"/>
+          <rect x="600" y="344" width="30" height="46" rx="12" fill="#6e3a28"/>
+          <circle cx="615" cy="248" r="13" fill="#fffdf4" stroke="#c9a227" stroke-width="2.5"/>
+          <line x1="615" y1="248" x2="615" y2="240" stroke="#3a2e26" stroke-width="2"/>
+          <line x1="615" y1="248" x2="622" y2="250" stroke="#3a2e26" stroke-width="2"/>
+          <polygon class="stella-albero" points="615,196 618.5,205 628,205 620.5,211 623,220 615,215 607,220 609.5,211 602,205 611.5,205"/>
+          <rect class="finestra" x="574" y="288" width="16" height="26" rx="8"/>
+          <rect class="finestra" x="640" y="288" width="16" height="26" rx="8"/>
+        </g>
+
+        <!-- Casa 4 -->
+        <g>
+          <rect x="730" y="304" width="110" height="86" fill="#5b6d9e"/>
+          <polygon points="718,304 785,254 852,304" fill="#3c4a70"/>
+          <path d="M718,304 L785,254 L852,304 L840,304 L785,264 L730,304 Z" fill="#f4f8ff"/>
+          <rect x="770" y="344" width="28" height="46" rx="3" fill="#2b3552"/>
+          <circle cx="792" cy="368" r="2.5" fill="#f2c14e"/>
+          <rect class="finestra ammicca" x="742" y="318" width="18" height="18" rx="2"/>
+          <rect class="finestra" x="810" y="318" width="18" height="18" rx="2"/>
+          <rect x="746" y="266" width="13" height="24" fill="#2b3552"/>
+          <g class="fumo"><circle cx="752" cy="260" r="5"/><circle cx="752" cy="260" r="5" style="animation-delay:2.1s"/><circle cx="752" cy="260" r="5" style="animation-delay:4s"/></g>
+        </g>
+
+        <!-- Casa 5 -->
+        <g>
+          <rect x="900" y="312" width="104" height="78" fill="#b3684a"/>
+          <polygon points="888,312 952,266 1016,312" fill="#7d4430"/>
+          <path d="M888,312 L952,266 L1016,312 L1005,312 L952,275 L899,312 Z" fill="#f4f8ff"/>
+          <rect x="938" y="348" width="26" height="42" rx="3" fill="#4a2c1e"/>
+          <rect class="finestra" x="912" y="324" width="17" height="17" rx="2"/>
+          <rect class="finestra ammicca" x="975" y="324" width="17" height="17" rx="2"/>
+        </g>
+
+        <!-- Albero di Natale gigante -->
+        <g id="albero">
+          <rect x="1086" y="352" width="20" height="38" fill="#5e3a24"/>
+          <polygon points="1096,208 1150,286 1042,286" fill="#1e6b47"/>
+          <polygon points="1096,252 1162,336 1030,336" fill="#247a52"/>
+          <polygon points="1096,300 1176,388 1016,388" fill="#2d8a5d"/>
+          <path d="M1042,286 Q1096,276 1150,286 L1146,292 Q1096,283 1046,292 Z" fill="#f4f8ff"/>
+          <path d="M1030,336 Q1096,325 1162,336 L1157,343 Q1096,332 1035,343 Z" fill="#f4f8ff"/>
+          <circle cx="1070" cy="272" r="5" fill="#d9455f"/><circle cx="1118" cy="268" r="5" fill="#f2c14e"/>
+          <circle cx="1052" cy="322" r="5.5" fill="#f2c14e"/><circle cx="1096" cy="310" r="5.5" fill="#d9455f"/><circle cx="1140" cy="324" r="5.5" fill="#5b8dd9"/>
+          <circle cx="1036" cy="372" r="6" fill="#d9455f"/><circle cx="1080" cy="362" r="6" fill="#f2c14e"/><circle cx="1120" cy="368" r="6" fill="#d9455f"/><circle cx="1156" cy="376" r="6" fill="#f2c14e"/>
+          <polygon class="stella-albero" points="1096,178 1101,192 1116,192 1104,201 1108,215 1096,207 1084,215 1088,201 1076,192 1091,192"/>
+        </g>
+
+        <!-- Pupazzo di neve -->
+        <g id="nevoso" style="cursor:pointer">
+          <circle cx="340" cy="428" r="26" fill="#fbfdff"/>
+          <circle cx="340" cy="396" r="18" fill="#fdfefe"/>
+          <rect x="325" y="374" width="30" height="6" rx="3" fill="#b3243b"/>
+          <rect x="331" y="360" width="18" height="16" rx="2" fill="#7d1626"/>
+          <circle cx="334" cy="392" r="2.2" fill="#3a2e26"/>
+          <circle cx="346" cy="392" r="2.2" fill="#3a2e26"/>
+          <polygon points="340,397 352,400 340,402" fill="#e87f2c"/>
+          <circle cx="340" cy="422" r="2.6" fill="#3a2e26"/>
+          <circle cx="340" cy="432" r="2.6" fill="#3a2e26"/>
+          <line x1="318" y1="410" x2="300" y2="396" stroke="#5e3a24" stroke-width="3" stroke-linecap="round"/>
+          <line x1="362" y1="410" x2="380" y2="398" stroke="#5e3a24" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <!-- Recinatura -->
+        <g fill="#c9b48f">
+          <rect x="60" y="416" width="6" height="22"/><rect x="90" y="416" width="6" height="22"/><rect x="120" y="416" width="6" height="22"/><rect x="150" y="416" width="6" height="22"/>
+          <rect x="55" y="421" width="106" height="4"/><rect x="55" y="431" width="106" height="4"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="countdown-box">
+      <p style="margin-bottom:12px;color:#cfe0f5;font-style:italic;">⏳ Il grande giorno si avvicina…</p>
+      <div class="countdown" id="countdown">
+        <div class="cd-cell"><div class="num" id="cd-giorni">–</div><div class="etichetta">giorni</div></div>
+        <div class="cd-cell"><div class="num" id="cd-ore">–</div><div class="etichetta">ore</div></div>
+        <div class="cd-cell"><div class="num" id="cd-minuti">–</div><div class="etichetta">minuti</div></div>
+        <div class="cd-cell"><div class="num" id="cd-secondi">–</div><div class="etichetta">secondi</div></div>
+      </div>
+    </div>
+
+    <div class="griglia-cards">
+      <a class="card-edificio" href="#babbo"><span class="emoji">🎅</span><strong>Casa di Babbo Natale</strong><span class="desc">Scrivi la tua lettera: arriva davvero (quasi) al Polo Nord.</span></a>
+      <a class="card-edificio" href="#lista"><span class="emoji">🎁</span><strong>La Stanza dei Desideri</strong><span class="desc">La tua lista della spesa natalizia, salvata sul tuo dispositivo.</span></a>
+      <a class="card-edificio" href="#forno"><span class="emoji">🍪</span><strong>Il Forno del Villaggio</strong><span class="desc">Ricette dolci per scaldare le serate di dicembre.</span></a>
+      <a class="card-edificio" href="#laboratorio"><span class="emoji">🛠️</span><strong>Laboratorio degli Elfi</strong><span class="desc">Idee regalo all'istante, con filtro per budget.</span></a>
+      <a class="card-edificio" href="#amico"><span class="emoji">🤝</span><strong>Ufficio Amico Segreto</strong><span class="desc">Pesca l'amico misterioso per gli scambi di gruppo.</span></a>
+      <a class="card-edificio" href="#giochi"><span class="emoji">⛄</span><strong>Piazza dei Giochi</strong><span class="desc">Acchiappa più fiocchi di neve che puoi!</span></a>
+      <a class="card-edificio" href="#cori"><span class="emoji">🎶</span><strong>Coro della Chiesa</strong><span class="desc">Carole natalizie riprodotte con campanelle digitali.</span></a>
+    </div>
+  </section>
+
+  <!-- ============ BABBO NATALE ============ -->
+  <section class="vista" id="view-babbo">
+    <h2 class="titolo-vista">🎅 La Casa di Babbo Natale</h2>
+    <p class="intro-vista">Caminetto acceso, registri polverosi e tanta curiosità: raccontagli come è andato il tuo anno.</p>
+
+    <div class="pannello">
+      <h3>✉️ Scrivi la tua lettera</h3>
+      <input type="text" id="lettera-nome" placeholder="Il tuo nome…" maxlength="40">
+      <select id="lettera-comportamento">
+        <option value="bene">Quest'anno mi sono comportato bene 😇</option>
+        <option value="quasi-bene">Quasi sempre bene… qualche marachella 😅</option>
+        <option value="peggiorerò">Prometto di fare meglio l'anno prossimo 🤞</option>
+      </select>
+      <textarea id="lettera-testo" placeholder="Caro Babbo Natale, quest'anno vorrei…" maxlength="1200"></textarea>
+      <button class="btn" id="btn-spedisci">🚀 Spedisci al Polo Nord</button>
+    </div>
+
+    <div class="pannello">
+      <h3>📬 Le lettere spedite da questo dispositivo</h3>
+      <div id="lettere-lista"><p style="color:#8a7355;font-style:italic;">Nessuna lettera ancora… il Polo Nord attende!</p></div>
+    </div>
+  </section>
+
+  <!-- ============ LISTA DESIDERI ============ -->
+  <section class="vista" id="view-lista">
+    <h2 class="titolo-vista">🎁 La Stanza dei Desideri</h2>
+    <p class="intro-vista">Aggiungi i tuoi regali ideali e spunta quelli che arrivano. Tutto resta salvato sul tuo dispositivo.</p>
+
+    <div class="pannello">
+      <h3>Aggiungi un desiderio</h3>
+      <div class="riga-lista">
+        <input type="text" id="desiderio-input" placeholder="Es. un libro di avventure…" maxlength="80" style="margin-bottom:0">
+        <button class="btn verde" id="btn-desiderio">＋</button>
+      </div>
+      <div id="lista-regali"></div>
+      <p style="font-size:.85rem;color:#8a7355;margin-top:10px;">
+        <span id="contatore-regali">0 desideri</span> ·
+        <button class="btn ghost" id="btn-svuota-lista" style="padding:4px 12px;font-size:.8rem;">Svuota tutto</button>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ FORNO ============ -->
+  <section class="vista" id="view-forno">
+    <h2 class="titolo-vista">🍪 Il Forno del Villaggio</h2>
+    <p class="intro-vista">La nonna Elvira apre il forno solo a dicembre. Queste sono le sue ricette più gelosamente custodite.</p>
+
+    <details class="ricetta" open>
+      <summary>🍪 Biscotti di zenzero della nonna Elvira</summary>
+      <div class="corpo">
+        <h4>Ingredienti (circa 30 biscotti)</h4>
+        <ul>
+          <li>300 g di farina 00</li><li>120 g di burro freddo</li><li>100 g di zucchero di canna</li>
+          <li>80 g di miele millefiori</li><li>1 uovo</li><li>2 cucchiaini di zenzero in polvere</li>
+          <li>1 cucchiaino di cannella</li><li>½ cucchiaino di chiodi di garofano macinati</li><li>½ bustina di lievito</li>
+        </ul>
+        <h4>Procedimento</h4>
+        <ol>
+          <li>Lavora burro e zucchero, poi aggiungi uovo e miele sciolto.</li>
+          <li>Unisci farina, lievito e spezie; impasta fino a ottenere un panetto liscio.</li>
+          <li>Fai riposare in frigo almeno 1 ora (i elfi consigliano tutta la notte).</li>
+          <li>Stendi a 5 mm e ritaglia omini, stelle e casette.</li>
+          <li>Cuoci a 180 °C per 10-12 minuti: devono appena dorarsi.</li>
+          <li>Decora con ghiaccia reale (albume + zucchero a velo) e lascia indurire.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="ricetta">
+      <summary>☕ Cioccolata calda densa del villaggio</summary>
+      <div class="corpo">
+        <h4>Ingredienti (2 tazze)</h4>
+        <ul>
+          <li>400 ml di latte intero</li><li>80 g di cioccolato fondente al 60%</li>
+          <li>1 cucchiaio di cacao amaro</li><li>2 cucchiai di zucchero</li>
+          <li>1 cucchiaino di amido di mais</li><li>Un pizzico di cannella e sale</li>
+        </ul>
+        <h4>Procedimento</h4>
+        <ol>
+          <li>Scalda il latte con cacao, zucchero, amido e spezie mescolando.</li>
+          <li>Quando sfiora il bollore, aggiungi il cioccolato tritato.</li>
+          <li>Mescola a fuoco basso finché non è vellutata (3-4 minuti).</li>
+          <li>Servi con panna montata e marshmallow tostati.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="ricetta">
+      <summary>🍷 Vin brulé della piazza (anche analcolico)</summary>
+      <div class="corpo">
+        <h4>Ingredienti</h4>
+        <ul>
+          <li>1 bottiglia di rosso corposo (oppure succo d'uva + tè nero per la versione senza alcol)</li>
+          <li>80 g di zucchero</li><li>1 arancia a fette e 1 mela</li>
+          <li>4 chiodi di garofano, 2 stelline di anice, 1 bastoncino di cannella</li>
+        </ul>
+        <h4>Procedimento</h4>
+        <ol>
+          <li>Metti tutto in pentola e scalda dolcemente a 70 °C: <strong>mai far bollire!</strong></li>
+          <li>Lascia in infusione 20 minuti coperto.</li>
+          <li>Filtra e servi nelle tazze con una fetta d'arancia.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="ricetta">
+      <summary>🥖 Pane allo zenzero del fornaio Bruno</summary>
+      <div class="corpo">
+        <h4>Ingredienti</h4>
+        <ul>
+          <li>350 g di farina integrale</li><li>150 g di melassa (o miele scuro)</li>
+          <li>200 ml di latte tiepido</li><li>7 g di lievito di birra secco</li>
+          <li>1 cucchiaio di zenzero, 1 di cannella, noce moscata q.b.</li>
+        </ul>
+        <h4>Procedimento</h4>
+        <ol>
+          <li>Sciogli il lievito nel latte tiepido con la melassa.</li>
+          <li>Impasta con farina e spezie per 8 minuti; lascia lievitare 2 ore.</li>
+          <li>Da' la forma a filoncino, spennella di latte e cuoci a 175 °C per 35 minuti.</li>
+          <li>Sforna quando la casa profuma già di Natale.</li>
+        </ol>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ LABORATORIO ============ -->
+  <section class="vista" id="view-laboratorio">
+    <h2 class="titolo-vista">🛠️ Il Laboratorio degli Elfi</h2>
+    <p class="intro-vista">Capo-elfo Birillo ti aiuta a trovare il regalo perfetto. Premi il pulsante e lascia fare alla magia.</p>
+
+    <div class="pannello">
+      <h3>Generatore di idee regalo</h3>
+      <div class="filtri" id="filtri-idee">
+        <button class="filtro-idea attivo" data-budget="tutti">Tutti i budget</button>
+        <button class="filtro-idea" data-budget="10">Sotto 10 €</button>
+        <button class="filtro-idea" data-budget="25">Sotto 25 €</button>
+      </div>
+      <div class="idea-box" id="idea-testo">Premi «Altra idea!» e Birillo penserà a tutto 🎀</div>
+      <div style="text-align:center"><button class="btn oro" id="btn-idea">✨ Altra idea!</button></div>
+    </div>
+
+    <div class="pannello">
+      <h3>🧵 Lavoretti fatti a mano (zero budget, tanta gioia)</h3>
+      <ul style="padding-left:22px;font-size:.92rem;line-height:1.7;">
+        <li><strong>Candela profumata</strong>: scarti di candele + barattolo di vetro + scorza d'arancia.</li>
+        <li><strong>Sachet alla lavanda</strong>: stoffa avanzata cucita a sacchetto con fiori secchi.</li>
+        <li><strong>Vasetto "100 motivi per cui ti voglio bene"</strong>: bigliettini scritti a mano in un barattolo decorato.</li>
+        <li><strong>Casette di biscotto</strong>: biscotti + ghiaccia reale, montate come veri edifici del villaggio.</li>
+        <li><strong>Copertina di maglia o uncinetto</strong>: il regalo che scalda due volte, perché ci hai messo le ore.</li>
+        <li><strong>Foto-storia dell'anno</strong>: stampa 12 istantanee e appendile con mollettine a uno spago luminoso.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ AMICO SEGRETO ============ -->
+  <section class="vista" id="view-amico">
+    <h2 class="titolo-vista">🤝 L'Ufficio dell'Amico Segreto</h2>
+    <p class="intro-vista">Aggiungi i nomi del gruppo, pesca le coppie e passatevi il dispositivo: ognuno scoprirà solo il proprio amico.</p>
+
+    <div class="pannello">
+      <h3>1 · Il gruppo</h3>
+      <div class="riga-lista">
+        <input type="text" id="amico-input" placeholder="Nome del partecipante…" maxlength="30" style="margin-bottom:0">
+        <button class="btn verde" id="btn-aggiungi-nome">＋</button>
+      </div>
+      <div class="chips-nomi" id="amici-chips"></div>
+      <h3>2 · La pesca</h3>
+      <p style="font-size:.85rem;color:#8a7355;margin-bottom:10px;">Servono almeno 3 persone. L'abbinamento evita sempre sé stessi.</p>
+      <button class="btn" id="btn-estrai">🎲 Pesca gli amici segreti</button>
+    </div>
+
+    <div class="pannello" id="zona-amico"></div>
+  </section>
+
+  <!-- ============ GIOCHI ============ -->
+  <section class="vista" id="view-giochi">
+    <h2 class="titolo-vista">⛄ Piazza dei Giochi</h2>
+    <p class="intro-vista"><strong>Acchiappa i fiocchi!</strong> Hai 30 secondi: tocca i fiocchi che cadono. ❄ vale 1 punto, ✨ vale 5.</p>
+
+    <div class="plance">
+      <div class="plancia"><b id="punteggio">0</b><small>punti</small></div>
+      <div class="plancia"><b id="timer-gioco">30</b><small>secondi</small></div>
+      <div class="plancia"><b id="record">0</b><small>record</small></div>
+    </div>
+    <div style="text-align:center"><button class="btn" id="btn-gioco">▶ Inizia la partita</button></div>
+    <div id="area-gioco"></div>
+    <p id="messaggio-gioco" style="text-align:center;color:#cfe0f5;font-style:italic;margin-top:10px;"></p>
+  </section>
+
+  <!-- ============ CORI ============ -->
+  <section class="vista" id="view-cori">
+    <h2 class="titolo-vista">🎶 Il Coro della Chiesa</h2>
+    <p class="intro-vista">Campanelle digitali riproducono le melodie. Alza il volume e unisciti al coro! <span class="nota-anim">🎵</span><span class="nota-anim" style="animation-delay:.3s">🎶</span></p>
+
+    <div class="pannello">
+      <h3>Scegli la carola</h3>
+      <button class="btn coro btn-coro" data-melodia="jingle">🔔 Jingle Bells</button>
+      <button class="btn verde btn-coro" data-melodia="wish">⭐ We Wish You a Merry Christmas</button>
+      <button class="btn oro btn-coro" data-melodia="silent">🕯️ Astro del ciel (Silent Night)</button>
+      <button class="btn ghost btn-coro" id="btn-stop-musica">⏹ Stop</button>
+    </div>
+
+    <details class="ricetta">
+      <summary>🔔 Jingle Bells — ritornello</summary>
+      <div class="corpo"><p style="line-height:1.8;">
+        Dashing through the snow, in a one-horse open sleigh,<br>
+        O'er the fields we go, laughing all the way!<br>
+        Bells on bobtail ring, making spirits bright,<br>
+        What fun it is to ride and sing a sleighing song tonight!
+      </p></div>
+    </details>
+    <details class="ricetta">
+      <summary>⭐ We Wish You a Merry Christmas</summary>
+      <div class="corpo"><p style="line-height:1.8;">
+        We wish you a merry Christmas, we wish you a merry Christmas,<br>
+        We wish you a merry Christmas and a happy New Year!<br>
+        Glad tidings we bring, to you and your kin;<br>
+        Glad tidings for Christmas and a happy New Year!
+      </p></div>
+    </details>
+    <details class="ricetta">
+      <summary>🕯️ Astro del ciel</summary>
+      <div class="corpo"><p style="line-height:1.8;">
+        Astro del ciel, degli uomini speranza,<br>
+        del mondo in mezzo all'ombra, una stella riluce.<br>
+        Notte di pace, notte d'amore:<br>
+        tutto tace, solo canta la speranza.
+      </p></div>
+    </details>
+  </section>
+
+</main>
+
+<footer>
+  🎄 Il Villaggio di Natale · SPA statica in un unico file · fatti con ❤️ e neve — <em>DGX Edition 2026</em>
+</footer>
+
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ================= Utilità ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+// Storage con fallback in memoria (se localStorage non è disponibile)
+const mem = {};
+function leggi(k, def) {
+  try { const v = localStorage.getItem('villaggio_' + k); return v === null ? def : JSON.parse(v); }
+  catch (e) { return (k in mem) ? mem[k] : def; }
+}
+function scrivi(k, v) {
+  try { localStorage.setItem('villaggio_' + k, JSON.stringify(v)); }
+  catch (e) { mem[k] = v; }
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('visibile');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('visibile'), 2600);
+}
+
+/* ================= Router SPA (hash) ================= */
+const VISTE = ['piazza', 'babbo', 'lista', 'forno', 'laboratorio', 'amico', 'giochi', 'cori'];
+function vai() {
+  let v = (location.hash || '#piazza').slice(1);
+  if (!VISTE.includes(v)) v = 'piazza';
+  $$('.vista').forEach(s => s.classList.toggle('attiva', s.id === 'view-' + v));
+  $$('#vie a').forEach(a => a.classList.toggle('attivo', a.getAttribute('href') === '#' + v));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.addEventListener('hashchange', vai);
+
+/* ================= Cielo: stelle e lucine ================= */
+(function creaStelle() {
+  const c = $('#cielo');
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('span');
+    s.className = 'stella';
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.top = Math.random() * 70 + 'vh';
+    const sz = 1.5 + Math.random() * 2.5;
+    s.style.width = sz + 'px'; s.style.height = sz + 'px';
+    s.style.animationDuration = (1.5 + Math.random() * 3) + 's';
+    s.style.animationDelay = (-Math.random() * 4) + 's';
+    c.appendChild(s);
+  }
+})();
+
+(function creaLucine() {
+  const c = $('#lucine');
+  const colori = ['#ff5d5d', '#ffd94e', '#6fe08a', '#6db3ff', '#ff9de2'];
+  for (let i = 0; i < 16; i++) {
+    const b = document.createElement('span');
+    b.className = 'bulbo';
+    b.style.background = colori[i % colori.length];
+    b.style.boxShadow = '0 0 10px ' + colori[i % colori.length];
+    b.style.animationDelay = (i * 0.25) + 's';
+    c.appendChild(b);
+  }
+})();
+
+/* ================= Neve ================= */
+(function creaNeve() {
+  const c = $('#neve');
+  for (let i = 0; i < 45; i++) {
+    const f = document.createElement('span');
+    f.className = 'fiocco';
+    f.textContent = Math.random() < 0.2 ? '❅' : '❄';
+    f.style.left = Math.random() * 100 + 'vw';
+    f.style.fontSize = (8 + Math.random() * 14) + 'px';
+    f.style.animationDuration = (6 + Math.random() * 10) + 's, ' + (2.5 + Math.random() * 3) + 's';
+    f.style.animationDelay = (-Math.random() * 16) + 's, ' + (-Math.random() * 4) + 's';
+    c.appendChild(f);
+  }
+})();
+
+$('#btn-neve').addEventListener('click', () => {
+  document.body.classList.toggle('neve-off');
+  const off = document.body.classList.contains('neve-off');
+  $('#btn-neve').textContent = off ? '❄️ Fallo nevicare' : '❄️ Fermala neve';
+});
+
+$('#btn-luci').addEventListener('click', () => {
+  document.body.classList.toggle('luci-off');
+  const off = document.body.classList.contains('luci-off');
+  $('#btn-luci').textContent = off ? '💡 Accendi le luci' : '💡 Spegni le luci';
+});
+
+/* ================= Easter egg ================= */
+$('#nevoso').addEventListener('click', () => toast("⛄ Ciao! Sono Nevoso. Passa a trovarmi quando nevica!"));
+$('#luna').addEventListener('click', () => toast('🌙 La luna ti sussurra: "abbi cura dei tuoi sogni"'));
+
+/* ================= Countdown al 25 dicembre ================= */
+function aggiornaCountdown() {
+  const ora = new Date();
+  let traguardo = new Date(ora.getFullYear(), 11, 25, 0, 0, 0);
+  if (ora > new Date(ora.getFullYear(), 11, 25, 23, 59, 59)) traguardo = new Date(ora.getFullYear() + 1, 11, 25);
+
+  const box = $('#countdown');
+  if (ora.getMonth() === 11 && ora.getDate() === 25) {
+    box.innerHTML = '<div class="auguri-natale">🎄 Buon Natale! 🎄</div>';
+    return;
+  }
+  let ms = traguardo - ora;
+  const g = Math.floor(ms / 864e5); ms -= g * 864e5;
+  const h = Math.floor(ms / 36e5); ms -= h * 36e5;
+  const m = Math.floor(ms / 6e4); ms -= m * 6e4;
+  const s = Math.floor(ms / 1e3);
+  $('#cd-giorni').textContent = g;
+  $('#cd-ore').textContent = String(h).padStart(2, '0');
+  $('#cd-minuti').textContent = String(m).padStart(2, '0');
+  $('#cd-secondi').textContent = String(s).padStart(2, '0');
+}
+aggiornaCountdown();
+setInterval(aggiornaCountdown, 1000);
+
+/* ================= Lettere a Babbo Natale ================= */
+const RISPOSTE = [
+  "Caro amico, la tua lettera è arrivata tra mille! L'ho letta vicino al camino con i reni che facevano il tifo. Farò del mio meglio. 🎅",
+  "Ho letto tutto due volte (la seconda con gli occhiali da vicino). Il Registro dei Buoni dice che hai grandi margini di miglioramento… ma anche un cuore d'oro! 🌟",
+  "Gli elfi archivisti hanno timbrato la tua lettera: protocollo N.42-BIS, priorità MASSIMA. A presto, dal freddo più caldo che esista. ❄️",
+  "Mmmh… questa lettera profuma di biscotti. Se passi dal Polo Nord te ne offro uno. Per il resto, fidati di me. 🍪",
+  "Sorpresa: leggo le lettere anche al contrario. La tua era bellissima. Ci vediamo la notte giusta. ✨"
+];
+
+function renderLettere() {
+  const lettere = leggi('lettere', []);
+  const box = $('#lettere-lista');
+  if (!lettere.length) {
+    box.innerHTML = '<p style="color:#8a7355;font-style:italic;">Nessuna lettera ancora… il Polo Nord attende!</p>';
+    return;
+  }
+  box.innerHTML = lettere.map(l => `
+    <div class="lettera-card">
+      <div class="meta"><span>👤 ${l.nome} · ${l.data}</span><span>${l.comportamento === 'bene' ? '😇' : l.comportamento === 'quasi-bene' ? '😅' : '🤞'}</span></div>
+      <div>${l.testo.replace(/</g, '&lt;').replace(/\n/g, '<br>')}</div>
+      <div class="risposta">✒️ Risposta di Babbo Natale: ${l.risposta}</div>
+    </div>`).join('');
+}
+
+$('#btn-spedisci').addEventListener('click', () => {
+  const nome = $('#lettera-nome').value.trim();
+  const testo = $('#lettera-testo').value.trim();
+  if (!nome) return toast('✏️ Come ti chiami? Babbo Natale odia le lettere anonime!');
+  if (testo.length < 10) return toast('📝 Scrivi almeno due righe, dai!');
+  const lettere = leggi('lettere', []);
+  lettere.unshift({
+    nome: nome.replace(/</g, '&lt;'),
+    testo,
+    comportamento: $('#lettera-comportamento').value,
+    data: new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }),
+    risposta: RISPOSTE[Math.floor(Math.random() * RISPOSTE.length)]
+  });
+  scrivi('lettere', lettere);
+  $('#lettera-testo').value = '';
+  renderLettere();
+  toast('🚀 Lettera spedita al Polo Nord! (slitta express)');
+});
+
+/* ================= Lista desideri ================= */
+function renderDesideri() {
+  const lista = leggi('desideri', []);
+  const box = $('#lista-regali');
+  box.innerHTML = lista.map((d, i) => `
+    <div class="riga-lista ${d.fatto ? 'fatto' : ''}">
+      <input type="checkbox" data-i="${i}" ${d.fatto ? 'checked' : ''}>
+      <span class="testo-desiderio">${d.t.replace(/</g, '&lt;')}</span>
+      <button class="x" data-del="${i}" title="Elimina">✕</button>
+    </div>`).join('');
+
+  box.querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', e => {
+    const l = leggi('desideri', []);
+    l[+e.target.dataset.i].fatto = e.target.checked;
+    scrivi('desideri', l); renderDesideri();
+  }));
+  box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', e => {
+    const l = leggi('desideri', []);
+    l.splice(+e.currentTarget.dataset.del, 1);
+    scrivi('desideri', l); renderDesideri();
+  }));
+
+  const fatti = lista.filter(d => d.fatto).length;
+  $('#contatore-regali').textContent = `${lista.length} desideri · ${fatti} esauditi`;
+}
+
+function aggiungiDesiderio() {
+  const inp = $('#desiderio-input');
+  const t = inp.value.trim();
+  if (!t) return toast('Scrivi un desiderio prima! ✨');
+  const l = leggi('desideri', []);
+  l.push({ t, fatto: false });
+  scrivi('desideri', l);
+  inp.value = ''; inp.focus();
+  renderDesideri();
+  toast('🎁 Desiderio aggiunto alla lista!');
+}
+$('#btn-desiderio').addEventListener('click', aggiungiDesiderio);
+$('#desiderio-input').addEventListener('keydown', e => { if (e.key === 'Enter') aggiungiDesiderio(); });
+$('#btn-svuota-lista').addEventListener('click', () => {
+  if (!leggi('desideri', []).length) return;
+  scrivi('desideri', []); renderDesideri(); toast('🧹 Lista svuotata');
+});
+
+/* ================= Laboratorio idee regalo ================= */
+const IDEE = [
+  { t: 'Tazza personalizzata con una frase segreta del vostro anno', e: '☕', b: 10 },
+  { t: 'Calendario dell\'avvento fai-da-te con 24 bigliettini', e: '📅', b: 10 },
+  { t: 'Candela profumata artigianale alla cannella', e: '🕯️', b: 10 },
+  { t: 'Un libro che hai amato, con dedica a pagina uno', e: '📖', b: 15 },
+  { t: 'Guanti da touch per scrivere al freddo', e: '🧤', b: 15 },
+  { t: 'Targhetta in legno per la porta della camera', e: '🚪', b: 15 },
+  { t: 'Set di cioccolate calde gourmet', e: '☕', b: 20 },
+  { t: 'Poster illustrato del tuo film preferito', e: '🖼️', b: 20 },
+  { t: 'Carta regalo + libro + cioccolata = combo imbattibile', e: '🎁', b: 25 },
+  { t: 'Cuffie comode per podcast e audiolibri', e: '🎧', b: 25 },
+  { t: 'Piantina grassa in vaso decorato a mano', e: '🪴', b: 10 },
+  { t: 'Targhetta con la costellazione della sua data di nascita', e: '✨', b: 20 },
+  { t: 'Buono "una cena che cucino io" (vale più di mille regali)', e: '🍝', b: 10 },
+  { t: 'Coperta morbida da divano', e: '🛋️', b: 25 },
+  { t: 'Set di tè sfusi con infusore a forma di renna', e: '🫖', b: 15 },
+  { t: 'Puzzle da 1000 pezzi di una città che sogna', e: '🧩', b: 20 },
+  { t: 'Portachiavi in pelle inciso con le iniziali', e: '🔑', b: 15 },
+  { t: 'Abbonamento a un giornalino o rivista di settore', e: '📰', b: 25 },
+  { t: 'Kit per coltivare i funghi in cucina', e: '🍄', b: 20 },
+  { t: 'Calzini buffi a tema natalizio (triplo pacco)', e: '🧦', b: 10 }
+];
+let filtroBudget = 'tutti';
+let ultimaIdea = -1;
+
+function nuovaIdea() {
+  const pool = IDEE.map((i, idx) => ({ ...i, idx })).filter(i =>
+    filtroBudget === 'tutti' || i.b <= +filtroBudget);
+  if (!pool.length) return;
+  let pick;
+  do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && pick.idx === ultimaIdea);
+  ultimaIdea = pick.idx;
+  $('#idea-testo').innerHTML = `${pick.e} <strong>${pick.t}</strong> &nbsp;<small style="color:#8a7355;">(~${pick.b} €)</small>`;
+}
+$('#btn-idea').addEventListener('click', nuovaIdea);
+$$('#filtri-idee .filtro-idea').forEach(b => b.addEventListener('click', () => {
+  $$('#filtri-idee .filtro-idea').forEach(x => x.classList.remove('attivo'));
+  b.classList.add('attivo');
+  filtroBudget = b.dataset.budget;
+  nuovaIdea();
+}));
+
+/* ================= Amico segreto ================= */
+function mescola(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderAmici() {
+  const dati = leggi('amico', null);
+  const nomi = dati ? dati.nomi : [];
+  $('#amici-chips').innerHTML = nomi.map((n, i) =>
+    `<span class="chip-nome">${n.replace(/</g, '&lt;')} <button data-rm="${i}" title="Rimuovi">✕</button></span>`).join('') ||
+    '<em style="color:#8a7355;">Nessun nome ancora.</em>';
+
+  $('#amici-chips').querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => {
+    const d = leggi('amico', null);
+    if (!d) return;
+    d.nomi.splice(+b.dataset.rm, 1);
+    d.coppie = null; d.rivelati = [];
+    scrivi('amico', d); renderAmici(); renderZonaAmico();
+  }));
+
+  $('#btn-estrai').disabled = nomi.length < 3;
+}
+
+function aggiungiNome() {
+  const inp = $('#amico-input');
+  const n = inp.value.trim();
+  if (!n) return toast('Scrivi un nome! 🤝');
+  let d = leggi('amico', null) || { nomi: [], coppie: null, rivelati: [] };
+  if (d.nomi.some(x => x.toLowerCase() === n.toLowerCase())) return toast('Nome già presente nel gruppo!');
+  d.nomi.push(n.replace(/</g, '&lt;'));
+  d.coppie = null; d.rivelati = [];
+  scrivi('amico', d);
+  inp.value = ''; inp.focus();
+  renderAmici(); renderZonaAmico();
+}
+$('#btn-aggiungi-nome').addEventListener('click', aggiungiNome);
+$('#amico-input').addEventListener('keydown', e => { if (e.key === 'Enter') aggiungiNome(); });
+
+$('#btn-estrai').addEventListener('click', () => {
+  const d = leggi('amico', null) || { nomi: [], coppie: null, rivelati: [] };
+  if (d.nomi.length < 3) return toast('Servono almeno 3 partecipanti!');
+  let ok = false, tentativi = 0;
+  while (!ok && tentativi++ < 200) {
+    const riceventi = mescola([...d.nomi]);
+    d.coppie = {};
+    ok = true;
+    for (let i = 0; i < d.nomi.length; i++) {
+      if (riceventi[i] === d.nomi[i]) { ok = false; break; }
+      d.coppie[d.nomi[i]] = riceventi[i];
+    }
+  }
+  d.rivelati = [];
+  scrivi('amico', d);
+  renderZonaAmico();
+  toast('🎲 Coppie estratte! Passate il dispositivo a turno.');
+});
+
+function renderZonaAmico() {
+  const d = leggi('amico', null);
+  const zona = $('#zona-amico');
+  if (!d || !d.coppie) {
+    zona.innerHTML = '<p style="color:#8a7355;font-style:italic;">Le coppie verranno rivelate qui, una persona alla volta. 👀</p>';
+    return;
+  }
+  const prossimi = d.nomi.filter(n => !d.rivelati.includes(n));
+  if (!prossimi.length) {
+    zona.innerHTML = `<h3>✅ Tutti hanno scoperto il loro amico!</h3>
+      <p style="font-size:.9rem;margin-bottom:12px;">Che lo scambio abbia inizio. 🎁</p>
+      <button class="btn ghost" id="btn-reset-amico">🔄 Nuovo sorteggio</button>`;
+    $('#btn-reset-amico').addEventListener('click', () => {
+      const x = leggi('amico', null);
+      if (x) { x.coppie = null; x.rivelati = []; scrivi('amico', x); renderZonaAmico(); toast('🔄 Sorteggio azzerato'); }
+    });
+    return;
+  }
+  const corrente = prossimi[0];
+  zona.innerHTML = `
+    <h3>👉 Tocca a: ${corrente.replace(/</g, '&lt;')}</h3>
+    <p style="font-size:.85rem;color:#8a7355;">Passagli il dispositivo. Nessun altro deve guardare!</p>
+    <div class="carta-segreta">
+      <div class="per">Il tuo amico segreto è…</div>
+      <div class="nome-segreto copri" id="rivelazione">${d.coppie[corrente].replace(/</g, '&lt;')}</div>
+      <button class="btn oro" id="btn-mostra">👀 Mostra (solo a te!)</button>
+    </div>`;
+  $('#btn-mostra').addEventListener('click', () => {
+    const r = $('#rivelazione');
+    if (r.classList.contains('copri')) {
+      r.classList.remove('copri');
+      toast('🤫 Shh… è un segreto!');
+    } else {
+      const x = leggi('amico', null);
+      x.rivelati.push(corrente);
+      scrivi('amico', x);
+      renderZonaAmico();
+    }
+  });
+}
+
+/* ================= Gioco: acchiappa fiocchi ================= */
+const gioco = { attivo: false, punti: 0, fine: 0, spawn: null, tick: null };
+
+function aggiornaPlance() {
+  $('#punteggio').textContent = gioco.punti;
+  const rem = Math.max(0, Math.ceil((gioco.fine - Date.now()) / 1000));
+  $('#timer-gioco').textContent = rem;
+}
+
+function spawnFlocc() {
+  if (!gioco.attivo) return;
+  const area = $('#area-gioco');
+  const f = document.createElement('span');
+  const stella = Math.random() < 0.15;
+  f.className = 'flocc';
+  f.textContent = stella ? '✨' : (Math.random() < 0.3 ? '❅' : '❄');
+  f.style.left = (2 + Math.random() * 94) + '%';
+  f.style.fontSize = (stella ? 18 : 16 + Math.random() * 18) + 'px';
+  const dur = stella ? 2.2 : 3 + Math.random() * 2.5;
+  f.style.animationDuration = dur + 's';
+  f.addEventListener('click', () => {
+    if (!gioco.attivo || f.classList.contains('pop')) return;
+    gioco.punti += stella ? 5 : 1;
+    f.classList.add('pop');
+    aggiornaPlance();
+    setTimeout(() => f.remove(), 320);
+  });
+  area.appendChild(f);
+  setTimeout(() => f.remove(), dur * 1000 + 400);
+}
+
+function fineGioco() {
+  gioco.attivo = false;
+  clearInterval(gioco.spawn); clearInterval(gioco.tick);
+  $$('#area-gioco .flocc').forEach(f => f.remove());
+  const record = leggi('record', 0);
+  let msg = `⏱️ Tempo scaduto! Hai preso ${gioco.punti} punti.`;
+  if (gioco.punti > record) {
+    scrivi('record', gioco.punti);
+    $('#record').textContent = gioco.punti;
+    msg += ' 🏆 NUOVO RECORD del villaggio!';
+  } else {
+    msg += ` Il record è ${record}.`;
+  }
+  $('#messaggio-gioco').textContent = msg;
+  $('#btn-gioco').disabled = false;
+  $('#btn-gioco').textContent = '▶ Gioca ancora';
+}
+
+$('#btn-gioco').addEventListener('click', () => {
+  if (gioco.attivo) return;
+  gioco.attivo = true; gioco.punti = 0;
+  gioco.fine = Date.now() + 30000;
+  $('#messaggio-gioco').textContent = 'Acchiappa tutto ciò che cade! ❄️';
+  $('#btn-gioco').disabled = true;
+  $('#btn-gioco').textContent = '… in corso …';
+  aggiornaPlance();
+  gioco.spawn = setInterval(spawnFlocc, 320);
+  gioco.tick = setInterval(() => {
+    aggiornaPlance();
+    if (Date.now() >= gioco.fine) fineGioco();
+  }, 250);
+});
+
+/* ================= Cori: Web Audio ================= */
+const MELODIE = {
+  // [frequenza Hz, durata in beat] — 0 = pausa
+  jingle: [
+    [329.63,.5],[329.63,.5],[329.63,1], [329.63,.5],[329.63,.5],[329.63,1], [329.63,.5],[392.00,.5],[261.63,1],[293.66,.5],[329.63,2],
+    [349.23,.5],[349.23,.5],[349.23,1], [349.23,.5],[349.23,.5],[329.63,1], [329.63,.5],[329.63,.5],[293.66,1],[293.66,.5],[329.63,.5],[293.66,1],[392.00,2]
+  ],
+  wish: [
+    [349.23,.75],[523.25,.25],[523.25,1], [587.33,.75],[523.25,.25],[659.25,1], [587.33,.75],[659.25,.25],[698.46,1],
+    [783.99,.75],[698.46,.25],[659.25,1], [587.33,.75],[523.25,.25],[587.33,1],[659.25,1],
+    [523.25,.75],[440.00,.25],[523.25,1], [587.33,2]
+  ],
+  silent: [
+    [392.00,1.5],[440.00,.5],[392.00,.5],[329.63,2.5],
+    [392.00,1.5],[440.00,.5],[392.00,.5],[329.63,2.5],
+    [659.25,1.5],[587.33,.5],[440.00,3],
+    [587.33,1.5],[659.25,.5],[523.25,3],
+    [392.00,1.5],[440.00,.5],[392.00,.5],[329.63,2.5],
+    [659.25,1.5],[587.33,.5],[440.00,3]
+  ]
+};
+
+let actx = null;
+let oscillatoriAttivi = [];
+let timeoutMusica = null;
+
+function fermaMusica() {
+  oscillatoriAttivi.forEach(o => { try { o.stop(); } catch (e) {} });
+  oscillatoriAttivi = [];
+  clearTimeout(timeoutMusica);
+  document.body.classList.remove('musica-on');
+}
+
+function suonaMelodia(nome) {
+  fermaMusica();
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+
+  const BPM = 130;
+  const beat = 60 / BPM;
+  let t = actx.currentTime + 0.15;
+  let totale = 0;
+
+  MELODIE[nome].forEach(([freq, d]) => {
+    if (freq > 0) {
+      const osc = actx.createOscillator();
+      const gain = actx.createGain();
+      osc.type = 'triangle'; // timbro da campanella
+      osc.frequency.value = freq;
+      const dur = d * beat;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.28, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
+      osc.connect(gain).connect(actx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+      oscillatoriAttivi.push(osc);
+    }
+    t += d * beat;
+    totale += d * beat;
+  });
+
+  document.body.classList.add('musica-on');
+  timeoutMusica = setTimeout(() => {
+    oscillatoriAttivi = [];
+    document.body.classList.remove('musica-on');
+  }, totale * 1000 + 400);
+}
+
+$$('.btn-coro[data-melodia]').forEach(b => b.addEventListener('click', () => suonaMelodia(b.dataset.melodia)));
+$('#btn-stop-musica').addEventListener('click', fermaMusica);
+
+/* ================= Avvio ================= */
+renderLettere();
+renderDesideri();
+renderAmici();
+renderZonaAmico();
+vai();
+</script>
+</body>
+</html>

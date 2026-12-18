@@ -97,6 +97,7 @@ src/
   tictactoe30/  → batch di test con Hy4 (Tencent) via OpenRouter (vedi nota)
   tictactoe31/  → confronto Ling 3.2 Flash, Ling 3.2 Air e GPT-6.1 Terra, via OpenCode (vedi nota)
   tictactoe32/  → confronto GPT-6.3 Astra vs Fable 5.2 (vedi nota)
+  tictactoe33/  → confronto hardware RTX 5070 Ti vs DGX con Qwen4-35B-A3B e Qwen 3.8 Flash Next, stessa quantizzazione (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -135,6 +136,7 @@ src/
 | `tictactoe30` | Hy4 (Tencent, via OpenRouter) — batch di test multipli (sito "CHROME TIDE" a tema car racing, bilancio d'esercizio di Novalia S.p.A.), vedi nota |
 | `tictactoe31` | InclusionAI Ling 3.2 Flash, Ling 3.2 Air e GPT-6.1 Terra, tutti via **OpenCode** — hello world, sito di Natale, tris 3D; QA di GPT-6.2 Astra su un file, vedi nota |
 | `tictactoe32` | GPT-6.3 Astra vs Fable 5.2 — quattro animazioni web con lo stesso prompt (cartoon di carta, platform, picchiaduro, città isometrica), vedi nota |
+| `tictactoe33` | Confronto hardware **RTX 5070 Ti** vs **DGX**: Qwen4-35B-A3B Q3_K_XL (UD 3.1) su entrambi e Qwen 3.8 Flash Next (stessa quantizzazione) su DGX, con un prompt generico a tema Natale, vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -494,6 +496,21 @@ tictactoe32/
   04-city-astra63.html / 04-city-fable52.html
   tris3d.html                    → tris 3D (three.js), GPT-6.3 Astra, con il prompt tris3d della libreria `prompt/`
   wow.html                       → "Notte di Natale · Sfera di neve" (three.js), GPT-6.3 Astra, a scelta libera sul tema Natale
+```
+
+## tictactoe33 — RTX 5070 Ti vs DGX
+
+La prova riguarda il **sistema hardware**, non il prompt: lo stesso **Qwen4-35B-A3B**
+(Q3_K_XL, UD 3.1) ha girato prima su una **RTX 5070 Ti** e poi su un **DGX**. Su DGX è
+stato provato anche **Qwen 3.8 Flash Next**, con la stessa quantizzazione. Il prompt era
+volutamente generico, "fai un sito a tema Natale", quindi non c'è un file di prompt
+da includere. Il suffisso del nome indica modello e macchina:
+
+```
+tictactoe33/
+  natale-site-qwen4-35b-5070ti.html         → sito di Natale "Natale Incantato", Qwen4-35B-A3B su RTX 5070 Ti
+  natale-site-qwen4-35b-dgx.html            → sito di Natale "La Casina dell'Avvento", Qwen4-35B-A3B su DGX
+  natale-villaggio-qwen38flashnext-dgx.html → "Il Villaggio di Natale", Qwen 3.8 Flash Next su DGX
 ```
 
 ## Altre demo

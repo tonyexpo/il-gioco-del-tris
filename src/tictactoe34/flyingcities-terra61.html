@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1021">
+<title>L'ultima alba di Elavara — trailer</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #080c18; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #fff7df; }
+  #film { position: relative; width: 100%; height: 100%; overflow: hidden; isolation: isolate; background: #101526; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .grade, .grain, .vignette, .letterbox { pointer-events: none; position: absolute; inset: 0; }
+  .grade { z-index: 1; background: linear-gradient(180deg, rgba(18,24,49,.25), transparent 30%, rgba(42,25,49,.08) 60%, rgba(10,13,28,.35)); mix-blend-mode: multiply; }
+  .vignette { z-index: 2; background: radial-gradient(ellipse at center, transparent 35%, rgba(5,8,19,.23) 75%, rgba(3,5,13,.7) 120%); }
+  .grain { z-index: 3; opacity: .14; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E"); }
+  .letterbox { z-index: 5; border-top: clamp(22px, 5.5vh, 62px) solid #070a12; border-bottom: clamp(22px, 5.5vh, 62px) solid #070a12; }
+  .brand { position: absolute; top: calc(clamp(22px, 5.5vh, 62px) + 24px); left: 5%; z-index: 4; display: flex; align-items: center; gap: 11px; color: rgba(255,238,211,.75); font: 9px/1.3 Arial, sans-serif; letter-spacing: .25em; text-transform: uppercase; }
+  .brand-mark { width: 22px; height: 22px; border: 1px solid rgba(255,224,174,.65); transform: rotate(45deg); display: grid; place-items: center; }
+  .brand-mark::after { content: ''; width: 8px; height: 8px; border: 1px solid #f8d39a; }
+  .silent { position: absolute; top: calc(clamp(22px, 5.5vh, 62px) + 27px); right: 5%; z-index: 4; color: rgba(255,238,211,.65); font: 9px Arial, sans-serif; letter-spacing: .23em; text-transform: uppercase; }
+  .caption { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 6% max(17vh, 90px); text-align: center; pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity .8s ease, transform 1.2s ease; text-shadow: 0 2px 18px #0a0b16, 0 0 45px #111021; }
+  .caption.visible { opacity: 1; transform: translateY(0); }
+  .caption .eyebrow { font: 10px/1.5 Arial, sans-serif; letter-spacing: .42em; text-transform: uppercase; color: #f2c998; margin-bottom: 15px; }
+  .caption .line { font-size: clamp(18px, 2.7vw, 39px); line-height: 1.25; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; }
+  .caption .line strong { font-weight: 400; color: #f9d9a6; }
+  .caption .rule { display: block; width: 45px; height: 1px; margin: 19px auto 0; background: #e6bf8b; box-shadow: 0 0 12px #f4bb76; }
+  #title-card { justify-content: center; padding: 7vh 5% 3vh; background: radial-gradient(ellipse at center, rgba(9,11,23,.45), transparent 65%); }
+  #title-card .eyebrow { letter-spacing: .55em; margin-bottom: 18px; }
+  #title-card h1 { margin: 0; font-weight: 400; font-size: clamp(35px, 7vw, 104px); line-height: .96; letter-spacing: .12em; color: #ffead0; text-shadow: 0 2px 25px #161320, 0 0 70px rgba(237,176,113,.4); }
+  #title-card h1 span { display: block; font-size: .28em; letter-spacing: .48em; margin-bottom: 15px; color: #f5d8b5; }
+  #title-card .tagline { margin-top: 24px; font: 10px/1.7 Arial, sans-serif; color: #f2d9bb; letter-spacing: .35em; text-transform: uppercase; }
+  .controls { position: absolute; z-index: 7; bottom: calc(clamp(22px, 5.5vh, 62px) + 20px); left: 5%; right: 5%; display: flex; align-items: center; gap: 14px; color: #fff0dc; font: 10px Arial, sans-serif; letter-spacing: .15em; }
+  #toggle { border: 1px solid rgba(255,238,214,.45); color: inherit; background: rgba(8,11,20,.32); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; font-size: 12px; padding: 0; }
+  #toggle:hover, #toggle:focus-visible { background: rgba(255,238,214,.18); outline: 1px solid #f4d7b1; outline-offset: 3px; }
+  .progress { flex: 1; height: 2px; background: rgba(255,239,220,.22); overflow: hidden; }
+  #progress-fill { width: 0; height: 100%; background: #f5d1a5; box-shadow: 0 0 10px #f6c991; }
+  #time { font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .85; }
+  #message { position: absolute; z-index: 8; inset: 0; display: none; align-items: center; justify-content: center; padding: 30px; text-align: center; background: #0c1020; color: #f2d8b8; font: 16px/1.6 Georgia, serif; }
+  @media (max-width: 600px) {
+    .brand { font-size: 8px; letter-spacing: .13em; }
+    .silent { font-size: 8px; letter-spacing: .12em; }
+    .caption .line { letter-spacing: .08em; }
+    .caption .eyebrow { letter-spacing: .25em; }
+    #title-card h1 { letter-spacing: .07em; }
+    #title-card .tagline { letter-spacing: .2em; }
+  }
+</style>
+</head>
+<body>
+<main id="film" aria-label="Trailer muto di 30 secondi: L'ultima alba di Elavara">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="grade"></div><div class="vignette"></div><div class="grain"></div><div class="letterbox"></div>
+  <div class="brand"><span class="brand-mark"></span><span>Una leggenda originale</span></div>
+  <div class="silent">Trailer muto · 00:30</div>
+  <div class="caption" data-start="1.0" data-end="5.4"><div class="eyebrow">In un'epoca dimenticata</div><div class="line">Il cielo era<br><strong>un regno.</strong></div><span class="rule"></span></div>
+  <div class="caption" data-start="6.2" data-end="10.8"><div class="eyebrow">Sopra un mondo di nuvole</div><div class="line">Una città viveva<br><strong>tra le stelle.</strong></div><span class="rule"></span></div>
+  <div class="caption" data-start="11.7" data-end="16.3"><div class="eyebrow">Ma la magia ha un prezzo</div><div class="line">La sua ultima luce<br><strong>sta svanendo.</strong></div><span class="rule"></span></div>
+  <div class="caption" data-start="17.2" data-end="22.7"><div class="eyebrow">Quando il cielo comincerà a cadere</div><div class="line">Un'erede dovrà<br><strong>rubare l'alba.</strong></div><span class="rule"></span></div>
+  <div class="caption" id="title-card" data-start="24" data-end="30.1"><div class="eyebrow">Una storia oltre le nuvole</div><h1><span>L'ULTIMA ALBA DI</span>ELAVARA</h1><div class="tagline">Anche gli imperi sognano di volare</div><span class="rule"></span></div>
+  <div class="controls">
+    <button id="toggle" type="button" aria-label="Metti in pausa" title="Metti in pausa">Ⅱ</button>
+    <div class="progress" role="progressbar" aria-label="Avanzamento del trailer" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0"><div id="progress-fill"></div></div>
+    <span id="time">00:00 / 00:30</span>
+  </div>
+  <div id="message" role="alert"></div>
+</main>
+<script>
+// A module import can fail before its own error handler runs (for example, offline).
+setTimeout(() => {
+  if (!window.elavaraReady) {
+    const message = document.querySelector('#message');
+    message.textContent = 'Impossibile caricare il trailer. Verifica la connessione a Internet e il supporto WebGL del browser.';
+    message.style.display = 'flex';
+  }
+}, 20000);
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+
+const canvas = document.querySelector('#scene');
+const message = document.querySelector('#message');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+} catch (error) {
+  message.textContent = 'Per vedere il trailer serve un browser con WebGL attivo.';
+  message.style.display = 'flex';
+  throw error;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x9995a6, 0.0018);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .1, 1500);
+const hemi = new THREE.HemisphereLight(0xb9caee, 0x524052, 2.0);
+scene.add(hemi);
+const sunlight = new THREE.DirectionalLight(0xffd2a0, 3.1);
+sunlight.position.set(-100, 110, -120);
+scene.add(sunlight);
+const fill = new THREE.DirectionalLight(0x9aabd5, 1.2);
+fill.position.set(60, 50, 100);
+scene.add(fill);
+
+// A seeded generator keeps the imagined world identical on every replay.
+let seed = 17042;
+function rand() { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; }
+function between(a, b) { return a + rand() * (b - a); }
+
+const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 20), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: `varying vec3 vWorld; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vWorld; void main(){ vec3 d = normalize(vWorld - cameraPosition); float h = d.y; vec3 low = vec3(0.64,0.48,0.49); vec3 mid = vec3(0.35,0.39,0.53); vec3 high = vec3(0.075,0.11,0.24); vec3 c = mix(low, mid, smoothstep(-0.18,0.26,h)); c = mix(c,high,smoothstep(0.12,0.82,h)); float glow = pow(max(0.0,dot(d,normalize(vec3(-0.45,0.23,-0.87)))),6.0); c += vec3(0.33,0.16,0.10)*glow; gl_FragColor = vec4(c,1.0); }`
+}));
+scene.add(sky);
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,245,217,1)'); g.addColorStop(.12, 'rgba(255,209,145,.75)');
+  g.addColorStop(.38, 'rgba(255,155,95,.2)'); g.addColorStop(1, 'rgba(255,145,90,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const glowMap = glowTexture();
+const sun = new THREE.Mesh(new THREE.SphereGeometry(17, 32, 24), new THREE.MeshBasicMaterial({ color: 0xffdfb5, fog: false }));
+sun.position.set(-145, 77, -270); scene.add(sun);
+const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: 0xffc28d, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .72 }));
+sunGlow.position.copy(sun.position); sunGlow.scale.set(155, 155, 1); scene.add(sunGlow);
+
+const stone = new THREE.MeshStandardMaterial({ color: 0xc9b9a4, roughness: .87 });
+const paleStone = new THREE.MeshStandardMaterial({ color: 0xe4d0b4, roughness: .8 });
+const shadowStone = new THREE.MeshStandardMaterial({ color: 0x827b81, roughness: 1 });
+const gold = new THREE.MeshStandardMaterial({ color: 0xc99d63, metalness: .65, roughness: .35 });
+const darkGold = new THREE.MeshStandardMaterial({ color: 0x705b54, metalness: .45, roughness: .55 });
+const windowMat = new THREE.MeshBasicMaterial({ color: 0xffd695 });
+const magicMat = new THREE.MeshBasicMaterial({ color: 0x87dfe7, transparent: true, opacity: .8 });
+const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+const box = new THREE.BoxGeometry(1, 1, 1);
+const cylinder = new THREE.CylinderGeometry(1, 1, 1, 12);
+const sphere = new THREE.SphereGeometry(1, 12, 8);
+const cone = new THREE.ConeGeometry(1, 1, 12);
+function mesh(geometry, material, parent, x, y, z, sx=1, sy=1, sz=1) {
+  const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m;
+}
+function ring(parent, radius, tube, y, material, segments=96) {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 6, segments), material);
+  m.rotation.x = Math.PI / 2; m.position.y = y; parent.add(m); return m;
+}
+
+function rockyUnderside(radius, depth) {
+  const levels = [[0,1],[-.12,1.02],[-.27,.88],[-.5,.7],[-.72,.47],[-.9,.23],[-1,0]];
+  const sides = 24, positions = [], colors = [];
+  const rings = levels.map(([height, r], row) => Array.from({length:sides}, (_, i) => {
+    const a = i / sides * Math.PI * 2;
+    const wobble = row === levels.length-1 ? 0 : between(.9, 1.1);
+    return [Math.cos(a)*radius*r*wobble, depth*height + (row ? between(-.7,.7) : 0), Math.sin(a)*radius*r*wobble];
+  }));
+  for (let row=0; row<levels.length-1; row++) for (let i=0; i<sides; i++) {
+    const a = rings[row][i], b = rings[row][(i+1)%sides], c = rings[row+1][i], d = rings[row+1][(i+1)%sides];
+    for (const tri of [[a,c,b],[b,c,d]]) {
+      const shade = between(.67, 1.03) * (1 - row*.035);
+      for (const v of tri) { positions.push(...v); colors.push(.43*shade,.39*shade,.43*shade); }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors,3)); geo.computeVertexNormals();
+  return geo;
+}
+
+function building(parent, x, z, scale, height, ornate = false) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = between(0, Math.PI); parent.add(g);
+  const w = scale, h = height;
+  mesh(box, shadowStone, g, 0, .32, 0, w*1.35, .64, w*1.35);
+  mesh(box, paleStone, g, 0, h/2+.6, 0, w, h, w);
+  mesh(box, stone, g, 0, h+.68, 0, w*1.18, .25, w*1.18);
+  mesh(box, gold, g, 0, h+.87, 0, w*1.22, .12, w*1.22);
+  if (ornate) {
+    mesh(cylinder, paleStone, g, 0, h+1.65, 0, w*.36, 1.5, w*.36);
+    mesh(sphere, gold, g, 0, h+2.35, 0, w*.48, w*.35, w*.48);
+    mesh(cone, gold, g, 0, h+2.8+w*.35, 0, .16, 1.6, .16);
+  } else {
+    const roof = mesh(cone, darkGold, g, 0, h+1.5, 0, w*.78, 1.2, w*.78); roof.rotation.y = Math.PI/4;
+  }
+  // Small illuminated slits give the city a sense of inhabitants and scale.
+  const floors = Math.max(1, Math.floor(h/2));
+  for (let f=0; f<floors; f++) for (const side of [-1,1]) {
+    mesh(box, windowMat, g, side*w*.23, 1.5+f*1.8, w*.505, w*.12, .55, .03);
+    mesh(box, windowMat, g, w*.505, 1.5+f*1.8, side*w*.23, .03, .55, w*.12);
+  }
+}
+
+function tower(parent, x, z, scale=1) {
+  const g = new THREE.Group(); g.position.set(x,0,z); g.scale.setScalar(scale); parent.add(g);
+  mesh(cylinder, shadowStone, g, 0, .5, 0, 5.4, 1, 5.4);
+  mesh(cylinder, paleStone, g, 0, 4, 0, 4.4, 7, 4.4);
+  mesh(cylinder, gold, g, 0, 7.6, 0, 4.7, .25, 4.7);
+  mesh(cylinder, stone, g, 0, 10, 0, 3.4, 4.8, 3.4);
+  mesh(cylinder, paleStone, g, 0, 15.1, 0, 2.5, 5.5, 2.5);
+  mesh(cylinder, gold, g, 0, 17.95, 0, 2.9, .2, 2.9);
+  for (let i=0; i<8; i++) {
+    const a = i*Math.PI/4;
+    mesh(cylinder, paleStone, g, Math.cos(a)*2.35, 20, Math.sin(a)*2.35, .22, 4, .22);
+  }
+  mesh(cylinder, gold, g, 0, 22.1, 0, 2.9, .35, 2.9);
+  mesh(sphere, gold, g, 0, 22.4, 0, 2.7, 1.7, 2.7);
+  mesh(cone, gold, g, 0, 25.5, 0, .45, 4, .45);
+  mesh(sphere, magicMat, g, 0, 27.6, 0, .35, .35, .35);
+  for (let i=0; i<12; i++) {
+    const a = i*Math.PI/6;
+    const slit = mesh(box, windowMat, g, Math.cos(a)*3.41, 9.8, Math.sin(a)*3.41, .25, 1.25, .08);
+    slit.rotation.y = -a + Math.PI/2;
+  }
+  return g;
+}
+
+function island(x, y, z, radius, detail=1) {
+  const g = new THREE.Group(); g.position.set(x,y,z); scene.add(g);
+  mesh(rockyUnderside(radius, radius*1.2), rockMat, g, 0, 0, 0);
+  mesh(cylinder, shadowStone, g, 0, -.1, 0, radius*1.01, 1.1, radius*1.01);
+  mesh(cylinder, stone, g, 0, .45, 0, radius*.97, .4, radius*.97);
+  ring(g, radius*.94, .12, .72, gold);
+  ring(g, radius*1.06, .1, -1.7, gold);
+  const count = Math.round(radius * 2.4 * detail);
+  for (let i=0; i<count; i++) {
+    const angle = i * 2.39996 + between(-.12,.12);
+    const r = radius * (.25 + .67*Math.sqrt((i+.5)/count));
+    const size = between(.8, 1.7) * (radius/25)**.3;
+    building(g, Math.cos(angle)*r, Math.sin(angle)*r, size, between(2, 5.8)*(radius/25)**.35, rand()>.7);
+  }
+  tower(g, 0, 0, radius/25 * .95);
+  if (radius > 20) {
+    for (let i=0; i<6; i++) {
+      const a = i*Math.PI/3 + .28;
+      tower(g, Math.cos(a)*radius*.63, Math.sin(a)*radius*.63, .35);
+    }
+    ring(g, radius*.48, .1, .75, gold);
+    ring(g, radius*1.2, .07, -5, magicMat);
+    for (let i=0; i<32; i++) {
+      const a = i*Math.PI*2/32;
+      mesh(sphere, magicMat, g, Math.cos(a)*radius*1.2, -5, Math.sin(a)*radius*1.2, .18,.18,.18);
+    }
+  }
+  return g;
+}
+
+const mainCity = island(0, 0, 0, 26, 1);
+island(-47, -7, -23, 9, .8);
+island(48, 3, -38, 10, .85);
+island(-57, 13, -85, 6, .6);
+island(70, -5, -95, 7, .65);
+
+// Slender arched causeways tie the islands together without hiding their silhouettes.
+function bridge(start, end) {
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(...start), new THREE.Vector3((start[0]+end[0])/2, Math.min(start[1],end[1])-8, (start[2]+end[2])/2), new THREE.Vector3(...end));
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, .16, 6, false), gold); scene.add(tube);
+  const points = curve.getPoints(30);
+  for (let i=1; i<points.length-1; i+=2) mesh(sphere, magicMat, scene, points[i].x, points[i].y, points[i].z, .13,.13,.13);
+}
+bridge([-24,0,-10],[-39,-7,-20]);
+bridge([22,0,-16],[40,3,-34]);
+
+// Layered, low-poly cloud banks and distant peaks form a horizon beneath the city.
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0xb5aab2, roughness: 1, transparent: true, opacity: .83, flatShading: true, depthWrite: false });
+const cloudGeo = new THREE.IcosahedronGeometry(1, 1);
+for (let i=0; i<105; i++) {
+  const x=between(-260,260), z=between(-280,140), y=between(-62,-45), s=between(11,34);
+  mesh(cloudGeo, cloudMat, scene, x,y,z,s,s*between(.16,.32),s*.75);
+}
+const mountainMat = new THREE.MeshStandardMaterial({ color: 0x6c7288, roughness: 1, flatShading: true });
+for (let i=0; i<30; i++) {
+  const x=between(-330,330), z=between(-360,-190), h=between(25,65);
+  mesh(cone, mountainMat, scene, x,-57+h/2,z,between(18,45),h,between(18,45));
+}
+
+// The buildings contain hundreds of repeated pieces: draw each material/shape
+// combination in one instanced call instead of one call per window or column.
+function batchStaticPieces() {
+  const shared = new Set([box, cylinder, sphere, cone, cloudGeo]);
+  const batches = new Map();
+  scene.updateMatrixWorld(true);
+  scene.traverse(obj => {
+    if (!obj.isMesh || !shared.has(obj.geometry)) return;
+    const key = `${obj.geometry.id}:${obj.material.id}`;
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(obj);
+  });
+  for (const pieces of batches.values()) {
+    const first = pieces[0];
+    const instances = new THREE.InstancedMesh(first.geometry, first.material, pieces.length);
+    pieces.forEach((piece, i) => instances.setMatrixAt(i, piece.matrixWorld));
+    instances.instanceMatrix.needsUpdate = true;
+    instances.frustumCulled = false;
+    pieces.forEach(piece => piece.parent.remove(piece));
+    scene.add(instances);
+  }
+}
+batchStaticPieces();
+
+// A slow orbit of motes makes the ancient machinery feel alive.
+const particlePositions = [], particleData = [];
+for (let i=0; i<230; i++) {
+  particleData.push({ a:between(0,Math.PI*2), r:between(28,43), y:between(-24,20), speed:between(.008,.035) });
+  particlePositions.push(0,0,0);
+}
+const particleGeo = new THREE.BufferGeometry();
+particleGeo.setAttribute('position', new THREE.Float32BufferAttribute(particlePositions,3));
+const particles = new THREE.Points(particleGeo, new THREE.PointsMaterial({ color:0xffdeb0, size:.25, transparent:true, opacity:.75, depthWrite:false, blending:THREE.AdditiveBlending }));
+scene.add(particles);
+
+const captions = [...document.querySelectorAll('.caption')];
+const toggle = document.querySelector('#toggle');
+const progress = document.querySelector('.progress');
+const progressFill = document.querySelector('#progress-fill');
+const timeLabel = document.querySelector('#time');
+const duration = 30;
+let elapsed = 0, playing = true, previous = null;
+
+// A continuous camera journey: approach, pass the towers, reveal the whole realm.
+const shots = [
+  { t:0,  p:[78,26,126], target:[0,3,-4], fov:40 },
+  { t:6,  p:[60,20,92], target:[0,5,-3], fov:40 },
+  { t:12, p:[36,13,62], target:[-2,7,-4], fov:43 },
+  { t:17, p:[4,11,51], target:[-4,9,-9], fov:45 },
+  { t:22, p:[-31,19,67], target:[0,6,-5], fov:43 },
+  { t:26, p:[-48,29,100], target:[0,5,-8], fov:41 },
+  { t:30, p:[-55,32,113], target:[0,5,-8], fov:41 }
+];
+function smooth(t) { return t*t*(3-2*t); }
+function updateCamera(t) {
+  let index = shots.length-2;
+  for (let i=0; i<shots.length-1; i++) if (t <= shots[i+1].t) { index=i; break; }
+  const a=shots[index], b=shots[index+1], f=smooth(THREE.MathUtils.clamp((t-a.t)/(b.t-a.t),0,1));
+  camera.position.set(...a.p).lerp(new THREE.Vector3(...b.p), f);
+  const target = new THREE.Vector3(...a.target).lerp(new THREE.Vector3(...b.target), f);
+  camera.lookAt(target); camera.fov = THREE.MathUtils.lerp(a.fov,b.fov,f); camera.updateProjectionMatrix();
+}
+function update(t) {
+  updateCamera(t);
+  const arr = particleGeo.attributes.position.array;
+  particleData.forEach((p,i) => { const a=p.a+t*p.speed; arr[i*3]=Math.cos(a)*p.r; arr[i*3+1]=p.y+Math.sin(t*.4+p.a)*.6; arr[i*3+2]=Math.sin(a)*p.r; });
+  particleGeo.attributes.position.needsUpdate = true;
+  captions.forEach(el => el.classList.toggle('visible', t >= Number(el.dataset.start) && t < Number(el.dataset.end)));
+  progressFill.style.width = `${t/duration*100}%`;
+  progress.setAttribute('aria-valuenow', Math.floor(t));
+  timeLabel.textContent = `00:${String(Math.floor(t)).padStart(2,'0')} / 00:30`;
+  renderer.render(scene, camera);
+}
+function syncButton() {
+  const ended = elapsed >= duration;
+  toggle.textContent = ended ? '↻' : playing ? 'Ⅱ' : '▶';
+  toggle.setAttribute('aria-label', ended ? 'Riproduci di nuovo' : playing ? 'Metti in pausa' : 'Riprendi');
+  toggle.title = toggle.getAttribute('aria-label');
+}
+toggle.addEventListener('click', () => {
+  if (elapsed >= duration) { elapsed=0; playing=true; }
+  else playing=!playing;
+  previous=null; syncButton(); update(elapsed);
+});
+function frame(now) {
+  if (playing) {
+    if (previous !== null) elapsed = Math.min(duration, elapsed + (now-previous)/1000);
+    previous=now;
+    if (elapsed >= duration) { playing=false; previous=null; syncButton(); }
+    update(elapsed);
+  }
+  requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => { previous = null; });
+window.addEventListener('resize', () => {
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7)); renderer.setSize(innerWidth,innerHeight);
+  update(elapsed);
+});
+update(0); syncButton(); window.elavaraReady = true; requestAnimationFrame(frame);
+</script>
+</body>
+</html>

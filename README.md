@@ -98,6 +98,7 @@ src/
   tictactoe31/  → confronto Ling 3.2 Flash, Ling 3.2 Air e GPT-6.1 Terra, via OpenCode (vedi nota)
   tictactoe32/  → confronto GPT-6.3 Astra vs Fable 5.2 (vedi nota)
   tictactoe33/  → confronto hardware RTX 5070 Ti vs DGX con Qwen4-35B-A3B e Qwen 3.8 Flash Next, stessa quantizzazione (vedi nota)
+  tictactoe34/  → prova di gruppo dei modelli flash DeepSeek V4.1, Kimi K3.2, Hy4.1 e GPT-6.1 Terra come controllo, via OpenCode/OpenRouter (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -137,6 +138,7 @@ src/
 | `tictactoe31` | InclusionAI Ling 3.2 Flash, Ling 3.2 Air e GPT-6.1 Terra, tutti via **OpenCode** — hello world, sito di Natale, tris 3D; QA di GPT-6.2 Astra su un file, vedi nota |
 | `tictactoe32` | GPT-6.3 Astra vs Fable 5.2 — quattro animazioni web con lo stesso prompt (cartoon di carta, platform, picchiaduro, città isometrica), vedi nota |
 | `tictactoe33` | Confronto hardware **RTX 5070 Ti** vs **DGX**: Qwen4-35B-A3B Q3_K_XL (UD 3.1) su entrambi e Qwen 3.8 Flash Next (stessa quantizzazione) su DGX, con un prompt generico a tema Natale, vedi nota |
+| `tictactoe34` | Prova di gruppo con **DeepSeek V4.1 Flash**, **Kimi K3.2 Flash**, **Tencent Hy4.1 Flash** e **GPT-6.1 Terra** (modello di controllo), tutti con reasoning *high*, via **OpenCode** e **OpenRouter** — un FPS, un picchiaduro 3D e un trailer di città volanti, vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -512,6 +514,37 @@ tictactoe33/
   natale-site-qwen4-35b-dgx.html            → sito di Natale "La Casina dell'Avvento", Qwen4-35B-A3B su DGX
   natale-villaggio-qwen38flashnext-dgx.html → "Il Villaggio di Natale", Qwen 3.8 Flash Next su DGX
 ```
+
+## tictactoe34 — modelli flash a confronto
+
+Prova di gruppo di tre modelli **flash**, con **GPT-6.1 Terra** come **modello di
+controllo**:
+
+- DeepSeek V4.1 Flash (`ds41flash`)
+- Kimi K3.2 Flash (`kimik32flash`)
+- Tencent Hy4.1 Flash (`hy41flash`)
+- GPT-6.1 Terra (`terra61`)
+
+Tutti con reasoning impostato su **high**, e sempre con lo stesso harness,
+**OpenCode** tramite **OpenRouter**, così da poter confrontare anche i costi. Gli
+stessi tre test per ogni modello, con il nome del test come prefisso del file
+(i costi non sono inclusi nella cartella). Il prompt di ogni test è incluso come
+file `<test>-prompt.md`, con `MODELLO` al posto del suffisso del file:
+
+```
+tictactoe34/
+  fps-prompt.md                → prompt: gioco sulla falsariga di Wolfenstein 3D, singolo livello
+  fps-<modello>.html           → FPS in canvas 2D, senza librerie
+  fighting-prompt.md           → prompt: gioco sulla falsariga di Tekken, Vela (giocatore) contro Basalto (pc)
+  fighting-<modello>.html      → picchiaduro 3D (three.js), Vela contro Basalto
+  flyingcities-prompt.md       → prompt: trailer di 30 s, senza audio, sulle città volanti di Netheril
+  flyingcities-<modello>.html  → trailer di città volanti (three.js)
+```
+
+I file sono quattro per test, uno per modello (`ds41flash`, `hy41flash`,
+`kimik32flash`, `terra61`), 12 in tutto. I file `fighting` e `flyingcities` caricano
+three.js da CDN (alcuni anche i Google Fonts), quindi serve la rete per aprirli;
+gli `fps` non usano librerie esterne.
 
 ## Altre demo
 

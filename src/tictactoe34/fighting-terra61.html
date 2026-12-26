@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080d16">
+  <title>FRATTURA — Vela vs Basalto</title>
+  <style>
+    :root { color-scheme: dark; --ice: #8bf9ef; --ember: #ff9c62; --paper: #edf6f1; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #080d16; }
+    body { font-family: Arial, Helvetica, sans-serif; color: var(--paper); user-select: none; -webkit-user-select: none; }
+    button { font: inherit; }
+    #game { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(ellipse at 50% 25%, #263b48, #090e17 70%); touch-action: none; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .grain { position: absolute; inset: 0; pointer-events: none; opacity: .12; background: repeating-linear-gradient(0deg, transparent 0 3px, #000 4px); mix-blend-mode: overlay; }
+    .vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 47%, transparent 25%, rgba(2, 7, 12, .2) 72%, rgba(2, 7, 12, .68) 120%); }
+    .hud { position: absolute; z-index: 2; top: 0; left: 0; width: 100%; padding: 26px 4.2vw 0; pointer-events: none; }
+    .hud-top { display: flex; align-items: flex-start; gap: 20px; max-width: 1600px; margin: auto; }
+    .fighter-info { flex: 1; min-width: 0; }
+    .fighter-info.right { text-align: right; }
+    .eyebrow { font-size: 9px; font-weight: 800; letter-spacing: .24em; color: #a6b6bc; text-transform: uppercase; }
+    .name-row { display: flex; align-items: baseline; gap: 10px; margin: 5px 0 8px; }
+    .right .name-row { justify-content: flex-end; }
+    .name { font-size: clamp(21px, 3.2vw, 43px); font-weight: 900; line-height: .9; letter-spacing: -.055em; font-style: italic; text-transform: uppercase; }
+    .designation { font-size: 10px; font-weight: 800; letter-spacing: .16em; color: #97aaa9; }
+    .health-frame { height: 16px; padding: 3px; border: 1px solid rgba(216, 240, 234, .45); background: rgba(2, 8, 13, .7); transform: skewX(-14deg); }
+    .right .health-frame { transform: skewX(14deg); }
+    .health { height: 100%; width: 100%; background: linear-gradient(90deg, #58cfc5, #c4fff0); box-shadow: 0 0 14px #59e2d28a; transition: width .16s ease-out; }
+    .right .health { margin-left: auto; background: linear-gradient(90deg, #ffe1a6, #f77849); box-shadow: 0 0 14px #ff804c88; }
+    .round-dots { display: flex; gap: 6px; margin-top: 10px; }
+    .right .round-dots { justify-content: flex-end; }
+    .dot { width: 16px; height: 4px; background: rgba(207, 225, 220, .25); transform: skewX(-20deg); }
+    .dot.on { background: var(--ice); box-shadow: 0 0 8px var(--ice); }
+    .right .dot.on { background: var(--ember); box-shadow: 0 0 8px var(--ember); }
+    .clock { width: 72px; flex: 0 0 72px; text-align: center; padding-top: 4px; }
+    .clock-label { font-size: 8px; letter-spacing: .25em; color: #a4b8b8; font-weight: 800; }
+    #timer { font-size: clamp(30px, 4vw, 54px); line-height: 1; font-weight: 900; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+    .stage-label { position: absolute; z-index: 2; left: 4.2vw; bottom: 28px; pointer-events: none; color: #b4c8c3; }
+    .stage-label strong { display: block; color: #ecf6ed; font-size: 11px; letter-spacing: .2em; margin-bottom: 5px; }
+    .stage-label span { font-size: 9px; letter-spacing: .16em; }
+    .desktop-help { position: absolute; z-index: 2; right: 4.2vw; bottom: 28px; text-align: right; color: #a8bcb9; font-size: 10px; letter-spacing: .08em; line-height: 1.9; pointer-events: none; }
+    .desktop-help b { color: #e9f5ef; font-size: 10px; }
+    #announcement { position: absolute; z-index: 3; left: 0; right: 0; top: 39%; text-align: center; pointer-events: none; opacity: 0; transform: translateY(10px); transition: opacity .18s, transform .18s; text-shadow: 0 4px 32px #000; }
+    #announcement.show { opacity: 1; transform: translateY(0); }
+    #announcement small { display: block; color: #bceee5; font-weight: 800; font-size: 11px; letter-spacing: .4em; margin-bottom: 8px; }
+    #announcement strong { display: block; font-weight: 900; font-style: italic; font-size: clamp(44px, 7vw, 96px); line-height: .9; letter-spacing: -.06em; }
+    #message { position: absolute; z-index: 3; left: 50%; top: 59%; transform: translateX(-50%); font-size: 12px; font-weight: 900; letter-spacing: .2em; text-shadow: 0 2px 8px #000; color: #fff2cd; opacity: 0; transition: opacity .15s; white-space: nowrap; pointer-events: none; }
+    #message.show { opacity: 1; }
+    .overlay { position: absolute; z-index: 5; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(90deg, rgba(5, 13, 19, .93), rgba(5, 13, 19, .76) 47%, rgba(5, 13, 19, .4)); }
+    .overlay.hidden { display: none; }
+    .panel { width: min(100%, 570px); padding: 36px 40px; border-left: 2px solid var(--ice); background: linear-gradient(110deg, rgba(15, 32, 38, .88), rgba(12, 22, 28, .54)); box-shadow: 0 20px 100px #0006; }
+    .panel-kicker { font-size: 10px; font-weight: 800; letter-spacing: .29em; color: var(--ice); }
+    .panel h1 { font-size: clamp(46px, 8vw, 84px); line-height: .82; letter-spacing: -.075em; font-weight: 900; font-style: italic; margin: 19px 0 12px; }
+    .panel .subtitle { font-size: 11px; letter-spacing: .28em; font-weight: 800; color: #c1d1cd; }
+    .panel p { color: #c2d2ce; font-size: 14px; line-height: 1.6; max-width: 440px; margin: 25px 0; }
+    .panel p b { color: #fff; }
+    .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; margin: 24px 0; }
+    .control-grid div { border-top: 1px solid #ffffff26; padding-top: 8px; font-size: 11px; color: #b0c1be; }
+    .control-grid b { display: block; color: #f0faf4; font-size: 12px; margin-bottom: 4px; letter-spacing: .05em; }
+    .start { border: 0; padding: 15px 25px; background: var(--ice); color: #071617; font-size: 11px; font-weight: 900; letter-spacing: .18em; cursor: pointer; transition: background .15s, transform .15s; }
+    .start:hover { background: #c2fff6; transform: translateY(-2px); }
+    .start:focus-visible, .touch-button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+    .panel-foot { display: inline-block; margin-left: 14px; font-size: 9px; color: #94aca7; letter-spacing: .12em; }
+    .touch-controls { display: none; position: absolute; z-index: 4; bottom: max(18px, env(safe-area-inset-bottom)); left: 16px; right: 16px; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+    .touch-group { display: grid; gap: 6px; pointer-events: auto; }
+    .directions { grid-template-columns: repeat(3, 47px); grid-template-rows: repeat(2, 42px); }
+    .actions { grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(2, 42px); }
+    .touch-button { border: 1px solid #cceeea66; background: #0c2029b8; color: #e4fffa; font-size: 11px; font-weight: 900; border-radius: 4px; touch-action: none; }
+    .touch-button:active, .touch-button.pressed { background: #9cf7e8b0; color: #07191a; }
+    .touch-button.attack { border-color: #f3b98899; color: #ffe2c4; }
+    .touch-button.attack:active, .touch-button.attack.pressed { background: #ffad79c9; color: #1d120c; }
+    @media (pointer: coarse) { .touch-controls { display: flex; } .desktop-help, .stage-label { display: none; } }
+    @media (max-width: 600px) { .hud { padding: 17px 16px 0; } .hud-top { gap: 10px; } .clock { width: 48px; flex-basis: 48px; } .designation { display: none; } .panel { padding: 25px 24px; } .panel p { margin: 18px 0; font-size: 13px; } .control-grid { margin: 17px 0; } .panel-foot { display: block; margin: 12px 0 0; } }
+    @media (max-height: 500px) { .panel { padding: 16px 25px; } .panel h1 { margin: 9px 0 6px; font-size: 44px; } .panel p { margin: 10px 0; } .control-grid { margin: 10px 0; gap: 6px 20px; } .start { padding: 11px 20px; } .stage-label, .desktop-help { bottom: 12px; } }
+  </style>
+</head>
+<body>
+  <main id="game" aria-label="Gioco di combattimento Frattura">
+    <div class="grain"></div><div class="vignette"></div>
+    <div class="hud">
+      <div class="hud-top">
+        <div class="fighter-info">
+          <div class="eyebrow">Giocatore 01 / La corrente</div>
+          <div class="name-row"><span class="name">Vela</span><span class="designation"> / UMANO</span></div>
+          <div class="health-frame"><div class="health" id="health-vela"></div></div>
+          <div class="round-dots" id="rounds-vela"><span class="dot"></span><span class="dot"></span></div>
+        </div>
+        <div class="clock"><div class="clock-label">TEMPO</div><div id="timer">60</div></div>
+        <div class="fighter-info right">
+          <div class="eyebrow">La montagna / CPU</div>
+          <div class="name-row"><span class="designation">CPU / </span><span class="name">Basalto</span></div>
+          <div class="health-frame"><div class="health" id="health-basalto"></div></div>
+          <div class="round-dots" id="rounds-basalto"><span class="dot"></span><span class="dot"></span></div>
+        </div>
+      </div>
+    </div>
+    <div id="announcement"><small id="announce-small"></small><strong id="announce-big"></strong></div>
+    <div id="message"></div>
+    <div class="stage-label"><strong>LA SOGLIA</strong><span>ARENA 01 &nbsp; / &nbsp; TERRA DI CONFINE</span></div>
+    <div class="desktop-help"><b>A D</b> MUOVI &nbsp; <b>W S</b> SCHIVA IN PROFONDITÀ<br><b>J</b> PUGNO &nbsp; <b>K</b> CALCIO &nbsp; <b>L</b> PARATA &nbsp; <b>SPAZIO</b> SALTO</div>
+    <div class="touch-controls" aria-label="Controlli touch">
+      <div class="touch-group directions">
+        <span></span><button class="touch-button" data-key="w" aria-label="Avanti in profondità">▲</button><span></span>
+        <button class="touch-button" data-key="a" aria-label="Sinistra">◀</button><button class="touch-button" data-key="s" aria-label="Indietro in profondità">▼</button><button class="touch-button" data-key="d" aria-label="Destra">▶</button>
+      </div>
+      <div class="touch-group actions">
+        <button class="touch-button" data-key=" " aria-label="Salta">SALTO</button><span></span><button class="touch-button" data-key="l" aria-label="Para">PARA</button>
+        <button class="touch-button attack" data-key="j" aria-label="Pugno">PUGNO</button><button class="touch-button attack" data-key="k" aria-label="Calcio">CALCIO</button><span></span>
+      </div>
+    </div>
+    <section class="overlay" id="overlay" aria-live="polite">
+      <div class="panel">
+        <div class="panel-kicker" id="panel-kicker">UN DUELLO. DUE FORZE.</div>
+        <h1 id="panel-title">FRATTURA</h1>
+        <div class="subtitle" id="panel-subtitle">VELA &nbsp; VS &nbsp; BASALTO</div>
+        <p id="panel-description">Sei <b>Vela</b>, rapida come la corrente. Affronta <b>Basalto</b>, guardiano della soglia. Vinci due round per conquistare l'arena.</p>
+        <div class="control-grid" id="control-grid">
+          <div><b>A D / ← →</b>Muoviti a sinistra e destra</div>
+          <div><b>W S / ↑ ↓</b>Schiva in profondità</div>
+          <div><b>J / K</b>Pugno / calcio</div>
+          <div><b>L / SPAZIO</b>Para / salta</div>
+        </div>
+        <button class="start" id="start-button">ENTRA NELL'ARENA &nbsp; ↗</button><span class="panel-foot">AL MEGLIO DI 3 ROUND</span>
+      </div>
+    </section>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    if (typeof THREE === 'undefined') {
+      $('panel-description').textContent = 'Impossibile caricare il motore 3D. Controlla la connessione a Internet e ricarica la pagina.';
+      $('start-button').disabled = true;
+      return;
+    }
+
+    const game = $('game');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x101b24);
+    scene.fog = new THREE.FogExp2(0x101b24, 0.027);
+    const camera = new THREE.PerspectiveCamera(37, innerWidth / innerHeight, 0.1, 120);
+    camera.position.set(0, 4.2, 11.8);
+    camera.lookAt(0, 1.35, 0);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    game.prepend(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xb7e9e3, 0x192024, 1.5));
+    const keyLight = new THREE.DirectionalLight(0xd9fff2, 2.4);
+    keyLight.position.set(-4, 9, 6); keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.left = -9; keyLight.shadow.camera.right = 9;
+    keyLight.shadow.camera.top = 9; keyLight.shadow.camera.bottom = -9;
+    keyLight.shadow.camera.near = 0.5; keyLight.shadow.camera.far = 30;
+    keyLight.shadow.bias = -0.0003;
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xffa267, 2.2);
+    rimLight.position.set(4, 5, -7); scene.add(rimLight);
+    const cyanLight = new THREE.PointLight(0x55e6d0, 35, 16);
+    cyanLight.position.set(-5, 3, 1); scene.add(cyanLight);
+    const orangeLight = new THREE.PointLight(0xff7b3e, 40, 16);
+    orangeLight.position.set(5, 3, -2); scene.add(orangeLight);
+
+    const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0.18, ...extra });
+    const darkStone = mat(0x26363c, { roughness: .95 });
+    const stone = mat(0x3b5050, { roughness: .92 });
+    const trim = mat(0x768f87, { metalness: .55 });
+    const glowIce = mat(0x7cfff0, { emissive: 0x3cc5b7, emissiveIntensity: 1.5 });
+    const glowWarm = mat(0xffa05e, { emissive: 0xe45c2b, emissiveIntensity: 1.3 });
+    function mesh(geometry, material, parent, x = 0, y = 0, z = 0) {
+      const m = new THREE.Mesh(geometry, material);
+      m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+    }
+    function box(parent, material, w, h, d, x, y, z) { return mesh(new THREE.BoxGeometry(w, h, d), material, parent, x, y, z); }
+    function cylinder(parent, material, rt, rb, height, x, y, z, segments = 12) { return mesh(new THREE.CylinderGeometry(rt, rb, height, segments), material, parent, x, y, z); }
+    function orb(parent, material, radius, x, y, z, detail = 1) { return mesh(new THREE.IcosahedronGeometry(radius, detail), material, parent, x, y, z); }
+
+    // A raised stone arena with inlaid rings and a restrained, procedural landscape.
+    cylinder(scene, darkStone, 7.25, 7.5, .6, 0, -.36, 0, 64);
+    cylinder(scene, stone, 7, 7.15, .12, 0, -.04, 0, 64);
+    cylinder(scene, darkStone, 6.75, 6.75, .04, 0, .035, 0, 64);
+    const ring = (radius, width, material, y) => {
+      const r = mesh(new THREE.RingGeometry(radius - width, radius, 96), material, scene, 0, y, 0);
+      r.rotation.x = -Math.PI / 2; return r;
+    };
+    ring(6.75, .045, glowIce, .061); ring(5.9, .025, trim, .063); ring(2.35, .025, trim, .063);
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI * 2 / 24;
+      const notch = box(scene, i % 3 === 0 ? glowWarm : trim, .045, .012, .32, Math.sin(a) * 6.3, .07, Math.cos(a) * 6.3);
+      notch.rotation.y = a;
+    }
+    const emblem = new THREE.Group(); scene.add(emblem); emblem.position.y = .075;
+    const slash1 = box(emblem, trim, .04, .01, 2.5, 0, 0, 0); slash1.rotation.y = .7;
+    const slash2 = box(emblem, trim, .04, .01, 2.5, 0, 0, 0); slash2.rotation.y = -.7;
+    const ground = mesh(new THREE.PlaneGeometry(160, 160), mat(0x172629), scene, 0, -.69, 0); ground.rotation.x = -Math.PI / 2;
+    const backdropMat = mat(0x273c40, { roughness: 1 });
+    for (let i = 0; i < 17; i++) {
+      const x = (i - 8) * 3.1;
+      const h = 2.4 + (Math.sin(i * 12.45) * .5 + .5) * 5;
+      const rock = mesh(new THREE.ConeGeometry(2.3 + (i % 3) * .35, h, 4), backdropMat, scene, x, h / 2 - .5, -16 - (i % 3) * 2);
+      rock.rotation.y = .8 + i * .3;
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = Math.PI * 2 * i / 8;
+      const x = Math.sin(a) * 8.5, z = Math.cos(a) * 8.5;
+      cylinder(scene, darkStone, .32, .48, 2.7, x, .65, z, 6);
+      cylinder(scene, trim, .38, .38, .12, x, 2.02, z, 6);
+      orb(scene, i % 2 ? glowWarm : glowIce, .16, x, 2.23, z, 0);
+    }
+    // Suspended fragments provide depth without external assets.
+    const fragments = [];
+    for (let i = 0; i < 26; i++) {
+      const x = Math.sin(i * 12.9) * 11, y = 2.3 + (i * 3.7 % 6), z = -6 - (i * 5.1 % 9);
+      const f = orb(scene, i % 4 === 0 ? trim : darkStone, .08 + (i % 4) * .065, x, y, z, 0);
+      fragments.push({ mesh: f, y, phase: i * 1.7 });
+    }
+
+    function makeFighter(kind) {
+      const vela = kind === 'vela';
+      const root = new THREE.Group(); scene.add(root);
+      const body = new THREE.Group(); root.add(body);
+      const skin = mat(vela ? 0xc88f72 : 0x74675c);
+      const suit = mat(vela ? 0x214b50 : 0x393d3b, { metalness: .35 });
+      const armor = mat(vela ? 0x89bcb0 : 0x746e61, { metalness: .45 });
+      const accent = vela ? glowIce : glowWarm;
+      const dark = mat(vela ? 0x182f35 : 0x292927);
+      const hair = mat(vela ? 0x283c3c : 0x343535);
+      const scale = vela ? 1 : 1.14;
+      body.scale.setScalar(scale);
+      // Hips, chest and a bright diagonal mark make silhouettes readable at a distance.
+      box(body, dark, .52, .25, .3, 0, 1.02, 0);
+      const torso = mesh(new THREE.CylinderGeometry(vela ? .34 : .4, .25, .62, 6), suit, body, 0, 1.48, 0);
+      torso.rotation.y = Math.PI / 6;
+      box(body, armor, vela ? .53 : .65, .12, .33, 0, 1.69, 0);
+      const chestMark = box(body, accent, .05, .45, .025, .08, 1.47, .288); chestMark.rotation.z = -.45;
+      box(body, accent, .5, .055, .32, 0, 1.08, 0);
+      cylinder(body, skin, .105, .12, .15, 0, 1.87, 0, 8);
+      const head = new THREE.Group(); head.position.y = 2.05; body.add(head);
+      orb(head, skin, .225, 0, 0, 0, 1);
+      if (vela) {
+        const cap = orb(head, hair, .229, 0, .075, -.035, 1); cap.scale.set(1, .72, 1);
+        const tail = box(head, hair, .14, .46, .13, 0, -.13, -.2); tail.rotation.x = -.35;
+        box(head, accent, .31, .035, .035, 0, .02, .2);
+      } else {
+        const crown = orb(head, armor, .24, 0, .09, -.025, 0); crown.scale.set(1, .65, .9);
+        box(head, accent, .29, .045, .035, 0, .02, .207);
+      }
+      function limb(x, y, arm, side) {
+        const pivot = new THREE.Group(); pivot.position.set(x, y, 0); body.add(pivot);
+        const length = arm ? .52 : .6;
+        const thickness = arm ? (vela ? .14 : .19) : (vela ? .17 : .21);
+        orb(pivot, armor, thickness * 1.13, 0, 0, 0, 0);
+        cylinder(pivot, suit, thickness * .8, thickness, length, 0, -length / 2, 0, 7);
+        orb(pivot, armor, thickness, 0, -length, 0, 0);
+        const lower = new THREE.Group(); lower.position.y = -length; pivot.add(lower);
+        cylinder(lower, arm ? armor : dark, thickness * .8, thickness * .92, length * .8, 0, -length * .4, 0, 7);
+        if (arm) {
+          orb(lower, accent, thickness * 1.05, 0, -length * .82, 0, 0);
+        } else {
+          box(lower, armor, thickness * 1.8, .17, .33, 0, -length * .82, .075);
+          box(lower, accent, thickness * 1.5, .035, .06, 0, -length * .79, .24);
+        }
+        return { pivot, lower, side };
+      }
+      const arms = [limb(-.39, 1.7, true, -1), limb(.39, 1.7, true, 1)];
+      const legs = [limb(-.18, 1, false, -1), limb(.18, 1, false, 1)];
+      if (!vela) {
+        orb(body, armor, .28, -.39, 1.72, 0, 0);
+        orb(body, armor, .28, .39, 1.72, 0, 0);
+        const shard = mesh(new THREE.ConeGeometry(.12, .4, 4), armor, body, -.43, 1.98, -.03); shard.rotation.z = .3;
+      } else {
+        const sash = box(body, accent, .07, .53, .06, -.25, .85, -.08); sash.rotation.z = -.4;
+      }
+      return { root, body, head, arms, legs };
+    }
+    const velaModel = makeFighter('vela');
+    const basaltoModel = makeFighter('basalto');
+    function fighter(model, name, x) {
+      return { model, name, x, z: 0, health: 100, wins: 0, attack: null, cooldown: 0, hurt: 0, block: false, jump: 0, vy: 0, moving: 0, aiTimer: 0, aiAction: 'approach', hitFlash: 0 };
+    }
+    const player = fighter(velaModel, 'vela', -1.65);
+    const cpu = fighter(basaltoModel, 'basalto', 1.65);
+    const keys = Object.create(null);
+    const particles = [];
+    let phase = 'menu', round = 1, remaining = 60, phaseTimer = 0, announceTimer = 0, messageTimer = 0, elapsed = 0, shake = 0;
+    let lastTime = performance.now();
+
+    function clearInput() {
+      for (const k in keys) delete keys[k];
+      document.querySelectorAll('.touch-button').forEach(button => button.classList.remove('pressed'));
+    }
+    const allowed = new Set(['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'j', 'k', 'l', ' ']);
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      if (!allowed.has(k)) return;
+      if (phase === 'fight') e.preventDefault();
+      if (!keys[k] && phase === 'fight') {
+        if (k === 'j') attack(player, 'punch');
+        if (k === 'k') attack(player, 'kick');
+        if (k === ' ') jump(player);
+      }
+      keys[k] = true;
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+    window.addEventListener('blur', clearInput);
+    document.querySelectorAll('.touch-button').forEach(button => {
+      const release = e => { e.preventDefault(); keys[button.dataset.key] = false; button.classList.remove('pressed'); };
+      button.addEventListener('pointerdown', e => {
+        e.preventDefault(); button.setPointerCapture(e.pointerId);
+        const k = button.dataset.key;
+        if (!keys[k] && phase === 'fight') {
+          if (k === 'j') attack(player, 'punch');
+          if (k === 'k') attack(player, 'kick');
+          if (k === ' ') jump(player);
+        }
+        keys[k] = true; button.classList.add('pressed');
+      });
+      button.addEventListener('pointerup', release);
+      button.addEventListener('pointercancel', release);
+      button.addEventListener('lostpointercapture', release);
+    });
+
+    function showAnnouncement(small, big, duration) {
+      $('announce-small').textContent = small; $('announce-big').textContent = big;
+      $('announcement').classList.add('show'); announceTimer = duration;
+    }
+    function showMessage(text) { $('message').textContent = text; $('message').classList.add('show'); messageTimer = .75; }
+    function resetFighter(f, x) {
+      f.x = x; f.z = 0; f.health = 100; f.attack = null; f.cooldown = 0; f.hurt = 0;
+      f.block = false; f.jump = 0; f.vy = 0; f.moving = 0; f.aiTimer = 0; f.hitFlash = 0;
+    }
+    function updateHud() {
+      $('health-vela').style.width = `${Math.max(0, player.health)}%`;
+      $('health-basalto').style.width = `${Math.max(0, cpu.health)}%`;
+      $('timer').textContent = Math.max(0, Math.ceil(remaining));
+      for (const f of [player, cpu]) {
+        document.querySelectorAll(`#rounds-${f.name} .dot`).forEach((dot, i) => dot.classList.toggle('on', i < f.wins));
+      }
+    }
+    function startRound() {
+      clearInput(); resetFighter(player, -1.65); resetFighter(cpu, 1.65);
+      remaining = 60; phase = 'ready'; phaseTimer = 2.2;
+      showAnnouncement('LA SOGLIA', `ROUND ${round}`, 1.25); updateHud();
+    }
+    $('start-button').addEventListener('click', () => {
+      $('overlay').classList.add('hidden'); player.wins = 0; cpu.wins = 0; round = 1; startRound();
+    });
+    function attack(f, type) {
+      if (phase !== 'fight' || f.attack || f.cooldown > 0 || f.hurt > 0 || f.block) return;
+      f.attack = { type, time: 0, hit: false, duration: type === 'punch' ? .48 : .7 };
+      f.cooldown = type === 'punch' ? .55 : .8;
+    }
+    function jump(f) {
+      if (phase !== 'fight' || f.jump > .01 || f.hurt > 0 || f.block) return;
+      f.vy = 5.9;
+    }
+    function sparks(x, y, z, blocked) {
+      for (let i = 0; i < (blocked ? 7 : 14); i++) {
+        const m = mesh(new THREE.SphereGeometry(.035 + Math.random() * .045, 5, 4), blocked ? glowIce : glowWarm, scene, x, y, z);
+        m.castShadow = false;
+        particles.push({ mesh: m, vx: (Math.random() - .5) * 5, vy: Math.random() * 4 + .4, vz: (Math.random() - .5) * 4, life: .25 + Math.random() * .3 });
+      }
+    }
+    function applyHit(attacker, defender) {
+      const a = attacker.attack;
+      const dx = defender.x - attacker.x, dz = defender.z - attacker.z;
+      const dist = Math.hypot(dx, dz);
+      const reach = a.type === 'punch' ? 1.65 : 2.05;
+      if (dist > reach || Math.abs(dz) > .9 || Math.abs(attacker.jump - defender.jump) > .85) return;
+      const blocked = defender.block && defender.jump < .1;
+      const damage = a.type === 'punch' ? 9 : 15;
+      defender.health = Math.max(0, defender.health - (blocked ? 1.5 : damage));
+      defender.hurt = blocked ? .12 : (a.type === 'punch' ? .25 : .38);
+      if (!blocked) { defender.attack = null; defender.hitFlash = .13; }
+      const push = blocked ? .13 : (a.type === 'punch' ? .25 : .42);
+      defender.x += (dx >= 0 ? 1 : -1) * push;
+      shake = blocked ? .035 : .12;
+      sparks((attacker.x + defender.x) / 2, 1.4 + defender.jump, (attacker.z + defender.z) / 2, blocked);
+      showMessage(blocked ? 'PARATO' : (a.type === 'kick' ? 'COLPO POTENTE' : 'A SEGNO'));
+      updateHud();
+    }
+    function endRound() {
+      phase = 'roundover'; phaseTimer = 2.8; clearInput();
+      player.attack = null; cpu.attack = null; player.block = cpu.block = false;
+      let winner = null;
+      if (player.health > cpu.health) winner = player;
+      else if (cpu.health > player.health) winner = cpu;
+      if (winner) winner.wins++;
+      const label = winner ? `${winner.name.toUpperCase()} VINCE` : 'PAREGGIO';
+      showAnnouncement(remaining <= 0 ? 'TEMPO SCADUTO' : 'FINE ROUND', label, 2.5);
+      updateHud();
+    }
+    function finishMatch() {
+      phase = 'gameover'; clearInput();
+      const won = player.wins >= 2;
+      $('panel-kicker').textContent = 'INCONTRO CONCLUSO';
+      $('panel-title').textContent = won ? 'VITTORIA' : 'SCONFITTA';
+      $('panel-subtitle').textContent = `VELA ${player.wins}  —  ${cpu.wins} BASALTO`;
+      $('panel-description').textContent = won ? 'La corrente ha spezzato la roccia. La soglia è tua.' : 'Basalto difende ancora la soglia. Torna nell’arena e riprovaci.';
+      $('control-grid').style.display = 'none';
+      $('start-button').textContent = 'GIOCA ANCORA  ↗';
+      $('overlay').classList.remove('hidden');
+    }
+    function updateAI(dt) {
+      cpu.aiTimer -= dt;
+      const dx = player.x - cpu.x, dz = player.z - cpu.z, dist = Math.hypot(dx, dz);
+      if (cpu.aiTimer <= 0) {
+        const r = Math.random();
+        if (dist > 1.8) cpu.aiAction = r < .8 ? 'approach' : 'sidestep';
+        else if (player.attack && r < .48) cpu.aiAction = 'block';
+        else if (r < .58) cpu.aiAction = 'attack';
+        else if (r < .76) cpu.aiAction = 'block';
+        else if (r < .9) cpu.aiAction = 'retreat';
+        else cpu.aiAction = 'sidestep';
+        cpu.aiTimer = .22 + Math.random() * .42;
+        if (cpu.aiAction === 'attack') attack(cpu, Math.random() < .58 ? 'punch' : 'kick');
+        cpu.side = Math.random() < .5 ? -1 : 1;
+      }
+      cpu.block = cpu.aiAction === 'block' && !cpu.attack && cpu.hurt <= 0 && cpu.jump <= .01;
+      cpu.moving = 0;
+      if (!cpu.attack && !cpu.block && cpu.hurt <= 0) {
+        if (cpu.aiAction === 'approach') {
+          if (Math.abs(dx) > 1.35) { cpu.x += Math.sign(dx) * 2.05 * dt; cpu.moving = 1; }
+          if (Math.abs(dz) > .15) cpu.z += Math.sign(dz) * 1.6 * dt;
+        } else if (cpu.aiAction === 'retreat') { cpu.x -= Math.sign(dx) * 1.5 * dt; cpu.moving = 1; }
+        else if (cpu.aiAction === 'sidestep') { cpu.z += cpu.side * 1.25 * dt; cpu.moving = 1; }
+      }
+    }
+    function updateFighter(f, opponent, dt) {
+      f.cooldown = Math.max(0, f.cooldown - dt); f.hurt = Math.max(0, f.hurt - dt); f.hitFlash = Math.max(0, f.hitFlash - dt);
+      if (f.attack) {
+        f.attack.time += dt;
+        const impact = f.attack.type === 'punch' ? .2 : .32;
+        if (!f.attack.hit && f.attack.time >= impact) { f.attack.hit = true; applyHit(f, opponent); }
+        if (f.attack && f.attack.time >= f.attack.duration) f.attack = null;
+      }
+      if (f.vy !== 0 || f.jump > 0) {
+        f.vy -= 15 * dt; f.jump += f.vy * dt;
+        if (f.jump <= 0) { f.jump = 0; f.vy = 0; }
+      }
+      f.x = THREE.MathUtils.clamp(f.x, -5.4, 5.4); f.z = THREE.MathUtils.clamp(f.z, -2.6, 2.6);
+    }
+    function animateFighter(f, opponent) {
+      const m = f.model;
+      m.root.position.set(f.x, f.jump + .06, f.z);
+      const angle = Math.atan2(opponent.x - f.x, opponent.z - f.z);
+      m.root.rotation.y = angle;
+      const stride = Math.sin(elapsed * 11) * f.moving;
+      m.body.position.y = Math.sin(elapsed * 4 + (f === cpu ? 1 : 0)) * .025 + Math.abs(stride) * .035;
+      m.body.rotation.z = f.hurt > 0 ? -.2 : Math.sin(elapsed * 3) * .025;
+      m.body.rotation.x = f.hurt > 0 ? -.22 : .04;
+      m.head.rotation.z = Math.sin(elapsed * 2.5) * .03;
+      m.arms[0].pivot.rotation.set(-.6 - stride * .3, 0, -.25);
+      m.arms[1].pivot.rotation.set(-.75 + stride * .3, 0, .25);
+      m.arms[0].lower.rotation.x = -1.0; m.arms[1].lower.rotation.x = -1.0;
+      m.legs[0].pivot.rotation.set(stride * .55, 0, -.08);
+      m.legs[1].pivot.rotation.set(-stride * .55, 0, .08);
+      m.legs[0].lower.rotation.x = Math.max(0, -stride * .4);
+      m.legs[1].lower.rotation.x = Math.max(0, stride * .4);
+      if (f.block) {
+        m.arms[0].pivot.rotation.x = -1.65; m.arms[1].pivot.rotation.x = -1.65;
+        m.arms[0].pivot.rotation.z = -.08; m.arms[1].pivot.rotation.z = .08;
+        m.arms[0].lower.rotation.x = -1.4; m.arms[1].lower.rotation.x = -1.4;
+      }
+      if (f.attack) {
+        const a = f.attack, progress = a.time / a.duration;
+        const extension = Math.sin(Math.PI * Math.min(1, progress));
+        if (a.type === 'punch') {
+          m.arms[1].pivot.rotation.x = -.75 - extension * 1.3;
+          m.arms[1].lower.rotation.x = -1 + extension * .9;
+          m.body.rotation.y = -extension * .25;
+        } else {
+          m.legs[1].pivot.rotation.x = -extension * 1.8;
+          m.legs[1].lower.rotation.x = extension * .35;
+          m.body.rotation.x = .04 - extension * .28;
+        }
+      } else { m.body.rotation.y = 0; }
+      if (f.jump > 0) { m.legs[0].pivot.rotation.x = -.6; m.legs[1].pivot.rotation.x = .3; }
+      if (f.health <= 0) { m.body.rotation.z = f === player ? .95 : -.95; m.body.position.y = -.35; }
+    }
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min((now - lastTime) / 1000, .05); lastTime = now; elapsed += dt;
+      if (announceTimer > 0 && (announceTimer -= dt) <= 0) $('announcement').classList.remove('show');
+      if (messageTimer > 0 && (messageTimer -= dt) <= 0) $('message').classList.remove('show');
+      if (phase === 'ready') {
+        phaseTimer -= dt;
+        if (phaseTimer <= .95 && phaseTimer + dt > .95) showAnnouncement('CHE IL DUELLO ABBIA INIZIO', 'COMBATTI!', .9);
+        if (phaseTimer <= 0) { phase = 'fight'; clearInput(); }
+      } else if (phase === 'fight') {
+        remaining = Math.max(0, remaining - dt);
+        player.block = !!keys.l && !player.attack && player.hurt <= 0 && player.jump <= .01;
+        player.moving = 0;
+        if (!player.attack && !player.block && player.hurt <= 0) {
+          const horizontal = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+          const depth = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+          const norm = Math.hypot(horizontal, depth) || 1;
+          player.x += horizontal / norm * 2.8 * dt; player.z += depth / norm * 2.3 * dt;
+          player.moving = Math.min(1, norm);
+        }
+        updateAI(dt); updateFighter(player, cpu, dt); updateFighter(cpu, player, dt);
+        // Keep bodies from overlapping while allowing a genuine sidestep.
+        const dx = cpu.x - player.x, dz = cpu.z - player.z, distance = Math.hypot(dx, dz);
+        if (distance < .82) {
+          const direction = dx >= 0 ? 1 : -1;
+          const separation = (.82 - distance) / 2;
+          player.x -= direction * separation; cpu.x += direction * separation;
+        }
+        updateHud();
+        if (player.health <= 0 || cpu.health <= 0 || remaining <= 0) endRound();
+      } else if (phase === 'roundover') {
+        phaseTimer -= dt;
+        if (phaseTimer <= 0) {
+          if (player.wins >= 2 || cpu.wins >= 2) finishMatch();
+          else { round++; startRound(); }
+        }
+      }
+      animateFighter(player, cpu); animateFighter(cpu, player);
+      fragments.forEach(f => { f.mesh.position.y = f.y + Math.sin(elapsed * .7 + f.phase) * .15; f.mesh.rotation.y += dt * .15; });
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.life -= dt; p.vy -= 9 * dt;
+        p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+        p.mesh.scale.setScalar(Math.max(.01, p.life * 2));
+        if (p.life <= 0) { scene.remove(p.mesh); p.mesh.geometry.dispose(); particles.splice(i, 1); }
+      }
+      shake = Math.max(0, shake - dt * .5);
+      const centerX = (player.x + cpu.x) * .25;
+      camera.position.x += (centerX - camera.position.x) * Math.min(1, dt * 2);
+      camera.position.y = 4.2 + (Math.random() - .5) * shake;
+      camera.lookAt(centerX, 1.35, 0);
+      renderer.render(scene, camera);
+    }
+    function resize() {
+      const aspect = innerWidth / innerHeight;
+      camera.aspect = aspect;
+      camera.position.z = aspect < 1 ? 18 : (aspect < 1.4 ? 14 : 11.8);
+      camera.fov = aspect < 1 ? 47 : 37;
+      camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+    }
+    window.addEventListener('resize', resize); resize(); updateHud(); requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

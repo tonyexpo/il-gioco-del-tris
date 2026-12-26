@@ -1,0 +1,1 @@
+Sviluppa un trailer di 30 secondi, senza audio, per un film fantasy sulla falsariga delle mitiche città volanti di Netheril, con nomi e storia originali. Usa three.js (da cdn), tutto nel file flyingcities-MODELLO.html. Non leggere gli altri file della folder.

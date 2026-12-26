@@ -1,0 +1,1 @@
+Sviluppa un gioco sulla falsariga di Wolfenstein 3D, singolo livello, con nomi, personaggi e simboli originali. Usa javascript vanilla ed eventualmente three.js (da cdn), tutto nel file fps-MODELLO.html. Non leggere gli altri file della folder.

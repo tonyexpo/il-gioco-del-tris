@@ -1,0 +1,1 @@
+Sviluppa un gioco sulla falsariga di Tekken, solo 2 personaggi originali, giocatore sempre Vela, pc sempre Basalto. Usa javascript vanilla ed eventualmente three.js (da cdn), tutto nel file fighting-MODELLO.html. Non leggere gli altri file della folder.

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Pista per biglie · 2D vista di lato</title>
+<!-- Physics engine Matter.JS da CDN (npm: matter-js) -->
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1220;}
+  #cvs{position:fixed;inset:0;display:block;width:100vw;height:100vh;user-select:none;-webkit-user-select:none;cursor:pointer;}
+  .hud{
+    position:fixed;top:14px;left:14px;z-index:10;
+    padding:13px 17px;border-radius:15px;
+    background:rgba(8,14,26,.78);backdrop-filter:blur(9px);
+    border:1px solid rgba(126,168,230,.26);box-shadow:0 10px 34px rgba(0,0,0,.5);
+    color:#cfe0f7;font:13.5px/1.55 'Segoe UI',system-ui,-apple-system,sans-serif;
+    max-width:min(92vw,430px);
+  }
+  h1{margin:0 0 8px;color:#ff8a5b;font-size:15px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;}
+  .row{display:flex;align-items:center;gap:9px;margin-top:6px;}
+  kbd{background:#24334e;border:1px solid rgba(140,180,255,.3);border-bottom-color:rgba(50,90,160,.7);
+    border-radius:6px;padding:2px 9px;font-size:12.5px;font-weight:700;color:#eaf3ff;
+    box-shadow:inset 0 -2px rgba(0,0,0,.45);}
+  .dot{width:8px;height:8px;border-radius:50%;background:#d94f1f;margin-right:-2px;}
+  .stats{display:flex;gap:16px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(126,168,230,.16);font-size:12.5px;color:#9fb6d8;}
+  .stat b{color:#ffd7c4;font-weight:700;}
+  .hint{margin:7px 0 0;color:#7e96b9;font-size:12px;}
+</style>
+</head>
+<body>
+<canvas id="cvs"></canvas>
+
+<div class="hud">
+  <h1>Pista per biglie</h1>
+  <div class="row"><kbd>SPAZIO</kbd>&nbsp;lancia <b>una biglia</b></div>
+  <div class="row"><kbd>B</kbd>&nbsp;<span style="display:inline-block" class="dot"></span>&nbsp;ne lancia <b>50 biglie</b></div>
+  <div class="row">un <b>clic su un pezzo o uno sbarramento</b> lo toglie dalla pista</div>
+  <div class="stats">
+    <span class="stat">Lanciate: <b id="sLanc">0</b></span>
+    <span class="stat">In pista: <b id="sPlay">0</b></span>
+    <span class="stat">Pin in piedi: <b id="sPins">12/12</b></span>
+    <span class="stat">Sbarramenti: <b id="sBarr">4/4</b></span>
+  </div>
+  <div class="hint"><kbd>R</kbd>&nbsp;riapisce la pista&nbsp;&nbsp;·&nbsp;vista di lato · partenza in alto, traguardo in basso</div>
+</div>
+
+<script>
+(() => {
+'use strict';
+if (typeof window.Matter === 'undefined') {
+  document.body.innerHTML = '<p style="padding:2em;font-family:sans-serif">Impossibile caricare Matter.js dal CDN. Controlla la connessione di rete e ricarica la pagina.</p>';
+  return;
+}
+const M = window.Matter;
+
+const canvas = document.getElementById('cvs');
+const ctx   = canvas.getContext('2d');
+
+/* ---------- Costanti ---------- */
+const RAD      = { ball: 13, pin: 9 };         // raggi in px (biglia / pin)
+const PIN_COUNT   = 12;                         // fila di pin sul traguardo (spaziatura scalata con la pista: L.gap)
+const WALL_T      = 16;                        // spessore dei binari laterali
+const STEP        = 1000 / 60;                 // passo fisico fisso, 60 Hz
+const RAIN_STEP   = 42;                        // ms tra una biglia e la successiva della raffica B
+const BARRIER_COUNT = 4;                       // n. sbarramenti statici cliccabili sulla pista (ricreati con R)
+
+let W = 0, H = 0;
+let engine = null, world = null;
+let L = {};                                    // layout (ri-calcolato ad ogni resize)
+let rainQueue = 0, rainAcc = 0;               // coda / timer della raffica da 50
+let launched = 0;                            // contatore totale biglie lanciate
+
+/* ---------- Setup mondo fisico ---------- */
+function buildWorld() {
+  engine = M.Engine.create();
+  world  = engine.world;
+}
+buildWorld();
+
+/* ---------- Layout + rebuild della pista (su resize) ---------- */
+function layout() {
+  W = Math.max(320, window.innerWidth | 0);
+  H = Math.max(420, window.innerHeight | 0);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  L.cx      = W / 2;                                   // asse centrale pista
+  L.laneW   = Math.max(280, Math.min(W * 0.42, 460));// larghezza interna (clamped)
+  L.hw      = L.laneW / 2;
+  L.gap     = Math.max(16, Math.round(L.laneW * 0.045)); // spaziatura pin: la fila non copre tutta l'area di destinazione
+  L.topY    = 42;                                    // Y del centro delle biglie lanciate
+  L.wallTop = -100;                                 // i binari sporgono sopra lo schermo
+  L.groundY = H - Math.max(76, H * 0.1);            // asse superiore del suolo (traguardo)
+}
+
+function buildStatics() {
+  const t = WALL_T;
+  // Bini laterali: chiusi sopra e sotto -> le biglie restano sempre in pista
+  M.World.add(world, M.Bodies.rectangle(L.cx - L.hw - t / 2, (L.wallTop + L.groundY) / 2, t, L.groundY - L.wallTop, {
+    isStatic: true, label: 'wall', friction: 1, restitution: 0.05 }));
+  M.World.add(world, M.Bodies.rectangle(L.cx + L.hw + t / 2, (L.wallTop + L.groundY) / 2, t, L.groundY - L.wallTop, {
+    isStatic: true, label: 'wall', friction: 1, restitution: 0.05 }));
+  // Suolo pieno sotto il traguardo
+  const fh = H + 80 - L.groundY;
+  M.World.add(world, M.Bodies.rectangle(L.cx, L.groundY + fh / 2, W + 160, fh, {
+    isStatic: true, label: 'floor', friction: 1, restitution: 0.05 }));
+}
+
+function pinRack() {
+  const y = L.groundY - RAD.pin;      // i pin poggiano sul suolo
+  for (let i = 0; i < PIN_COUNT; i++) {
+    const x = L.cx + (i - (PIN_COUNT - 1) / 2) * L.gap;   // spaziatura scalata: la fila di pin non copre tutta l'area di destinazione
+    M.World.add(world, M.Bodies.circle(x, y, RAD.pin, {
+      label: 'pin', density: 0.0096, restitution: 0.12, friction: 0.5 }));
+  }
+}
+
+/* ---------- Sbarramenti statici cliccabili ---------- */
+const BARRIER_DEFS = [              // fx: offset da centro in frazioni di L.hw · fy: alzata dal suolo in frazioni del campo D
+  { fx: -0.36, fy: 0.34, w: 36, h: 74 },
+  { fx: +0.42, fy: 0.18, w: 32, h: 88 },
+  { fx: -0.66, fy: 0.09, w: 40, h: 56 },
+  { fx: +0.16, fy: 0.07, w: 34, h: 62 }
+];
+
+function buildBarriers() {
+  const D = L.groundY - L.topY;                 // campo verticale di gioco (top -> suolo)
+  for (const d of BARRIER_DEFS) {               // sbarramenti che deviano le biglie lateralmente dal centro
+    M.World.add(world, M.Bodies.rectangle(L.cx + d.fx * L.hw, L.groundY - d.h / 2 - d.fy * D, d.w, d.h, {
+      isStatic: true, label: 'barrier', restitution: 0.85, friction: 0.3 }));
+  }
+}
+
+function rebuildScene() {
+  layout();
+  M.World.clear(world, false);       // svuota il mondo (biglie + static + pin)
+  buildStatics();
+  pinRack();
+  buildBarriers();                      // ri-creati ad ogni R/resize
+  rainQueue = 0; rainAcc = 0;
+  launched  = 0;
+}
+
+/* ---------- Lancio biglie ---------- */
+function launchOne() {
+  const x = L.cx + (Math.random() * 2 - 1) * L.hw * 0.78;  // sparsi su quasi tutta la pista: molte biglie finiscono fuori dalla fila di pin
+  const b = M.Bodies.circle(x, L.topY, RAD.ball, {
+    label: 'ball', density: 0.02, restitution: 0.42, friction: 0.35 });
+  M.World.add(world, b);
+  M.Body.setVelocity(b, { x: (Math.random() * 2 - 1) * 1.4, y: 1.6 + Math.random() * 1.8 });
+  launched++;
+}
+
+/* ---------- Rimozione al clic (pezzi e sbarramenti) ---------- */
+function hitDist(b, x, y) {              // distanza dal corpo "clic" (con margine di tolleranza)
+  if (b.label === 'ball' || b.label === 'pin') return Math.hypot(x - b.position.x, y - b.position.y) - RAD[b.label] * 1.9 - 5;
+  if (b.label === 'barrier') {                              // rettangolo: distanza dal bordo espanso (hitbox generoso)
+    const hwB = (b.bounds.max.x - b.bounds.min.x) / 2 + 8, hhB = (b.bounds.max.y - b.bounds.min.y) / 2 + 12;
+    return Math.hypot(Math.max(Math.abs(x - b.position.x) - hwB, 0), Math.max(Math.abs(y - b.position.y) - hhB, 0));
+  }
+  return Infinity;                                // static non cliccabili (bini / suolo)
+}
+
+canvas.addEventListener('click', e => {
+  const x = e.clientX, y = e.clientY;
+  let hit = null, bestD = Infinity;
+  for (const b of world.bodies) {
+    if (!b.label || (b.label !== 'ball' && b.label !== 'pin' && b.label !== 'barrier')) continue;   // solo i pezzi + sbarramenti
+    const d = hitDist(b, x, y);                            // il più vicino vince (se nel suo margine)
+    if (d < bestD && d <= 0) { bestD = d; hit = b; }
+  }
+  if (hit) M.World.remove(world, hit);                     // clic su vuoto: niente
+});
+
+/* ---------- Tastiera ---------- */
+window.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.code === 'Space')      { e.preventDefault(); launchOne(); }        // SPAZIO: una biglia
+  else if (e.code === 'KeyB')  { rainQueue = 50; }                          // B: 50 biglie in raffica
+  else if (e.code === 'KeyR')  { rebuildScene(); }                         // R: ripulisce la pista
+});
+
+/* ---------- Ritocco di sicurezza: pezzi persi fuori dal mondo ---------- */
+function sweepLost() {
+  for (const b of world.bodies.slice()) {
+    if ((b.position.y > H + 300) || Math.abs(b.position.x - L.cx) > W / 2 + 400) M.World.remove(world, b);
+  }
+}
+
+/* ---------- Rendering ---------- */
+function rr(c, x, y, w, h, r) {           // rettangolo arrotondato (helper)
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y,   x + w, y + h, r);
+  c.arcTo(x + w, y + h,   x, y + h, r);
+  c.arcTo(x,   y + h,   x,   y,   r);
+  c.arcTo(x,   y,       x + r, y,   r);
+  c.closePath();
+}
+
+function drawStatics() {
+  const hw = L.hw;
+  // -- fondo pista (tavola in legno che scende verso il traguardo) --
+  const g = ctx.createLinearGradient(0, L.wallTop, 0, H);
+  g.addColorStop(0, '#5b4226');
+  g.addColorStop(1, '#3a2917');
+  ctx.fillStyle = g;
+  ctx.fillRect(L.cx - hw, L.wallTop, hw * 2, H - L.wallTop);
+
+  // -- binario centrale tratteggiato + bordi interni (effetto vista di lato) --
+  ctx.strokeStyle = 'rgba(255,255,255,.14)';
+  ctx.lineWidth   = 3;
+  ctx.setLineDash([16, 18]);
+  ctx.beginPath(); ctx.moveTo(L.cx, L.wallTop + 30); ctx.lineTo(L.cx, L.groundY - 70); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,255,255,.10)';
+  for (const sx of [L.cx - hw + 4, L.cx + hw - 4]) {
+    ctx.beginPath(); ctx.moveTo(sx, L.wallTop); ctx.lineTo(sx, L.groundY); ctx.stroke();
+  }
+
+  // -- linea PARTENZA + scritta in alto --
+  const yS = L.topY - 26;
+  ctx.strokeStyle   = 'rgba(255,255,255,.18)';
+  ctx.lineWidth     = 3;
+  ctx.setLineDash([14, 10]);
+  ctx.beginPath(); ctx.moveTo(L.cx - hw + 8, yS); ctx.lineTo(L.cx + hw - 8, yS); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle   = 'rgba(255,255,255,.42)';
+  ctx.font        = '600 11px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign   = 'center';
+  ctx.fillText('PARTENZA', L.cx, yS - 9);
+
+  // -- fascia TRAGUARDO (linea rossa) davanti ai pin + scritta sul suolo --
+  const yT = L.groundY - 64;
+  ctx.strokeStyle = 'rgba(255,87,70,.85)';
+  ctx.lineWidth   = 3;
+  ctx.setLineDash([14, 8]);
+  ctx.beginPath(); ctx.moveTo(L.cx - hw + 8, yT); ctx.lineTo(L.cx + hw - 8, yT); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle   = '#ff9a86';
+  ctx.font        = '700 12px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('TRAGUARDO', L.cx, yT - 8);
+
+  // -- suolo (striscia sotto i pin) --
+  ctx.fillStyle   = '#161f2e';
+  ctx.fillRect(0, L.groundY, W, H - L.groundY);
+  ctx.strokeStyle = 'rgba(255,255,255,.08)';
+  ctx.lineWidth   = 2;
+  ctx.beginPath(); ctx.moveTo(0, L.groundY + 1.5); ctx.lineTo(W, L.groundY + 1.5); ctx.stroke();
+
+  // -- bini (pareti static): riempimento + arista interno in evidenza --
+  for (const sx of [L.cx - hw - WALL_T / 2, L.cx + hw + WALL_T / 2]) {
+    rr(ctx, sx - WALL_T / 2, L.wallTop, WALL_T, L.groundY - L.wallTop, 5);
+    ctx.fillStyle = '#6a4c30';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.07)';
+    ctx.lineWidth   = 1;
+    rr(ctx, sx - WALL_T / 2 + 1, L.wallTop + 2, WALL_T - 2, L.groundY - L.wallTop - 4, 4);
+    ctx.stroke();
+  }
+}
+
+function drawPins() {
+  for (const b of world.bodies) {
+    if (b.label !== 'pin') continue;
+    const r = RAD.pin, x = b.position.x, y = b.position.y;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(b.angle);      // gira col corpo -> le righe "cadono"
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);        // sagoma (vista di lato: cerchio)
+    ctx.fillStyle   = '#f4f6fa';
+    ctx.fill();
+    ctx.lineWidth   = 1.5;
+    ctx.strokeStyle = 'rgba(30,40,60,.85)';
+    ctx.stroke();
+    // righe rosse del pin (clip al disco -> il corpo appare segnato come pin da bowling)
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle   = 'rgba(214,52,38,.9)';
+    ctx.fillRect(-r, -r * 0.08, 2 * r, r * 0.3);
+    ctx.fillRect(-r,  r * 0.16, 2 * r, r * 0.3);
+    ctx.restore();
+    // puntino bianco (sfera del pin vista di lato)
+    ctx.beginPath(); ctx.arc(0, -r * 0.45, r * 0.16, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawBalls() {
+  for (const b of world.bodies) {
+    if (b.label !== 'ball') continue;
+    const r = RAD.ball, x = b.position.x, y = b.position.y;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);         // sagoma della biglia
+    ctx.fillStyle   = '#d94f1f';                              // arancio: ben in contrasto sul legno
+    ctx.fill();
+    ctx.lineWidth   = 1.5;
+    ctx.strokeStyle = 'rgba(70,18,6,.8)';
+    ctx.stroke();
+    // riflesso (cerchio bianco alto a sx, effetto lucido da 2D)
+    ctx.beginPath(); ctx.arc(x - r * 0.34, y - r * 0.34, r * 0.28, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,240,225,.6)';
+    ctx.fill();
+  }
+}
+
+function drawBarriers() {
+  for (const b of world.bodies) {
+    if (b.label !== 'barrier') continue;
+    const x = b.bounds.min.x, y = b.bounds.min.y;          // angolo alto-sx del rettangolo statico
+    const wB = b.bounds.max.x - b.bounds.min.x, hB = b.bounds.max.y - b.bounds.min.y;
+    rr(ctx, x, y, wB, hB, 5);                             // sagoma dell'acciaio (vista di lato)
+    ctx.fillStyle   = '#4a5768';
+    ctx.fill();
+    ctx.lineWidth   = 1.5;                               // arista in evidenza
+    ctx.strokeStyle = 'rgba(190,210,235,.45)';
+    rr(ctx, x + 1.5, y + 1.5, wB - 3, hB - 3, 4);
+    ctx.stroke();
+    // banda ambrata: segnala che lo sbarramento è cliccabile / rimovibile
+    ctx.fillStyle   = '#e8a13c';
+    rr(ctx, x + 4, y + 4, wB - 8, Math.max(5, hB * 0.09), 2.5);
+    ctx.fill();
+  }
+}
+
+function drawAll() {
+  // sfondo scena
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#131e33');
+  bg.addColorStop(1, '#0b1220');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawStatics();      // pista (static: binari + suolo + linee)
+  drawBarriers();     // static cliccabili: sbarramenti che deviano le biglie lateralmente
+  drawPins();          // pezzi: pin sul traguardo
+  drawBalls();         // pezzi: biglie lanciate
+
+  const sLanc = document.getElementById('sLanc');
+  const sPlay = document.getElementById('sPlay');
+  const sPins = document.getElementById('sPins');
+  const sBarr = document.getElementById('sBarr');
+
+  let play = 0, up = 0, barr = 0;
+  for (const b of world.bodies) {
+    if (b.label === 'ball') play++;
+    else if (b.label === 'pin' && Math.abs(b.angle) < 0.12) up++;  // "in piedi" ≈ ancora verticale
+    else if (b.label === 'barrier') barr++;
+  }
+  sLanc.textContent = launched;
+  sPlay.textContent = play;
+  sPins.textContent = up + '/' + PIN_COUNT;
+  sBarr.textContent = barr + '/' + BARRIER_COUNT;
+}
+
+/* ---------- Loop principale (fisica a passo fisso + rendering) ---------- */
+let last = performance.now(), acc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt  = Math.min(100, now - last); last = now;
+  acc += dt;
+  while (acc >= STEP) { M.Engine.update(engine, STEP); acc -= STEP; }
+
+  if (rainQueue > 0) {                              // raffica della B: 50 biglie scaglionate (~2 s)
+    rainAcc += dt;
+    while (rainQueue > 0 && rainAcc >= RAIN_STEP) {
+      rainAcc -= RAIN_STEP; rainQueue--; launchOne();
+    }
+  } else if (rainAcc) rainAcc = 0;
+
+  sweepLost();
+  drawAll();
+}
+requestAnimationFrame(frame);
+
+/* ---------- Resize: riposizione pista e pezzi ---------- */
+let rzT;
+window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(rebuildScene, 150); });
+rebuildScene();
+})();
+</script>
+</body>
+</html>

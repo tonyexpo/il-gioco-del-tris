@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pista per biglie — Matter.js</title>
+<style>
+  :root{ --bg:#0f172a; --panel:#1e293b; --accent:#f97316; --accent2:#22d3ee; --text:#f8fafc; --muted:#94a3b8; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  .wrap{ max-width:1360px; margin:0 auto; padding:20px 16px 32px; }
+  header{ display:flex; flex-wrap:wrap; gap:12px; align-items:end; justify-content:space-between; margin-bottom:14px; }
+  h1{ margin:0; font-size:clamp(24px,4vw,38px); letter-spacing:.5px; }
+  h1 span{ color:var(--accent); }
+  .sub{ color:var(--muted); margin:4px 0 0; }
+  .controls{ display:flex; flex-wrap:wrap; gap:10px; }
+  button{ border:0; border-radius:12px; padding:12px 18px; font-size:15px; font-weight:700; cursor:pointer; color:#111827; background:#e2e8f0; transition:transform .08s, filter .15s; }
+  button:hover{ filter:brightness(1.08); }
+  button:active{ transform:translateY(1px); }
+  .primary{ background:var(--accent); color:#fff; }
+  .primary2{ background:var(--accent2); color:#083344; }
+  .ghost{ background:var(--panel); color:var(--text); border:1px solid #334155; }
+  kbd{ background:#334155; border:1px solid #475569; border-bottom-width:3px; border-radius:6px; padding:2px 7px; font-family:inherit; font-size:.9em; }
+  .stats{ display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+  .stat{ background:var(--panel); border:1px solid #334155; border-radius:12px; padding:10px 14px; min-width:130px; }
+  .stat b{ display:block; font-size:22px; }
+  .stat span{ color:var(--muted); font-size:13px; text-transform:uppercase; letter-spacing:.6px; }
+  .canvas-wrap{ position:relative; border-radius:16px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,.45); border:1px solid #334155; background:#0b1220; }
+  canvas{ display:block; width:100%; height:auto; }
+  #toast{ position:absolute; left:50%; bottom:18px; transform:translateX(-50%) translateY(10px); background:rgba(15,23,42,.92); border:1px solid #475569; color:#fff; padding:10px 16px; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; font-size:14px; }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .help{ margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+  .help div{ background:var(--panel); border:1px solid #334155; border-radius:12px; padding:12px 14px; font-size:14px; color:#cbd5e1; }
+  .help strong{ color:#fff; display:block; margin-bottom:4px; }
+  .err{ display:none; background:#7f1d1d; color:#fff; padding:14px; border-radius:12px; margin-bottom:14px; font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Pista per <span>biglie</span></h1>
+      <p class="sub">Vista di lato · partenza in alto, traguardo in basso · fisica con Matter.js</p>
+    </div>
+    <div class="controls">
+      <button class="primary" id="btnOne" type="button">Lancia 1 &nbsp;<kbd>Spazio</kbd></button>
+      <button class="primary2" id="btnFifty" type="button">Lancia 50 &nbsp;<kbd>B</kbd></button>
+      <button class="ghost" id="btnClear" type="button">Pulisci biglie</button>
+      <button class="ghost" id="btnReset" type="button">Ripristina pista &nbsp;<kbd>R</kbd></button>
+    </div>
+  </header>
+
+  <div class="err" id="err">Matter.js non è stato caricato. Controlla la connessione e ricarica la pagina.</div>
+
+  <div class="stats" aria-live="polite">
+    <div class="stat"><b id="statLaunched">0</b><span>Lanciate</span></div>
+    <div class="stat"><b id="statFinished">0</b><span>Al traguardo</span></div>
+    <div class="stat"><b id="statOnTrack">0</b><span>In pista</span></div>
+    <div class="stat"><b id="statPieces">0</b><span>Pezzi di pista</span></div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="game" width="1280" height="900" aria-label="Pista per biglie"></canvas>
+    <div id="toast" role="status"></div>
+  </div>
+
+  <div class="help">
+    <div><strong>Spazio</strong> Lancia una biglia dalla partenza.</div>
+    <div><strong>B</strong> Lancia 50 biglie, una dopo l’altra.</div>
+    <div><strong>Clic su un pezzo</strong> Rimuove quel pezzo di pista (o quella biglia). Usa “Ripristina pista” per rimetterli tutti.</div>
+    <div><strong>Mulino rotante</strong> Nuovo ostacolo viola tra la 2ª e la 3ª rampa: la pala in rotazione devia le biglie. Cliccalo per disattivarlo.</div>
+    <div><strong>Obiettivo</strong> Far arrivare le biglie nella coppa verde in basso a destra.</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  if (typeof Matter === "undefined") {
+    document.getElementById("err").style.display = "block";
+    return;
+  }
+
+  const W = 1280, H = 900;
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const toastEl = document.getElementById("toast");
+  const { Engine, Bodies, Body, Composite, Constraint } = Matter;
+
+  const engine = Engine.create({ enableSleeping: false });
+  const world = engine.world;
+  world.gravity.y = 1;
+
+  const PALETTE = ["#f43f5e","#f97316","#facc15","#22d3ee","#a78bfa","#34d399","#f472b6","#60a5fa","#fde047","#fb7185"];
+  let pieces = [];   // {type:'segment'|'peg'|'spinner', ...} — il mulino ha bodies[] + pin
+  let marbles = [];  // {body, color, r, born, finished}
+  let launched = 0, finishedCount = 0;
+  let hoverHit = null;
+  let toastTimer = null;
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=>toastEl.classList.remove("show"), 2200);
+  }
+
+  function updateStats(){
+    document.getElementById("statLaunched").textContent = launched;
+    document.getElementById("statFinished").textContent = finishedCount;
+    document.getElementById("statOnTrack").textContent = marbles.length;
+    document.getElementById("statPieces").textContent = pieces.length;
+  }
+
+  function addSegment(x1, y1, x2, y2, thickness, color){
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    const body = Bodies.rectangle((x1 + x2) / 2, (y1 + y2) / 2, len, thickness, {
+      isStatic: true, angle, friction: 0.08, restitution: 0.25, label: "track"
+    });
+    Composite.add(world, body);
+    pieces.push({ body, type: "segment", x1, y1, x2, y2, thickness, color: color || "#f97316" });
+  }
+
+  function addPeg(x, y, r, color){
+    const body = Bodies.circle(x, y, r, {
+      isStatic: true, friction: 0.1, restitution: 0.6, label: "peg"
+    });
+    Composite.add(world, body);
+    pieces.push({ body, type: "peg", x, y, r, color: color || "#facc15" });
+  }
+
+  // Nuovo tipo di ostacolo: mulino rotante. Una pala fissata per il centro
+  // (vincolo a perno) gira continuamente e devia le biglie che la toccano.
+  function addSpinner(x, y, length, thickness, color){
+    const hub = Bodies.circle(x, y, 10, {
+      isStatic: true, friction: 0.1, restitution: 0.4, label: "spinner-hub"
+    });
+    const blade = Bodies.rectangle(x, y, length, thickness, {
+      density: 0.01, friction: 0.1, restitution: 0.4, label: "spinner"
+    });
+    Composite.add(world, hub);
+    Composite.add(world, blade);
+    const pin = Constraint.create({
+      pointA: { x, y }, bodyB: blade, pointB: { x: 0, y: 0 }, stiffness: 1, length: 0
+    });
+    Composite.add(world, pin);
+    pieces.push({
+      type: "spinner", bodies: [hub, blade], blade, pin,
+      x, y, length, thickness, hubR: 10, speed: 0.04, color: color || "#e879f9"
+    });
+  }
+
+  function buildTrack(){
+    // Pareti laterali e pavimento
+    addSegment(10, 0, 10, H, 16, "#334155");
+    addSegment(W - 10, 0, W - 10, H, 16, "#334155");
+    addSegment(20, H - 8, W - 20, H - 8, 16, "#64748b");
+
+    // Partenza: canale verticale
+    addSegment(610, 24, 610, 120, 14, "#22d3ee");
+    addSegment(670, 24, 670, 120, 14, "#22d3ee");
+    addSegment(610, 24, 670, 24, 14, "#22d3ee");
+
+    // Ogni rampa successiva inizia oltre la fine della precedente, nella
+    // direzione del movimento, e più in basso: le biglie la intercettano.
+    // Rampa 1 (da sinistra in basso a destra)
+    addSegment(590, 160, 980, 330, 18, "#f97316");
+    // Rampa 2 (da destra in basso a sinistra)
+    addSegment(1100, 410, 660, 540, 18, "#f97316");
+    // Rampa 3 (da destra in basso a sinistra)
+    addSegment(540, 610, 300, 720, 18, "#f97316");
+    // Rampa finale verso il traguardo
+    addSegment(220, 770, 610, 850, 18, "#f97316");
+
+    // Coppa del traguardo
+    addSegment(625, 845, 625, H - 8, 14, "#22c55e");
+    addSegment(705, 845, 705, H - 8, 14, "#22c55e");
+    addSegment(625, H - 8, 705, H - 8, 14, "#22c55e");
+
+    // Borchie decorative lontano dal percorso (rimuovibili a clic)
+    addPeg(200, 150, 12);
+    addPeg(1100, 700, 12);
+
+    // Mulino rotante nel passaggio tra la rampa 2 e la rampa 3
+    addSpinner(620, 585, 80, 12, "#e879f9");
+  }
+
+  function removeMarble(m){
+    const i = marbles.indexOf(m);
+    if (i !== -1) marbles.splice(i, 1);
+    Composite.remove(world, m.body);
+    updateStats();
+  }
+
+  function removePiece(p){
+    const i = pieces.indexOf(p);
+    if (i !== -1) pieces.splice(i, 1);
+    if (p.pin) Composite.remove(world, p.pin);
+    if (p.bodies) p.bodies.forEach(b => Composite.remove(world, b));
+    else Composite.remove(world, p.body);
+    updateStats();
+  }
+
+  function launchOne(){
+    if (marbles.length >= 250) removeMarble(marbles[0]);
+    const r = 11 + Math.random() * 2.5;
+    const color = PALETTE[Math.floor(Math.random() * PALETTE.length)];
+    const body = Bodies.circle(640 + (Math.random() * 12 - 6), 48, r, {
+      restitution: 0.45, friction: 0.05, frictionAir: 0.008, density: 0.0018, label: "marble"
+    });
+    Body.setVelocity(body, { x: Math.random() * 2 - 1, y: 5 });
+    Composite.add(world, body);
+    marbles.push({ body, color, r, born: Date.now(), finished: false });
+    launched++;
+    updateStats();
+  }
+
+  function launch50(){
+    for (let i = 0; i < 50; i++) setTimeout(launchOne, i * 110);
+    showToast("Lanciano 50 biglie…");
+  }
+
+  function clearMarbles(){
+    marbles.slice().forEach(removeMarble);
+  }
+
+  function resetTrack(){
+    pieces.slice().forEach(p => {
+      if (p.pin) Composite.remove(world, p.pin);
+      if (p.bodies) p.bodies.forEach(b => Composite.remove(world, b));
+      else Composite.remove(world, p.body);
+    });
+    pieces = [];
+    clearMarbles();
+    launched = 0; finishedCount = 0;
+    buildTrack();
+    updateStats();
+    showToast("Pista ripristinata");
+  }
+
+  function canvasPos(e){
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (W / rect.width),
+      y: (e.clientY - rect.top) * (H / rect.height)
+    };
+  }
+
+  function distToSegment(px, py, x1, y1, x2, y2){
+    const dx = x2 - x1, dy = y2 - y1;
+    const len2 = dx * dx + dy * dy || 1;
+    let t = ((px - x1) * dx + (py - y1) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  function hitPiece(p, pt){
+    if (p.type === "segment") return distToSegment(pt.x, pt.y, p.x1, p.y1, p.x2, p.y2) <= p.thickness / 2 + 6;
+    if (p.type === "peg") return Math.hypot(pt.x - p.x, pt.y - p.y) <= p.r + 6;
+    if (p.type === "spinner") {
+      if (Math.hypot(pt.x - p.x, pt.y - p.y) <= p.hubR + 6) return true;
+      const a = p.blade.angle, cx = p.blade.position.x, cy = p.blade.position.y;
+      return distToSegment(pt.x, pt.y,
+        cx - Math.cos(a) * p.length / 2, cy - Math.sin(a) * p.length / 2,
+        cx + Math.cos(a) * p.length / 2, cy + Math.sin(a) * p.length / 2)
+        <= p.thickness / 2 + 6;
+    }
+    return false;
+  }
+
+  function findHit(pt){
+    for (let i = marbles.length - 1; i >= 0; i--) {
+      const m = marbles[i];
+      if (Math.hypot(pt.x - m.body.position.x, pt.y - m.body.position.y) <= m.r + 4) {
+        return { kind: "marble", item: m };
+      }
+    }
+    for (const p of pieces) if (hitPiece(p, pt)) return { kind: "piece", item: p };
+    return null;
+  }
+
+  canvas.addEventListener("click", (e) => {
+    const hit = findHit(canvasPos(e));
+    if (!hit) return;
+    if (hit.kind === "marble") { removeMarble(hit.item); showToast("Biglia rimossa"); }
+    else { removePiece(hit.item); showToast("Pezzo rimosso — “Ripristina pista” per rimetterlo"); }
+  });
+
+  canvas.addEventListener("mousemove", (e) => {
+    hoverHit = findHit(canvasPos(e));
+    canvas.style.cursor = hoverHit ? "pointer" : "default";
+  });
+  canvas.addEventListener("mouseleave", () => { hoverHit = null; });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") { e.preventDefault(); if (!e.repeat) launchOne(); }
+    else if (e.key === "b" || e.key === "B") { if (!e.repeat) launch50(); }
+    else if (e.key === "r" || e.key === "R") { if (!e.repeat) resetTrack(); }
+  });
+
+  document.getElementById("btnOne").addEventListener("click", launchOne);
+  document.getElementById("btnFifty").addEventListener("click", launch50);
+  document.getElementById("btnClear").addEventListener("click", clearMarbles);
+  document.getElementById("btnReset").addEventListener("click", resetTrack);
+
+  function checkFinish(){
+    for (const m of marbles.slice()) {
+      const p = m.body.position;
+      if (!m.finished && p.x > 630 && p.x < 700 && p.y > 850) {
+        m.finished = true;
+        finishedCount++;
+        updateStats();
+        setTimeout(() => { if (marbles.includes(m)) removeMarble(m); }, 800);
+      }
+      if (!m.finished && Date.now() - m.born > 20000) removeMarble(m);
+    }
+  }
+
+  function drawSegment(p){
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.lineWidth = p.thickness + 5;
+    ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke();
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = p.thickness;
+    ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke();
+  }
+
+  function drawSpinner(p){
+    // Cerchio di percorrenza della pala (indicazione visiva)
+    ctx.save();
+    ctx.setLineDash([4, 6]); ctx.strokeStyle = "rgba(232,121,249,0.4)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.length / 2 + 8, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // Pala ruotata con la fisica
+    ctx.save();
+    ctx.translate(p.blade.position.x, p.blade.position.y);
+    ctx.rotate(p.blade.angle);
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(-p.length / 2, -p.thickness / 2 + 3, p.length, p.thickness);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.length / 2, -p.thickness / 2, p.length, p.thickness);
+    ctx.beginPath(); ctx.arc(-p.length / 2, 0, p.thickness / 2, 0, Math.PI * 2); ctx.arc(p.length / 2, 0, p.thickness / 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.fillRect(-p.length / 2 + 4, -p.thickness / 2 + 3, p.length - 8, 4);
+    ctx.restore();
+    // Mozzo centrale
+    const g = ctx.createRadialGradient(p.x - 3, p.y - 3, 2, p.x, p.y, p.hubR);
+    g.addColorStop(0, "#f5d0fe"); g.addColorStop(0.5, "#a21caf"); g.addColorStop(1, "#701a75");
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.hubR, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,0.5)"; ctx.stroke();
+  }
+
+  function drawPeg(p){
+    const g = ctx.createRadialGradient(p.x - 4, p.y - 4, 2, p.x, p.y, p.r);
+    g.addColorStop(0, "#fef9c3"); g.addColorStop(0.5, p.color); g.addColorStop(1, "#d97706");
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fill();
+  }
+
+  function draw(){
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#0b1220"); bg.addColorStop(0.55, "#12233f"); bg.addColorStop(1, "#0c3a4d");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Decorazione: pallini e cerchi di sfondo
+    ctx.fillStyle = "rgba(255,255,255,0.06)";
+    for (let x = 20; x < W; x += 40) for (let y = 20; y < H; y += 40) { ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = "rgba(255,255,255,0.07)"; ctx.lineWidth = 2;
+    [[180, 200, 90], [1100, 160, 70], [220, 760, 110]].forEach(([x, y, r]) => {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    });
+
+    // Zona di partenza
+    ctx.setLineDash([8, 8]); ctx.strokeStyle = "rgba(34,211,238,0.8)"; ctx.lineWidth = 2;
+    ctx.strokeRect(610, 24, 60, 96); ctx.setLineDash([]);
+    ctx.fillStyle = "#a5f3fc"; ctx.font = "bold 18px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("▼ PARTENZA", 640, 16);
+
+    // Zona del traguardo
+    ctx.fillStyle = "#bbf7d0"; ctx.font = "bold 17px system-ui, sans-serif";
+    ctx.fillText("★ TRAGUARDO", 665, 832);
+
+    // Pezzi di pista (con evidenziazione in hover)
+    for (const p of pieces) {
+      if (hoverHit && hoverHit.item === p) {
+        ctx.save();
+        ctx.setLineDash([6, 6]); ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 10;
+        if (p.type === "segment") { ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.lineTo(p.x2, p.y2); ctx.stroke(); }
+        else if (p.type === "spinner") { ctx.beginPath(); ctx.arc(p.x, p.y, p.length / 2 + 10, 0, Math.PI * 2); ctx.stroke(); }
+        else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 5, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.restore();
+      }
+      if (p.type === "segment") drawSegment(p);
+      else if (p.type === "spinner") drawSpinner(p);
+      else drawPeg(p);
+    }
+
+    // Biglie
+    for (const m of marbles) {
+      const p = m.body.position;
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + m.r * 0.9, m.r * 0.9, m.r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+      const g = ctx.createRadialGradient(p.x - m.r * 0.35, p.y - m.r * 0.35, 2, p.x, p.y, m.r);
+      g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, m.color); g.addColorStop(1, m.color);
+      ctx.beginPath(); ctx.arc(p.x, p.y, m.r, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,0.4)"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x - m.r * 0.35, p.y - m.r * 0.35, m.r * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.fill();
+    }
+  }
+
+  function loop(){
+    requestAnimationFrame(loop);
+    for (const p of pieces) if (p.type === "spinner") Body.setAngularVelocity(p.blade, p.speed);
+    Engine.update(engine, 1000 / 60);
+    checkFinish();
+    draw();
+  }
+
+  buildTrack();
+  updateStats();
+  requestAnimationFrame(loop);
+  setTimeout(launchOne, 500);
+  setTimeout(launchOne, 900);
+  setTimeout(launchOne, 1300);
+})();
+</script>
+</body>
+</html>

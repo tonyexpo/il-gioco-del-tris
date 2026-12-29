@@ -99,7 +99,7 @@ src/
   tictactoe32/  → confronto GPT-6.3 Astra vs Fable 5.2 (vedi nota)
   tictactoe33/  → confronto hardware RTX 5070 Ti vs DGX con Qwen4-35B-A3B e Qwen 3.8 Flash Next, stessa quantizzazione (vedi nota)
   tictactoe34/  → prova di gruppo dei modelli flash DeepSeek V4.1, Kimi K3.2, Hy4.1 e GPT-6.1 Terra come controllo, via OpenCode/OpenRouter (vedi nota)
-  tictactoe35/  → prova di Muse-Glimmer-1.5-30B, in locale: sito, acquario 3D, montagne russe 3D e snake su un hotel sulla Luna (vedi nota)
+  tictactoe35/  → prova di Muse-Glimmer-1.5-30B (UD-IQ2_XXS), in locale: sito, acquario 3D, montagne russe 3D e snake su un hotel sulla Luna (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -140,7 +140,7 @@ src/
 | `tictactoe32` | GPT-6.3 Astra vs Fable 5.2 — quattro animazioni web con lo stesso prompt (cartoon di carta, platform, picchiaduro, città isometrica), vedi nota |
 | `tictactoe33` | Confronto hardware **RTX 5070 Ti** vs **DGX**: Qwen4-35B-A3B Q3_K_XL (UD 3.1) su entrambi e Qwen 3.8 Flash Next (stessa quantizzazione) su DGX, con un prompt generico a tema Natale, vedi nota |
 | `tictactoe34` | Prova di gruppo con **DeepSeek V4.1 Flash**, **Kimi K3.2 Flash**, **Tencent Hy4.1 Flash** e **GPT-6.1 Terra** (modello di controllo), tutti con reasoning *high*, via **OpenCode** e **OpenRouter** — un FPS, un picchiaduro 3D e un trailer di città volanti, vedi nota |
-| `tictactoe35` | Muse-Glimmer-1.5-30B (locale, GGUF di Unsloth) — quattro pagine sullo stesso tema, "Aurelia", un hotel sulla Luna: sito, acquario, montagne russe e snake, vedi nota |
+| `tictactoe35` | Muse-Glimmer-1.5-30B (locale, GGUF di Unsloth, UD-IQ2_XXS) — quattro pagine sullo stesso tema, "Aurelia", un hotel sulla Luna: sito, acquario, montagne russe e snake, vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -550,7 +550,7 @@ gli `fps` non usano librerie esterne.
 
 ## tictactoe35 — Muse-Glimmer 1.5, un hotel sulla Luna
 
-Prova di un solo modello **locale**, **Muse-Glimmer-1.5-30B** (GGUF di Unsloth), senza
+Prova di un solo modello **locale**, **Muse-Glimmer-1.5-30B** (GGUF di Unsloth, quantizzazione `UD-IQ2_XXS`), senza
 confronto con altri. Quattro pagine HTML sullo stesso tema, **Aurelia**, un hotel sulla
 Luna. Il suffisso `glimmer15` indica il modello:
 

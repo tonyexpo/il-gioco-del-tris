@@ -1,0 +1,1 @@
+Sviluppa un giro sulle montagne russe in 3D, in prima persona, in un luna park sulla Luna con la Terra nel cielo: salita lenta, discesa, giro della morte, arrivo. La velocità dipende dalla gravità. Usa three.js (da cdn), tutto nel file montagnerusse-glimmer15.html

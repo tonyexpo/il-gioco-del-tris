@@ -1,0 +1,1 @@
+Sviluppa il sito di un hotel sulla Luna, con nome e testi originali: hero animata, camere, prenotazione. Usa javascript vanilla, tutto nel file hotel-glimmer15.html

@@ -1,0 +1,1 @@
+Sviluppa Snake in 3D sulla superficie della Luna: il serpente raccoglie cristalli, cresce e accelera, i crateri sono ostacoli. Punteggio e riavvio con R. Usa three.js (da cdn), tutto nel file snake-glimmer15.html

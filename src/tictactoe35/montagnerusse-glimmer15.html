@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Montagne Russe Lunari — Luna Park Aurelia</title>
+<meta name="description" content="Giro sulle montagne russe in prima persona, in 3D, nel luna park sulla Luna con la Terra nel cielo: salita lenta, discesa, giro della morte e arrivo. La velocità dipende dalla gravità.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#04060f; --panel:rgba(10,16,36,.78); --panel-strong:rgba(8,13,30,.92);
+    --gold:#d4af6a; --gold2:#f0d9a8; --silver:#c9d4e8; --text:#eef1f8; --muted:#a8b3cc;
+    --teal:#5ee6d8; --pink:#ff7ec8; --err:#ff9a9a; --line:rgba(212,175,106,.35);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;overflow:hidden}
+  ::selection{background:var(--gold);color:#111}
+  #app{position:fixed;inset:0}
+  #app canvas{display:block;width:100%;height:100%;touch-action:none}
+
+  /* ---------- HUD ---------- */
+  .hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:flex;flex-direction:column;
+       padding:clamp(14px,2.5vw,26px);justify-content:space-between}
+  .hud > *{pointer-events:none}
+  .hud button,.hud input,.hud label{pointer-events:auto}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+  .brand h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;
+            font-size:clamp(1.6rem,4vw,2.6rem);line-height:1.02;text-shadow:0 4px 26px rgba(0,0,0,.75)}
+  .brand h1 em{font-style:italic;color:var(--gold2)}
+  .brand .kicker{display:block;color:var(--gold);font-size:.68rem;letter-spacing:.34em;
+                 text-transform:uppercase;font-weight:600;margin-bottom:5px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 15px;
+        backdrop-filter:blur(10px);text-align:center;min-width:92px}
+  .stat b{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.45rem;
+          color:var(--gold2);line-height:1.1;font-weight:600}
+  .stat span{font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .stat .unit{font-size:.72rem;color:var(--muted);font-family:'Inter',sans-serif}
+
+  .midrow{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .phase{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;
+         font-size:clamp(1.7rem,5vw,3rem);line-height:1;color:var(--gold2);
+         text-shadow:0 4px 30px rgba(0,0,0,.85);text-align:center;letter-spacing:.02em}
+  .phase small{display:block;font-family:'Inter',sans-serif;font-size:.72rem;letter-spacing:.3em;
+               text-transform:uppercase;color:var(--teal);margin-top:6px;font-weight:600}
+  .progress{width:min(560px,86vw);height:6px;border-radius:99px;background:rgba(255,255,255,.12);
+            border:1px solid var(--line);overflow:hidden}
+  .progress i{display:block;height:100%;width:0%;
+              background:linear-gradient(90deg,var(--teal),var(--gold2));border-radius:99px;
+              transition:width .15s linear}
+
+  .bottombar{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .hint{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 18px;
+        font-size:.84rem;color:var(--silver);backdrop-filter:blur(10px);text-align:center}
+  .hint kbd{background:rgba(212,175,106,.16);border:1px solid var(--line);border-radius:6px;
+            padding:1px 7px;font-family:inherit;font-size:.8rem;color:var(--gold2)}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:999px;padding:11px 20px;
+       font-weight:600;font-size:.9rem;letter-spacing:.03em;cursor:pointer;font-family:inherit;
+       background:var(--panel);border:1px solid var(--line);color:var(--text);
+       backdrop-filter:blur(10px);transition:transform .2s,box-shadow .2s,background .2s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#171207;border:none;
+            box-shadow:0 10px 28px rgba(212,175,106,.35)}
+  .btn-gold:hover{box-shadow:0 16px 36px rgba(212,175,106,.5)}
+  .btn[aria-pressed="true"]{background:rgba(212,175,106,.22);border-color:var(--gold);color:var(--gold2)}
+  .gravbox{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);
+           border-radius:999px;padding:7px 14px;backdrop-filter:blur(10px)}
+  .gravbox label{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .gravbox input[type=range]{width:120px;accent-color:var(--gold)}
+  .gravbox output{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.15rem;color:var(--gold2);min-width:64px}
+
+  /* ---------- Overlay ---------- */
+  .overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;
+           background:radial-gradient(700px 420px at 50% 40%,rgba(20,32,66,.45),rgba(2,4,10,.78))}
+  .overlay.hidden{display:none}
+  .panel{background:var(--panel-strong);border:1px solid var(--gold);border-radius:22px;
+         max-width:560px;width:100%;padding:36px 34px;text-align:center;max-height:92vh;overflow:auto;
+         box-shadow:0 30px 70px rgba(0,0,0,.6);backdrop-filter:blur(14px)}
+  .panel .kicker{color:var(--gold);letter-spacing:.32em;text-transform:uppercase;font-size:.72rem;font-weight:600}
+  .panel h2{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(2.1rem,6vw,3.1rem);
+            line-height:1.05;margin:10px 0 8px}
+  .panel h2 em{font-style:italic;color:var(--gold2)}
+  .panel p{color:var(--silver);font-weight:300;line-height:1.6;font-size:.95rem}
+  .rules{display:grid;gap:8px;text-align:left;margin:20px auto 6px;max-width:440px;font-size:.92rem;color:var(--silver)}
+  .rules div{display:flex;gap:10px;align-items:baseline}
+  .rules b{color:var(--gold2);min-width:112px;font-weight:600;flex-shrink:0}
+  .formula{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.35rem;color:var(--teal);margin-top:14px}
+  .btn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+  .big-score{font-family:'Cormorant Garamond',Georgia,serif;font-size:3.2rem;color:var(--gold2);line-height:1.1}
+  .row-scores{display:flex;gap:10px;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
+  .score-chip{background:rgba(212,175,106,.08);border:1px solid var(--line);border-radius:14px;
+              padding:10px 18px;text-align:center}
+  .score-chip b{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.5rem;color:var(--gold2)}
+  .score-chip span{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+  #loading{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--bg);
+           text-align:center;padding:24px}
+  #loading p{color:var(--muted);letter-spacing:.2em;text-transform:uppercase;font-size:.8rem}
+  #errmsg{position:fixed;inset:auto 16px 16px 16px;z-index:50;display:none;background:#3a1010;
+          border:1px solid var(--err);color:#ffd9d9;padding:12px 16px;border-radius:12px;font-size:.9rem}
+  @media(max-width:640px){
+    .gravbox input[type=range]{width:80px}
+    .hint{display:none}
+    .phase{font-size:1.7rem}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- HUD -->
+<div class="hud" aria-hidden="false">
+  <div class="topbar">
+    <div class="brand">
+      <span class="kicker">Luna Park · Mare della Tranquillità</span>
+      <h1>Montagne Russe <em>Lunari</em></h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="st-speed">0</b><span>Velocità <em class="unit">km/h</em></span></div>
+      <div class="stat"><b id="st-alt">0</b><span>Altitudine <em class="unit">m</em></span></div>
+      <div class="stat"><b id="st-g">1.0</b><span>Forza <em class="unit">g</em></span></div>
+      <div class="stat"><b id="st-grav">1,62</b><span>Gravità <em class="unit">m/s²</em></span></div>
+    </div>
+  </div>
+
+  <div class="midrow">
+    <div class="phase"><span id="phase-label">In attesa di partenza</span><small id="phase-sub">La Terra ci guarda dal cielo</small></div>
+    <div class="progress" title="Avanzamento del giro"><i id="progress-fill"></i></div>
+  </div>
+
+  <div class="bottombar">
+    <div class="hint">Trascina il mouse per guardare · <kbd>Spazio</kbd> avvia / pausa · <kbd>R</kbd> ricomincia · <kbd>M</kbd> audio</div>
+    <div class="controls">
+      <div class="gravbox" title="Gravità del pianeta: la velocità dipende da essa">
+        <label for="grav">Gravità</label>
+        <input type="range" id="grav" min="0.5" max="25" step="0.1" value="1.62" aria-label="Gravità in m/s al secondo">
+        <output id="grav-out">1,62 m/s²</output>
+      </div>
+      <button class="btn btn-gold" id="btn-go">▶ Avvia il giro</button>
+      <button class="btn" id="btn-restart">↺ Ricomincia <kbd style="font-size:.75rem">R</kbd></button>
+      <button class="btn" id="btn-sound" aria-pressed="true">♪ Audio: acceso</button>
+    </div>
+  </div>
+</div>
+
+<!-- Schermata iniziale -->
+<div class="overlay" id="start-overlay">
+  <div class="panel">
+    <span class="kicker">Luna Park Aurelia · Attrazione n. 35</span>
+    <h2>Il giro sulle <em>montagne russe</em></h2>
+    <p>Salita lenta a catena, poi la gravità prende il sopravvento: discesa libera,
+       <b style="color:var(--gold2)">giro della morte</b> e arrivo in stazione — tutto in prima persona,
+       sulla superficie della Luna, con la Terra appesa al cielo.</p>
+    <div class="rules">
+      <div><b>Salita</b><span>La catena trascina il vagone pian piano fino a 44 m.</span></div>
+      <div><b>Discesa</b><span>La velocità nasce dalla gravità: più è forte, più corri.</span></div>
+      <div><b>Giro della morte</b><span>Un anello verticale di 15 m: il vagone resta attaccato ai binari.</span></div>
+      <div><b>Arrivo</b><span>Freni progressivi e fermata morbida in stazione.</span></div>
+    </div>
+    <p class="formula">v = √( v₀² + 2 · g · Δh )</p>
+    <p style="margin-top:10px;font-size:.88rem">Prova a cambiare la gravità: con quella della Luna (1,62 m/s²) il giro è poetico;
+       con quella di Giove (24,79 m/s²) diventa un uragano.</p>
+    <div class="btn-row">
+      <button class="btn btn-gold" id="btn-start">🎢 Inizia il giro</button>
+      <button class="btn" id="btn-earth">🌍 Gravità terrestre</button>
+    </div>
+  </div>
+</div>
+
+<!-- Schermata arrivo -->
+<div class="overlay hidden" id="end-overlay">
+  <div class="panel">
+    <span class="kicker">Giro completato</span>
+    <h2>Benvenuti di <em>nuovo</em> in stazione</h2>
+    <p>Il vagone si è fermato dolcemente. La Terra continua a brillare lassù, indifferente.</p>
+    <div class="row-scores">
+      <div class="score-chip"><b id="end-time">0:00</b><span>Tempo di giro</span></div>
+      <div class="score-chip"><b id="end-maxspeed">0</b><span>Velocità max · km/h</span></div>
+      <div class="score-chip"><b id="end-maxg">1,0</b><span>Forza max · g</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" id="btn-again">🎢 Gira di nuovo <kbd style="font-size:.75rem">R</kbd></button>
+      <button class="btn" id="btn-moon">🌙 Torna alla gravità lunare</button>
+    </div>
+  </div>
+</div>
+
+<div id="loading"><p>Preparazione del luna park…</p></div>
+<div id="errmsg" role="alert"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =====================================================================
+   MONTAGNE RUSSE LUNARI — prima persona, gravità regolabile.
+   Percorso costruito segmento per segmento, poi ricampionato per
+   lunghezza d'arco con normali trasportate parallelamente (senza
+   torsione): la camera ruota correttamente dentro il loop verticale.
+   ===================================================================== */
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmt = n => n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* ---------------- Stato del gioco ---------------- */
+let g = 1.62;                 // gravità corrente (m/s²)
+const CHAIN = 3.9;            // velocità della catena di salita (m/s) — lenta ma non trascinante
+const MU = 0.05;              // resistenza volvente (decelerazione equivalente)
+const DRAG_K = 0.0005;        // trascinamento aerodinamico (proporzionale a v²)
+let mode = 'attract';         // attract | lift | coast | brake | done
+let paused = false;
+let s = 0, v = 0, energy = 0; // posizione lungo il binario (m), velocità, energia specifica
+let brakeDist = 55, brakeDecel = 3.5;
+let maxV = 0, maxG = 1, rideStart = 0, elapsedShown = 0;
+let lookYaw = 0, lookPitch = 0, dragging = false;
+let soundOn = true, audioCtx = null, windGain = null, rumbleOsc = null, rumbleGain = null;
+let currentH = 3, loadFactor = 1;
+const prevVel = new THREE.Vector3();
+
+function updateBrakeParams() {
+  brakeDist = clamp(50 + 6 * g, 65, 200);
+  brakeDecel = Math.max(3.5, 0.85 * g);
+}
+updateBrakeParams();
+
+/* ---------------- Renderer / scena ---------------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+} catch (e) {
+  const el = $('errmsg'); el.style.display = 'block';
+  el.textContent = 'WebGL non disponibile in questo browser.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+$('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x04070f);
+scene.fog = new THREE.Fog(0x0a1024, 220, 640);
+
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 1200);
+camera.position.set(70, 30, 70);
+
+const hemi = new THREE.HemisphereLight(0x9db8e8, 0x4a4a55, 0.85);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d8, 2.4);
+sun.position.set(-90, 130, -70);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -110; sun.shadow.camera.right = 110;
+sun.shadow.camera.top = 110; sun.shadow.camera.bottom = -110;
+sun.shadow.camera.far = 420;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x6f87c9, 0.5);
+fill.position.set(80, 60, 90);
+scene.add(fill);
+
+/* ---------------- Texture procedurali ---------------- */
+function canvasTexture(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const groundTex = canvasTexture(1024, 1024, (ctx, w, h) => {
+  ctx.fillStyle = '#8f939b'; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) {
+    const v = 120 + Math.random() * 60;
+    ctx.fillStyle = `rgba(${v},${v},${v + 6},${0.25 + Math.random() * 0.4})`;
+    ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2 + Math.random() * 3);
+  }
+  for (let i = 0; i < 46; i++) { // crateri dipinti
+    const x = Math.random() * w, y = Math.random() * h, r = 12 + Math.random() * 42;
+    const gr = ctx.createRadialGradient(x, y, 2, x, y, r);
+    gr.addColorStop(0, 'rgba(70,72,78,.85)'); gr.addColorStop(0.75, 'rgba(140,144,152,.55)');
+    gr.addColorStop(1, 'rgba(210,212,218,.7)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(230,232,238,.5)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, r * 0.82, 0, Math.PI * 2); ctx.stroke();
+  }
+});
+const earthTex = canvasTexture(512, 256, (ctx, w, h) => {
+  const gr = ctx.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, '#1d4fa0'); gr.addColorStop(0.5, '#3f83e0'); gr.addColorStop(1, '#163a7d');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+  const land = ['#3f8a4f', '#c9a86a', '#7aa85c'];
+  for (let i = 0; i < 26; i++) {
+    ctx.fillStyle = land[i % 3]; ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    const cx = Math.random() * w, cy = Math.random() * h;
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2, r = 14 + Math.random() * 30;
+      ctx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.65);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 0.55; ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) {
+    ctx.beginPath(); ctx.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 45, 5 + Math.random() * 9, Math.random(), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+});
+function signTexture(text, sub, bg = '#141c33', fg = '#f0d9a8') {
+  return canvasTexture(1024, 256, (ctx, w, h) => {
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d4af6a'; ctx.lineWidth = 10; ctx.strokeRect(14, 14, w - 28, h - 28);
+    ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 92px Georgia, serif'; ctx.fillText(text, w / 2, h / 2 - 22);
+    ctx.font = '600 40px Georgia, serif'; ctx.fillStyle = '#c9d4e8'; ctx.fillText(sub, w / 2, h / 2 + 56);
+  });
+}
+const stripeTex = canvasTexture(256, 128, (ctx, w, h) => {
+  const cols = ['#ff5d7e', '#ffd166', '#5ee6d8', '#ffffff'];
+  for (let i = 0; i < 8; i++) { ctx.fillStyle = cols[i % 4]; ctx.fillRect(i * 32, 0, 32, h); }
+});
+
+/* ---------------- Cielo: stelle, Terra, suolo ---------------- */
+{
+  const n = 1400, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+    const r = 560;
+    pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i * 3 + 1] = Math.abs(r * Math.cos(ph)) * 0.9 - 20;
+    pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xdfe8ff, size: 1.8, sizeAttenuation: false, fog: false })));
+}
+const earth = new THREE.Mesh(
+  new THREE.SphereGeometry(27, 48, 32),
+  new THREE.MeshBasicMaterial({ map: earthTex, fog: false })
+);
+earth.position.set(-150, 128, -310);
+scene.add(earth);
+{
+  const glowTex = canvasTexture(256, 256, (ctx, w, h) => {
+    const gr = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, 'rgba(140,180,255,.55)'); gr.addColorStop(0.45, 'rgba(110,150,230,.18)');
+    gr.addColorStop(1, 'rgba(110,150,230,0)');
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+  });
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, depthWrite: false, fog: false }));
+  glow.scale.set(130, 130, 1); glow.position.copy(earth.position);
+  scene.add(glow);
+}
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(340, 64),
+  new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1, metalness: 0 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* Rocce e crateri decorativi */
+{
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7d828c, roughness: 1 });
+  for (let i = 0; i < 110; i++) {
+    const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5 + Math.random() * 2.4, 0), rockMat);
+    const a = Math.random() * Math.PI * 2, d = 45 + Math.random() * 210;
+    r.position.set(Math.cos(a) * d, 0.1, Math.sin(a) * d);
+    r.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    r.scale.y = 0.6; r.castShadow = r.receiveShadow = true;
+    scene.add(r);
+  }
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x6f747e, roughness: 1 });
+  for (let i = 0; i < 14; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(5 + Math.random() * 9, 0.5, 8, 40), ringMat);
+    const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 200;
+    ring.position.set(Math.cos(a) * d, 0.15, Math.sin(a) * d);
+    ring.rotation.x = Math.PI / 2; ring.scale.y = 0.45; ring.receiveShadow = true;
+    scene.add(ring);
+  }
+}
+
+/* =====================================================================
+   PERCORSO — costruito segmento per segmento.
+   Convenzione: x = est, z = sud, y = su. Stazione a ovest, quota 3 m.
+   ===================================================================== */
+const pts = [];
+const markers = {}; // indici di punto ai confini di fase
+function addPoint(x, y, z) {
+  const p = new THREE.Vector3(x, y, z);
+  if (!pts.length || pts[pts.length - 1].distanceToSquared(p) > 1e-8) pts.push(p);
+}
+function straightTo(x, y, z, step = 1.2) {
+  const a = pts[pts.length - 1].clone(), b = new THREE.Vector3(x, y, z);
+  const d = b.clone().sub(a), n = Math.max(1, Math.ceil(d.length() / step));
+  for (let i = 1; i <= n; i++) addPoint(a.x + d.x * i / n, a.y + d.y * i / n, a.z + d.z * i / n);
+}
+/* Arco orizzontale. sweepDeg > 0 = svolta a sinistra. */
+function arc(radius, sweepDeg, step = 1.2) {
+  const start = pts[pts.length - 1].clone(), prev = pts[pts.length - 2];
+  const H = new THREE.Vector3().subVectors(start, prev).setY(0).normalize();
+  const L = new THREE.Vector3(H.z, 0, -H.x); // normale a sinistra
+  const C = start.clone().addScaledVector(L, sweepDeg > 0 ? radius : -radius);
+  const a0 = Math.atan2(start.z - C.z, start.x - C.x);
+  const inc = new THREE.Vector3(-Math.sin(a0), 0, Math.cos(a0));
+  const sgn = Math.sign(inc.dot(H)) || 1;
+  const total = Math.abs(sweepDeg) * Math.PI / 180;
+  const n = Math.max(1, Math.ceil(radius * total / step));
+  for (let i = 1; i <= n; i++) {
+    const a = a0 + sgn * total * i / n;
+    addPoint(C.x + radius * Math.cos(a), start.y, C.z + radius * Math.sin(a));
+  }
+}
+/* Profilo verticale cosinusoidale (discesa / creste): pendenze nulle agli estremi. */
+function profileTo(targetY, runLength, step = 1.2) {
+  const start = pts[pts.length - 1].clone();
+  const H = new THREE.Vector3().subVectors(start, pts[pts.length - 2]).setY(0).normalize();
+  const n = Math.max(1, Math.ceil(runLength / step));
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, e = 0.5 * (1 - Math.cos(Math.PI * t));
+    addPoint(start.x + H.x * runLength * t, start.y + (targetY - start.y) * e, start.z + H.z * runLength * t);
+  }
+}
+/* Loop verticale: cerchio nel piano verticale della direzione di marcia. */
+function verticalLoop(R, stepDeg = 4) {
+  const start = pts[pts.length - 1].clone();
+  const H = new THREE.Vector3().subVectors(start, pts[pts.length - 2]).setY(0).normalize();
+  const C = start.clone().add(new THREE.Vector3(0, R, 0));
+  const n = Math.round(360 / stepDeg);
+  for (let i = 1; i <= n; i++) { // l'ultimo punto ripercorre esattamente l'ingresso
+    const a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+    addPoint(C.x + R * Math.cos(a) * H.x, C.y + R * Math.sin(a), C.z + R * Math.cos(a) * H.z);
+  }
+}
+/* Ritorno ondulato verso ovest. */
+function rollersTo(xEnd, step = 1.5) {
+  const start = pts[pts.length - 1].clone();
+  const n = Math.max(1, Math.ceil((start.x - xEnd) / step));
+  for (let i = 1; i <= n; i++) {
+    const xx = start.x + (xEnd - start.x) * i / n;
+    addPoint(xx, 3 + 1.4 * Math.sin((start.x - xx) * Math.PI * 2 / 22), start.z);
+  }
+}
+
+addPoint(-64, 3, -42);                    // ingresso stazione
+straightTo(-50, 3, -42);                  // partenza
+markers.liftStart = pts.length - 1;
+straightTo(10, 44, -42);                  // SALITA A CATENA (lenta)
+straightTo(20, 44, -42);                  // cresta
+markers.crest = pts.length - 1;
+arc(18, -90);                             // svolta a sud
+profileTo(3, 46);                         // DESCESA
+straightTo(38, 3, 44);                    // pianeggiante a sud
+arc(14, 90);                              // svolta a est
+straightTo(72, 3, 30);
+markers.loopStart = pts.length - 1;
+verticalLoop(7.5);                        // GIRO DELLA MORTE (diametro 15 m)
+markers.loopEnd = pts.length - 1;
+straightTo(80, 3, 30);
+profileTo(13, 20);                        // cresta / volo
+profileTo(3, 20);
+markers.hillEnd = pts.length - 1;
+arc(16, -90);                             // svolta a nord
+straightTo(104, 3, -10);
+arc(18, 90);                              // svolta a ovest
+rollersTo(-64);                           // ritorno ondulato
+arc(7, -180);                             // hairpin di rientro (est)
+straightTo(-58, 3, -42);                  // ARRIVO in stazione
+
+/* Lunghezze d'arco dei marker (per fasi e zone fisiche) */
+{
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  for (const k of Object.keys(markers)) markers[k] = cum[markers[k]];
+}
+
+/* ---------------- Telaio: ricampionamento e normali ---------------- */
+const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+const TRACK_LEN = curve.getLength();
+const NS = 1400, DS = TRACK_LEN / NS;
+const F = { p: [], t: [], n: [], b: [] };
+for (let i = 0; i <= NS; i++) {
+  const u = i / NS;
+  F.p.push(curve.getPointAt(u));
+  F.t.push(curve.getTangentAt(u).normalize());
+}
+{
+  let n = new THREE.Vector3(0, 1, 0).addScaledVector(F.t[0], -F.t[0].y).normalize();
+  for (let i = 0; i <= NS; i++) {
+    if (i > 0) n = n.clone().addScaledVector(F.t[i], -n.dot(F.t[i])).normalize(); // trasporto parallelo
+    F.n.push(n.clone());
+    F.b.push(new THREE.Vector3().crossVectors(F.t[i], F.n[i]).normalize());
+  }
+}
+/* Interpola il telaio a una distanza d'arco s. */
+function frameAt(sDist) {
+  const x = clamp(sDist / DS, 0, NS - 1e-6);
+  const i = Math.floor(x), f = x - i;
+  const lerp = (a, b) => a.clone().lerp(b, f).normalize();
+  return { p: F.p[i].clone().lerp(F.p[i + 1], f),
+           t: lerp(F.t[i], F.t[i + 1]),
+           n: lerp(F.n[i], F.n[i + 1]),
+           b: lerp(F.b[i], F.b[i + 1]) };
+}
+
+/* ---------------- Rotaia, binari, traverse, pali ---------------- */
+{
+  const steel = new THREE.MeshStandardMaterial({ color: 0x39455e, metalness: 0.75, roughness: 0.45 });
+  const deck = new THREE.Mesh(new THREE.TubeGeometry(curve, 700, 0.34, 10), steel);
+  deck.castShadow = deck.receiveShadow = true;
+  scene.add(deck);
+
+  for (const side of [-0.78, 0.78]) {
+    const rp = [];
+    for (let i = 0; i <= NS; i += 2) rp.push(F.p[i].clone().addScaledVector(F.b[i], side));
+    const rail = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rp, false, 'centripetal'), 900, 0.11, 6),
+      new THREE.MeshStandardMaterial({ color: 0xd4af6a, metalness: 0.9, roughness: 0.3, emissive: 0x442f08 })
+    );
+    rail.castShadow = true;
+    scene.add(rail);
+  }
+
+  const tieGeo = new THREE.BoxGeometry(1.95, 0.12, 0.42);
+  const ties = new THREE.InstancedMesh(tieGeo,
+    new THREE.MeshStandardMaterial({ color: 0x4a3b2c, roughness: 0.9 }), Math.floor(TRACK_LEN / 3));
+  const m4 = new THREE.Matrix4(); let k = 0;
+  for (let d = 1.5; d < TRACK_LEN; d += 3) {
+    const f = frameAt(d);
+    m4.makeBasis(f.b, f.n, f.t).setPosition(
+      f.p.x + f.n.x * 0.36, f.p.y + f.n.y * 0.36, f.p.z + f.n.z * 0.36);
+    ties.setMatrixAt(k++, m4);
+  }
+  ties.count = k; ties.castShadow = true;
+  scene.add(ties);
+
+  const pylonMat = new THREE.MeshStandardMaterial({ color: 0x46546e, metalness: 0.6, roughness: 0.6 });
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x565d68, roughness: 1 });
+  for (let d = 8; d < TRACK_LEN; d += 10) {
+    const f = frameAt(d);
+    if (f.p.y < 5.2) continue;
+    const h = f.p.y - 0.3;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, h, 10), pylonMat);
+    pole.position.set(f.p.x, h / 2, f.p.z); pole.castShadow = true;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, 0.4, 12), baseMat);
+    base.position.set(f.p.x, 0.2, f.p.z); base.receiveShadow = true;
+    scene.add(pole, base);
+  }
+}
+
+/* ---------------- Vagone (vista in prima persona) ---------------- */
+const cart = new THREE.Group();
+{
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe04b3a, metalness: 0.5, roughness: 0.4 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1c2438, metalness: 0.4, roughness: 0.6 });
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 1.9), bodyMat);
+  nose.position.set(0, -0.18, -1.15); nose.castShadow = true;
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.12, 1.92),
+    new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0x553a00 }));
+  stripe.position.set(0, 0.06, -1.15);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.75, 0.2), darkMat);
+  seat.position.set(0, 0.18, 0.55); seat.castShadow = true;
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.12),
+    new THREE.MeshStandardMaterial({ color: 0xd4af6a, metalness: 0.85, roughness: 0.35 }));
+  bar.position.set(0, -0.42, 0.45);
+  const lightMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+  for (const x of [-0.5, 0.5]) {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), lightMat);
+    lamp.position.set(x, 0.05, -2.15); cart.add(lamp);
+  }
+  for (const [x, z] of [[-0.78, -1.95], [0.78, -1.95], [-0.78, 0.9], [0.78, 0.9]]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.18, 16), darkMat);
+    wheel.rotation.z = Math.PI / 2; wheel.position.set(x, -0.38, z);
+    cart.add(wheel);
+  }
+  cart.add(nose, stripe, seat, bar);
+}
+scene.add(cart);
+
+/* ---------------- Luna park: stazione, ruota, tende, luci ---------------- */
+{
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x2e3a58, metalness: 0.3, roughness: 0.7 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af6a, metalness: 0.85, roughness: 0.35 });
+  // piattaforma stazione
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(30, 3.2, 10), wallMat);
+  plat.position.set(-55, 1.6, -42); plat.receiveShadow = true; scene.add(plat);
+  for (const [px, pz] of [[-68, -46.5], [-68, -37.5], [-42, -46.5], [-42, -37.5]]) {
+    const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 5.2, 10), goldMat);
+    pil.position.set(px, 5.8, pz); pil.castShadow = true; scene.add(pil);
+  }
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(30, 0.5, 10),
+    new THREE.MeshStandardMaterial({ color: 0x8e2f3e, metalness: 0.3, roughness: 0.6 }));
+  roof.position.set(-55, 8.6, -42); roof.castShadow = true; scene.add(roof);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 4),
+    new THREE.MeshBasicMaterial({ map: signTexture('STAZIONE', 'LUNA PARK · AURELIA') }));
+  sign.position.set(-55, 8.6, -36.9); scene.add(sign);
+  const sign2 = sign.clone(); sign2.rotation.y = Math.PI; sign2.position.z = -47.1; scene.add(sign2);
+
+  // arco d'ingresso
+  for (const pz of [-36, -48]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 6.5, 10), goldMat);
+    post.position.set(-76, 3.25, pz); post.castShadow = true; scene.add(post);
+  }
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(12, 2.2),
+    new THREE.MeshBasicMaterial({ map: signTexture('LUNA PARK', 'Benvenuti sulla Luna', '#7a2e35') }));
+  banner.position.set(-76, 5.8, -42); scene.add(banner);
+
+  // tende
+  const tentMat = new THREE.MeshStandardMaterial({ map: stripeTex, roughness: 0.8 });
+  for (const [tx, tz] of [[-28, -58], [96, 62], [-52, 66]]) {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 3, 12, 1, true), tentMat);
+    body.position.set(tx, 1.5, tz); body.castShadow = true;
+    const roofT = new THREE.Mesh(new THREE.ConeGeometry(4.8, 3.2, 12), tentMat);
+    roofT.position.set(tx, 4.6, tz); roofT.castShadow = true;
+    scene.add(body, roofT);
+  }
+}
+/* Ruota panoramica (decorazione, in rotazione lenta) */
+const ferris = { group: new THREE.Group(), wheel: new THREE.Group(), gondolas: [] };
+{
+  const hubY = 20, R = 17;
+  ferris.group.position.set(-45, 0, 62);
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x46546e, metalness: 0.6, roughness: 0.55 });
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, hubY + 4, 10), legMat);
+    leg.position.set(sx * 5, (hubY + 4) / 2 - 1, 0); leg.rotation.z = sx * 0.28; leg.castShadow = true;
+    ferris.group.add(leg);
+  }
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xd4af6a, metalness: 0.85, roughness: 0.35 });
+  ferris.wheel.position.set(0, hubY, 0);
+  ferris.wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.28, 8, 48), rimMat));
+  ferris.wheel.add(new THREE.Mesh(new THREE.TorusGeometry(R * 0.55, 0.16, 6, 32), rimMat));
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, R, 6), rimMat);
+    spoke.position.set(Math.cos(a) * R / 2, Math.sin(a) * R / 2, 0); spoke.rotation.z = a - Math.PI / 2;
+    ferris.wheel.add(spoke);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 1.6),
+      new THREE.MeshStandardMaterial({ color: i % 2 ? 0xff5d7e : 0x5ee6d8, roughness: 0.6 }));
+    ferris.gondolas.push(cab); ferris.group.add(cab);
+  }
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(1.3, 16, 12), rimMat);
+  ferris.wheel.add(hub);
+  scene.add(ferris.group);
+}
+/* Pali luminosi + festoni di lampadine */
+{
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x39455e, metalness: 0.7, roughness: 0.5 });
+  const heads = [];
+  for (let d = 12; d < TRACK_LEN - 4; d += 26) {
+    const f = frameAt(d);
+    const bx = f.p.x + f.b.x * 3.2, bz = f.p.z + f.b.z * 3.2;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 7, 8), poleMat);
+    pole.position.set(bx, 3.5, bz); pole.castShadow = true; scene.add(pole);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+    head.position.set(bx, 7.1, bz); scene.add(head);
+    heads.push(head.position.clone());
+  }
+  const bulbGeo = new THREE.SphereGeometry(0.14, 8, 6);
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffc978 });
+  const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, heads.length * 12);
+  const m4 = new THREE.Matrix4(); let bi = 0;
+  for (let i = 0; i < heads.length - 1; i++) {
+    const a = heads[i], b = heads[i + 1];
+    for (let j = 1; j <= 10; j++) {
+      const t = j / 11;
+      m4.setPosition(a.x + (b.x - a.x) * t, 7.1 - Math.sin(Math.PI * t) * 1.1, a.z + (b.z - a.z) * t);
+      bulbs.setMatrixAt(bi++, m4);
+    }
+  }
+  bulbs.count = bi; scene.add(bulbs);
+  for (const p of [[-55, 5, -34], [-55, 5, -50], [40, 6, 20]]) {
+    const pl = new THREE.PointLight(0xffd9a0, 60, 30, 1.8);
+    pl.position.set(p[0], p[1], p[2]); scene.add(pl);
+  }
+}
+
+/* ---------------- Audio procedurale (vento + ronzio) ---------------- */
+function initAudio() {
+  if (audioCtx) { audioCtx.resume?.(); return; }
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const filt = audioCtx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 400;
+    windGain = audioCtx.createGain(); windGain.gain.value = 0.02;
+    src.connect(filt).connect(windGain).connect(audioCtx.destination); src.start();
+    rumbleOsc = audioCtx.createOscillator(); rumbleOsc.type = 'sawtooth'; rumbleOsc.frequency.value = 45;
+    const rf = audioCtx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 180;
+    rumbleGain = audioCtx.createGain(); rumbleGain.gain.value = 0.015;
+    rumbleOsc.connect(rf).connect(rumbleGain).connect(audioCtx.destination); rumbleOsc.start();
+  } catch (_) { /* audio facoltativo */ }
+}
+function beep(freq, delay = 0, dur = 0.22) {
+  if (!audioCtx || !soundOn) return;
+  try {
+    const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    gn.gain.setValueAtTime(0.12, audioCtx.currentTime + delay);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
+    o.connect(gn).connect(audioCtx.destination);
+    o.start(audioCtx.currentTime + delay); o.stop(audioCtx.currentTime + delay + dur);
+  } catch (_) {}
+}
+
+/* ---------------- Controlli ---------------- */
+function setGravity(gv) {
+  g = clamp(gv, 0.5, 25);
+  if (mode === 'coast') energy = 0.5 * v * v + g * currentH; // conserva la velocità, cambia il campo
+  updateBrakeParams();
+  $('grav').value = g;
+  $('grav-out').textContent = `${fmt(g)} m/s²`;
+  $('st-grav').textContent = fmt(g);
+}
+$('grav').addEventListener('input', e => setGravity(parseFloat(e.target.value)));
+
+function startRide() {
+  initAudio();
+  s = 0; v = CHAIN; energy = 0; mode = 'lift'; paused = false;
+  maxV = CHAIN; maxG = 1; rideStart = performance.now();
+  loopChimed = false;
+  prevVel.set(0, 0, 0);
+  lookYaw = lookPitch = 0;
+  $('start-overlay').classList.add('hidden');
+  $('end-overlay').classList.add('hidden');
+  $('btn-go').textContent = '⏸ Pausa';
+}
+function togglePause() {
+  if (mode === 'attract' || mode === 'done') { startRide(); return; }
+  paused = !paused;
+  $('btn-go').textContent = paused ? '▶ Riprendi' : '⏸ Pausa';
+}
+function onArrival() {
+  elapsedShown = (performance.now() - rideStart) / 1000;
+  const mm = Math.floor(elapsedShown / 60), ss = Math.floor(elapsedShown % 60);
+  $('end-time').textContent = `${mm}:${String(ss).padStart(2, '0')}`;
+  $('end-maxspeed').textContent = Math.round(maxV * 3.6);
+  $('end-maxg').textContent = fmt(maxG);
+  $('end-overlay').classList.remove('hidden');
+  $('btn-go').textContent = '▶ Avvia il giro';
+  beep(523); beep(659, 0.15); beep(784, 0.3);
+}
+$('btn-start').addEventListener('click', startRide);
+$('btn-again').addEventListener('click', startRide);
+$('btn-go').addEventListener('click', togglePause);
+$('btn-restart').addEventListener('click', () => { if (mode !== 'attract') startRide(); });
+$('btn-earth').addEventListener('click', () => { setGravity(9.81); startRide(); });
+$('btn-moon').addEventListener('click', () => { setGravity(1.62); startRide(); });
+$('btn-sound').addEventListener('click', e => {
+  soundOn = !soundOn;
+  e.currentTarget.setAttribute('aria-pressed', String(soundOn));
+  e.currentTarget.textContent = soundOn ? '♪ Audio: acceso' : '♪ Audio: spento';
+});
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+  else if (e.key === 'r' || e.key === 'R') { if (mode !== 'attract') startRide(); }
+  else if (e.key === 'm' || e.key === 'M') $('btn-sound').click();
+});
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+/* Guardare in giro trascinando (offset rispetto al telaio) */
+renderer.domElement.addEventListener('pointerdown', e => { dragging = true; renderer.domElement.setPointerCapture(e.pointerId); });
+addEventListener('pointermove', e => {
+  if (!dragging) return;
+  lookYaw = clamp(lookYaw - e.movementX * 0.0035, -0.7, 0.7);
+  lookPitch = clamp(lookPitch - e.movementY * 0.003, -0.45, 0.45);
+});
+addEventListener('pointerup', () => dragging = false);
+
+/* ---------------- Fisica ---------------- */
+function step(dt) {
+  const f = frameAt(s);
+  currentH = f.p.y;
+  if (mode === 'lift') {
+    v = CHAIN; // la catena trascina a velocità costante, contro gravità
+    s += v * dt;
+    if (s >= markers.crest) { mode = 'coast'; energy = 0.5 * v * v + g * f.p.y; }
+  } else if (mode === 'coast') {
+    // Energia specifica conservata meno attriti: v da ½v² + gh = E
+    energy -= (MU + DRAG_K * v * v) * v * dt;
+    let vv = Math.sqrt(Math.max(0.25, 2 * (energy - g * f.p.y)));
+    if (vv < 4.0) vv = 4.0; // motori di trazione sulle sezioni pianeggianti
+    v = vv;
+    s += v * dt;
+    if (s >= TRACK_LEN - brakeDist) mode = 'brake';
+  } else if (mode === 'brake') {
+    const rem = Math.max(0, TRACK_LEN - s);
+    const prof = 1.0 + 6.0 * (rem / brakeDist); // profilo di rallentamento dolce
+    if (v > prof) v = Math.max(prof, v - brakeDecel * dt);
+    else v = Math.min(prof, v + 1.0 * dt);
+    s += v * dt;
+    if (s >= TRACK_LEN - 0.05) { s = TRACK_LEN; v = 0; mode = 'done'; onArrival(); }
+  }
+  // Forza percepita: |a − g| / g, da differenziale della velocità vettoriale
+  const vel = f.t.clone().multiplyScalar(v);
+  const a = vel.clone().sub(prevVel).divideScalar(dt);
+  prevVel.copy(vel);
+  const load = Math.hypot(a.x, a.y + g, a.z) / g;
+  loadFactor += (load - loadFactor) * 0.25;
+  maxV = Math.max(maxV, v);
+  maxG = Math.max(maxG, loadFactor);
+}
+
+/* ---------------- Fasce / HUD ---------------- */
+function phaseInfo() {
+  if (mode === 'attract') return ['In attesa di partenza', 'La Terra ci guarda dal cielo'];
+  if (mode === 'done') return ['Arrivo completato', 'Grazie per il viaggio'];
+  if (s < markers.liftStart) return ['Partenza dalla stazione', 'Il vagone si muove…'];
+  if (mode === 'lift' || s < markers.crest) return ['Salita lenta a catena', 'La gravità ci aspetta lassù'];
+  if (s < markers.loopStart) return ['Discesa!', 'La gravità prende il sopravvento'];
+  if (s < markers.loopEnd) return ['Giro della morte!', 'Il vagone resta attaccato ai binari'];
+  if (s < markers.hillEnd) return ['Cresta e volo', 'Un attimo di leggerezza'];
+  if (s >= TRACK_LEN - brakeDist) return ['Freni di arrivo', 'Rallentamento dolce in stazione'];
+  return ['Ritorno al parco', 'Ondulazioni e vento lunare'];
+}
+
+/* ---------------- Loop principale ---------------- */
+const clock = new THREE.Clock();
+let acc = 0, attractAngle = 0.6, wheelAngle = 0;
+let loopChimed = false;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dtRaw = Math.min(clock.getDelta(), 0.05);
+
+  if (mode !== 'attract' && mode !== 'done' && !paused) {
+    acc += dtRaw;
+    const h = 1 / 120;
+    while (acc >= h) { step(h); acc -= h; }
+  }
+
+  // Vagone + camera
+  if (mode === 'attract') {
+    attractAngle += dtRaw * 0.055;
+    camera.position.set(15 + Math.cos(attractAngle) * 88, 27 + Math.sin(clock.elapsedTime * 0.12) * 4, -5 + Math.sin(attractAngle) * 88);
+    camera.lookAt(15, 11, -5);
+    const f0 = frameAt(0);
+    cart.position.copy(f0.p).addScaledVector(f0.t, -1.8).addScaledVector(f0.n, 0.3);
+    cart.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+      new THREE.Vector3().crossVectors(f0.t, f0.n), f0.n,
+      f0.t.clone().negate()));
+  } else {
+    const f = frameAt(s);
+    const right = new THREE.Vector3().crossVectors(f.t, f.n);
+    const basis = new THREE.Matrix4().makeBasis(right, f.n, f.t.clone().negate());
+    // Camera alta sopra i binari e vagone arretrato: il muso resta in basso
+    // nel campo visivo, senza coprire la vista in avanti.
+    camera.position.copy(f.p).addScaledVector(f.t, -0.85).addScaledVector(f.n, 1.5);
+    camera.quaternion.setFromRotationMatrix(basis);
+    camera.rotateY(lookYaw); camera.rotateX(lookPitch);
+    cart.position.copy(f.p).addScaledVector(f.t, -1.8).addScaledVector(f.n, 0.3);
+    cart.quaternion.setFromRotationMatrix(basis); // il vagone segue il binario, non lo sguardo
+    const targetFov = 62 + clamp(v * 0.9, 0, 18);
+    if (Math.abs(camera.fov - targetFov) > 0.1) { camera.fov = targetFov; camera.updateProjectionMatrix(); }
+    if (s >= markers.loopStart && !loopChimed) { loopChimed = true; beep(880, 0, 0.3); beep(1174, 0.18, 0.35); }
+    if (s < markers.loopStart) loopChimed = false;
+  }
+
+  // Decorazioni animate
+  earth.rotation.y += dtRaw * 0.02;
+  wheelAngle += dtRaw * 0.25;
+  ferris.wheel.rotation.z = wheelAngle;
+  for (let i = 0; i < ferris.gondolas.length; i++) {
+    const a = wheelAngle + i * Math.PI / 4;
+    ferris.gondolas[i].position.set(Math.cos(a) * 17, 20 + Math.sin(a) * 17 - 1.6, 0);
+    // le cabine sono figlie del gruppo (non della ruota): restano sempre dritte
+  }
+  if (audioCtx && windGain) {
+    const k = clamp(v / 25, 0, 1);
+    windGain.gain.value = soundOn ? 0.015 + k * 0.09 : 0;
+    rumbleOsc.frequency.value = 40 + v * 4.5;
+    rumbleGain.gain.value = soundOn ? 0.008 + k * 0.02 : 0;
+  }
+
+  // HUD
+  $('st-speed').textContent = Math.round(v * 3.6);
+  $('st-alt').textContent = Math.round(currentH);
+  $('st-g').textContent = fmt(loadFactor);
+  const [label, sub] = phaseInfo();
+  $('phase-label').textContent = label;
+  $('phase-sub').textContent = sub;
+  $('progress-fill').style.width = `${clamp(s / TRACK_LEN * 100, 0, 100)}%`;
+
+  renderer.render(scene, camera);
+}
+
+setGravity(1.62);
+$('loading').style.display = 'none';
+animate();
+</script>
+</body>
+</html>

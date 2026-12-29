@@ -1,0 +1,1 @@
+Sviluppa un acquario in 3D nella hall di un hotel sulla Luna, con la Terra visibile dalla vetrata: pesci in branco, alghe, bolle. Un clic lancia il cibo e i pesci lo raggiungono. Usa three.js (da cdn), tutto nel file acquario-glimmer15.html

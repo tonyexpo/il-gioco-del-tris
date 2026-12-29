@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snake Lunare — Cristalli sulla Luna</title>
+<meta name="description" content="Snake in 3D sulla superficie della Luna: raccogli i cristalli, cresci e accelera, evita i crateri. Punteggio e riavvio con R.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#04060f; --panel:rgba(10,16,36,.78); --panel-strong:rgba(8,13,30,.92);
+    --gold:#d4af6a; --gold2:#f0d9a8; --silver:#c9d4e8; --text:#eef1f8; --muted:#a8b3cc;
+    --teal:#5ee6d8; --pink:#ff7ec8; --err:#ff9a9a; --line:rgba(212,175,106,.35);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;overflow:hidden}
+  ::selection{background:var(--gold);color:#111}
+  #app{position:fixed;inset:0}
+  #app canvas{display:block;width:100%;height:100%;touch-action:none}
+
+  /* ---------- HUD ---------- */
+  .hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:flex;flex-direction:column;
+       padding:clamp(14px,2.5vw,26px);justify-content:space-between}
+  .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+  .brand h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;
+            font-size:clamp(1.7rem,4vw,2.7rem);line-height:1.02;text-shadow:0 4px 26px rgba(0,0,0,.75)}
+  .brand h1 em{font-style:italic;color:var(--gold2)}
+  .brand .kicker{display:block;color:var(--gold);font-size:.7rem;letter-spacing:.34em;
+                 text-transform:uppercase;font-weight:600;margin-bottom:5px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 16px;
+        backdrop-filter:blur(10px);text-align:center;min-width:96px}
+  .stat b{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.5rem;
+          color:var(--gold2);line-height:1.1}
+  .stat span{font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .hintbar{display:flex;justify-content:center}
+  .hint{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 18px;
+        font-size:.86rem;color:var(--silver);backdrop-filter:blur(10px);text-align:center;
+        box-shadow:0 12px 30px rgba(0,0,0,.4)}
+  .hint b{color:var(--gold2)}
+  .hint kbd{background:rgba(212,175,106,.16);border:1px solid var(--line);border-radius:6px;
+            padding:1px 7px;font-family:inherit;font-size:.8rem;color:var(--gold2)}
+
+  /* ---------- Overlay ---------- */
+  .overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;
+           background:radial-gradient(700px 420px at 50% 40%,rgba(20,32,66,.55),rgba(2,4,10,.82))}
+  .overlay.hidden{display:none}
+  .panel{background:var(--panel-strong);border:1px solid var(--gold);border-radius:22px;
+         max-width:520px;width:100%;padding:36px 34px;text-align:center;
+         box-shadow:0 30px 70px rgba(0,0,0,.6);backdrop-filter:blur(14px)}
+  .panel .kicker{color:var(--gold);letter-spacing:.32em;text-transform:uppercase;font-size:.72rem;font-weight:600}
+  .panel h2{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(2.1rem,6vw,3.1rem);
+            line-height:1.05;margin:10px 0 8px}
+  .panel h2 em{font-style:italic;color:var(--gold2)}
+  .panel p{color:var(--silver);font-weight:300;line-height:1.6}
+  .rules{display:grid;gap:8px;text-align:left;margin:20px auto 6px;max-width:400px;font-size:.92rem;color:var(--silver)}
+  .rules div{display:flex;gap:10px;align-items:baseline}
+  .rules b{color:var(--gold2);min-width:118px;font-weight:600}
+  .big-score{font-family:'Cormorant Garamond',Georgia,serif;font-size:3.4rem;color:var(--gold2);line-height:1.1}
+  .row-scores{display:flex;gap:10px;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:999px;padding:13px 26px;
+       font-weight:600;font-size:.95rem;letter-spacing:.04em;cursor:pointer;font-family:inherit;
+       background:linear-gradient(135deg,var(--gold2),var(--gold));color:#171207;
+       box-shadow:0 10px 28px rgba(212,175,106,.35);transition:transform .2s,box-shadow .2s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(212,175,106,.5)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--gold2);box-shadow:none}
+  .btn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+
+  /* ---------- D-pad (solo su schermi touch) ---------- */
+  .dpad{display:none;position:fixed;z-index:15;right:16px;bottom:86px;gap:6px;
+        grid-template-areas:". up ." "left down right";pointer-events:auto}
+  .dpad button{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);
+        background:var(--panel);color:var(--gold2);font-size:1.2rem;backdrop-filter:blur(8px)}
+  .dpad button:active{background:rgba(212,175,106,.3)}
+  @media(pointer:coarse){ .dpad{display:grid} .hint{display:none} }
+
+  #loading{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:var(--bg);text-align:center;padding:24px}
+  #loading .ring{width:54px;height:54px;border-radius:50%;border:2px solid rgba(212,175,106,.25);
+                 border-top-color:var(--gold);margin:0 auto 18px;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #loading h2{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.7rem;margin-bottom:8px}
+  #loading p{color:var(--muted);font-weight:300;max-width:46ch;margin:0 auto}
+  #loading.error h2{color:var(--err)}
+  .hidden{display:none!important}
+
+  @media(max-width:640px){
+    .stat{min-width:78px;padding:8px 10px}
+    .panel{padding:28px 22px}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="app" aria-label="Snake in 3D sulla superficie della Luna"></div>
+
+<div class="hud">
+  <div class="topbar">
+    <div class="brand">
+      <span class="kicker">Mare della Tranquillità</span>
+      <h1>Snake <em>Lunare</em></h1>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="score">0</b><span>Punti</span></div>
+      <div class="stat"><b id="best">0</b><span>Record</span></div>
+      <div class="stat"><b id="length">4</b><span>Lunghezza</span></div>
+      <div class="stat"><b id="speed">1,0×</b><span>Velocità</span></div>
+    </div>
+  </div>
+  <div class="hintbar">
+    <p class="hint"><kbd>↑ ↓ ← →</kbd> o <kbd>W A S D</kbd> per muoverti · <kbd>R</kbd> riavvia ·
+      <kbd>P</kbd> pausa · <kbd>M</kbd> audio · Trascina per orbitare, rotella per zoom</p>
+  </div>
+</div>
+
+<!-- D-pad touch -->
+<div class="dpad" aria-label="Controllo direzionale">
+  <button data-dir="up" style="grid-area:up" aria-label="Su">▲</button>
+  <button data-dir="left" style="grid-area:left" aria-label="Sinistra">◀</button>
+  <button data-dir="down" style="grid-area:down" aria-label="Giù">▼</button>
+  <button data-dir="right" style="grid-area:right" aria-label="Destra">▶</button>
+</div>
+
+<!-- Inizio -->
+<div class="overlay" id="startOverlay">
+  <div class="panel">
+    <span class="kicker">Missione sulla Luna</span>
+    <h2>Guida il serpente<br>tra i <em>cristalli</em></h2>
+    <p>La superficie è dissestata: i crateri sono ostacoli veri. Raccogli i cristalli per crescere —
+       ma ogni cristallo rende il serpente più veloce.</p>
+    <div class="rules">
+      <div><b>💎 Cristallo</b><span>+10 punti, +1 segmento</span></div>
+      <div><b>⭐ Cristallo maggiore</b><span>+50 punti, +2 segmenti (rara)</span></div>
+      <div><b>🌑 Crateri</b><span>Se li tocchi, la missione finisce</span></div>
+      <div><b>⌨️ Controlli</b><span>Frecce / WASD · R riavvia · P pausa</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="startBtn">▶ Inizia la missione</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game over -->
+<div class="overlay hidden" id="overOverlay">
+  <div class="panel">
+    <span class="kicker">Fine della missione</span>
+    <h2 id="overTitle">La polvere si è fermata…</h2>
+    <p id="overReason">Hai colpito un ostacolo.</p>
+    <div class="big-score" id="finalScore">0</div>
+    <div class="row-scores">
+      <div class="stat"><b id="finalBest">0</b><span>Record</span></div>
+      <div class="stat"><b id="finalLength">4</b><span>Lunghezza</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="againBtn">↻ Ricomincia (R)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pausa -->
+<div class="overlay hidden" id="pauseOverlay">
+  <div class="panel" style="max-width:360px">
+    <span class="kicker">Pausa</span>
+    <h2>In orbita di attesa…</h2>
+    <p>Premi <b>P</b> per riprendere, <b>R</b> per ricominciare da capo.</p>
+  </div>
+</div>
+
+<div id="loading">
+  <div>
+    <div class="ring" aria-hidden="true"></div>
+    <h2>Atterrando sulla Luna…</h2>
+    <p>Caricamento di Three.js e della superficie lunare. Un attimo: i crateri stanno emergendo.</p>
+  </div>
+</div>
+
+<script>
+  setTimeout(() => {
+    if (!window.__snakeReady) {
+      const el = document.getElementById('loading');
+      el.classList.add('error');
+      el.querySelector('h2').textContent = 'Non riesco a raggiungere Three.js';
+      el.querySelector('p').textContent =
+        'La scena 3D viene caricata da CDN (jsDelivr). Controlla la connessione e ricarica la pagina.';
+    }
+  }, 7000);
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+const $ = s => document.querySelector(s);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
+const keyOf = (x, z) => x + ',' + z;
+
+/* ============================================================
+   Costanti di gioco
+   ============================================================ */
+const GRID = 21;                 // campo 21 × 21 celle
+const HALF = (GRID - 1) / 2;     // 10: centro
+const START_INTERVAL = 260;      // ms per mossa
+const MIN_INTERVAL = 95;
+const SPEED_STEP = 9;            // accelerazione a cristallo
+const CRATER_COUNT = 12;
+
+const cellToWorld = c => (c - HALF) * 1.0;   // griglia -> mondo (cella = 1 unità)
+
+/* ============================================================
+   Renderer / scena / camera
+   ============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('#app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x02040a);
+scene.fog = new THREE.FogExp2(0x050814, 0.008);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 160);
+camera.position.set(0, 10.7, 16.0); // inquadratura iniziale sul campo
+
+// Orbita manuale (trascina / rotella), centrata sul campo
+let orbit = { theta: 0, phi: 0.98, radius: 19 };
+const lookTarget = new THREE.Vector3(0, 0.4, 0);
+const camDesired = new THREE.Vector3();
+
+/* ============================================================
+   Luci
+   ============================================================ */
+scene.add(new THREE.AmbientLight(0x4a5f8a, 0.85));
+scene.add(new THREE.HemisphereLight(0x9db8e8, 0x2a2418, 0.55));
+const sun = new THREE.DirectionalLight(0xfff3d6, 2.9); // Sole lunare, duro
+sun.position.set(-12, 22, -9);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -18; sun.shadow.camera.right = 18;
+sun.shadow.camera.top = 18; sun.shadow.camera.bottom = -18;
+scene.add(sun, sun.target);
+
+/* ============================================================
+   Texture procedurali
+   ============================================================ */
+function canvasTexture(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const lunarTex = canvasTexture(512, 512, (g, w, h) => {
+  const grad = g.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#9aa0ac'); grad.addColorStop(1, '#6f747f');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) {
+    const x = rand(0, w), y = rand(0, h), r = rand(5, 40);
+    g.strokeStyle = 'rgba(40,44,54,.5)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.09)';
+    g.beginPath(); g.arc(x - r * .2, y - r * .2, r * .7, 0, Math.PI * 2); g.fill();
+  }
+});
+lunarTex.wrapS = lunarTex.wrapT = THREE.RepeatWrapping;
+lunarTex.repeat.set(14, 14);
+
+const earthTex = canvasTexture(1024, 512, (g, w, h) => {
+  const grad = g.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#7db8e8'); grad.addColorStop(.45, '#2f74c9');
+  grad.addColorStop(.55, '#1d5fb4'); grad.addColorStop(1, '#6aa8dd');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 16; i++) {
+    const cx = Math.random() * w, cy = rand(h * .18, h * .82);
+    g.fillStyle = pick(['#4f9e5a', '#7aa653', '#b89a5e']);
+    for (let j = 0; j < 14; j++) {
+      g.globalAlpha = rand(.65, .95); g.beginPath();
+      g.ellipse(cx + rand(-70, 70), cy + rand(-34, 34), rand(18, 52), rand(10, 30), rand(0, 3), 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+  g.fillStyle = '#f4faff';
+  g.beginPath(); g.ellipse(w / 2, -12, w * .62, 34, 0, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(w / 2, h + 12, w * .55, 30, 0, 0, Math.PI * 2); g.fill();
+  for (let i = 0; i < 40; i++) {
+    g.globalAlpha = rand(.25, .55); g.fillStyle = '#fff'; g.beginPath();
+    g.ellipse(rand(0, w), rand(0, h), rand(40, 120), rand(8, 18), rand(-.4, .4), 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+});
+
+const glowTex = canvasTexture(256, 256, (g, w, h) => {
+  const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  grad.addColorStop(0, 'rgba(170,215,255,1)');
+  grad.addColorStop(.45, 'rgba(110,170,255,.5)');
+  grad.addColorStop(1, 'rgba(110,170,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, w, h);
+});
+
+const flagTex = canvasTexture(512, 320, (g, w, h) => {
+  g.fillStyle = '#0d1730'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#d4af6a'; g.lineWidth = 8; g.strokeRect(12, 12, w - 24, h - 24);
+  g.fillStyle = '#f0d9a8'; g.textAlign = 'center';
+  g.font = "600 74px 'Cormorant Garamond', Georgia, serif";
+  g.fillText('AURELIA', w / 2, h * .42);
+  g.font = '500 34px Inter, sans-serif'; g.fillStyle = '#a8b3cc';
+  g.fillText('· L U N A ·', w / 2, h * .68);
+});
+
+/* ============================================================
+   Ambiente: pianura lunare, cielo, Terra, stelle
+   ============================================================ */
+const plain = new THREE.Mesh(new THREE.PlaneGeometry(220, 220),
+  new THREE.MeshStandardMaterial({ map: lunarTex, roughness: 1 }));
+plain.rotation.x = -Math.PI / 2; plain.position.y = -0.42; plain.receiveShadow = true;
+scene.add(plain);
+
+{
+  const n = 700, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), r = rand(45, 80);
+    pos.set([Math.cos(a) * r, rand(8, 55), Math.sin(a) * r], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({
+    color: 0xe8f0ff, size: .22, transparent: true, opacity: .9, fog: false })));
+}
+
+const earth = new THREE.Mesh(new THREE.SphereGeometry(3.4, 40, 28),
+  new THREE.MeshStandardMaterial({ map: earthTex, roughness: .85, fog: false }));
+earth.position.set(-24, 17, -38); scene.add(earth);
+const earthGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: glowTex, transparent: true, opacity: .9, depthWrite: false, fog: false }));
+earthGlow.scale.set(11, 11, 1); earthGlow.position.set(-24, 17, -38.6); scene.add(earthGlow);
+
+// Bandierina Aurelia in un angolo del campo
+{
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.6, 8),
+    new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: .8, roughness: .35 }));
+  pole.position.set(HALF + 2.1, 1.3, -HALF - 2.1); pole.castShadow = true; scene.add(pole);
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.05),
+    new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: .8 }));
+  flag.name = 'flag'; flag.position.set(HALF + 2.1 + .86, 2.3, -HALF - 2.1); scene.add(flag);
+}
+
+// Rocce e crateri decorativi fuori dal campo
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8d939f, roughness: .95, flatShading: true });
+function craterMesh(scale = 1) {
+  const g = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.38 * scale, .085 * scale, 10, 28), stoneMat);
+  rim.rotation.x = Math.PI / 2; rim.position.y = .06 * scale; rim.castShadow = true; g.add(rim);
+  const bowl = new THREE.Mesh(new THREE.CircleGeometry(.36 * scale, 24),
+    new THREE.MeshStandardMaterial({ color: 0x565c66, roughness: 1 }));
+  bowl.rotation.x = -Math.PI / 2; bowl.position.y = .015 * scale; g.add(bowl);
+  const bump = new THREE.Mesh(new THREE.SphereGeometry(.12 * scale, 12, 8), stoneMat);
+  bump.scale.y = .45; bump.position.y = .05 * scale; g.add(bump);
+  return g;
+}
+for (let i = 0; i < 14; i++) {
+  const c = craterMesh(rand(1.6, 3.6));
+  const side = pick([-1, 1]);
+  c.position.set(side * rand(15, 30), 0, rand(-26, 26));
+  scene.add(c);
+}
+for (let i = 0; i < 22; i++) {
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rand(.3, .9), 0), stoneMat);
+  rock.position.set(pick([-1, 1]) * rand(13.5, 30), .15, rand(-26, 26));
+  rock.rotation.set(rand(0, 3), rand(0, 3), 0); rock.castShadow = true; scene.add(rock);
+}
+
+// Polvere che fluttua lentamente sopra il campo
+const dust = (() => {
+  const n = 140, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) pos.set([rand(-11, 11), rand(.3, 2.4), rand(-11, 11)], i * 3);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({
+    color: 0xd8e2f2, size: .06, transparent: true, opacity: .55 }));
+  scene.add(pts); return pts;
+})();
+
+/* ============================================================
+   Campo di gioco: base, piastrelle, cornice
+   ============================================================ */
+const goldMetal = new THREE.MeshStandardMaterial({ color: 0xd4af6a, metalness: .9, roughness: .32 });
+const tileMats = [
+  new THREE.MeshStandardMaterial({ color: 0x9298a3, roughness: .95 }),
+  new THREE.MeshStandardMaterial({ color: 0x7f858f, roughness: .95 })
+];
+{
+  const base = new THREE.Mesh(new THREE.BoxGeometry(GRID + .8, .45, GRID + .8),
+    new THREE.MeshStandardMaterial({ color: 0x2c3140, roughness: .8 }));
+  base.position.y = -.24; base.receiveShadow = true; scene.add(base);
+
+  const tileGeo = new THREE.PlaneGeometry(.94, .94);
+  for (let x = 0; x < GRID; x++) for (let z = 0; z < GRID; z++) {
+    const t = new THREE.Mesh(tileGeo, tileMats[(x + z) % 2]);
+    t.rotation.x = -Math.PI / 2;
+    t.position.set(cellToWorld(x), .02, cellToWorld(z));
+    t.receiveShadow = true; scene.add(t);
+  }
+  // Cornice dorata + pali luminosi agli angoli
+  const bar = (sx, sz, x, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, .18, sz), goldMetal);
+    m.position.set(x, .1, z); m.castShadow = true; scene.add(m);
+  };
+  bar(GRID + .7, .18, 0, -(HALF + .55)); bar(GRID + .7, .18, 0, HALF + .55);
+  bar(.18, GRID + .7, -(HALF + .55), 0); bar(.18, GRID + .7, HALF + .55, 0);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.09, .12, 1.1, 10), goldMetal);
+    post.position.set(sx * (HALF + .55), .55, sz * (HALF + .55)); scene.add(post);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 10),
+      new THREE.MeshStandardMaterial({ color: 0x332211, emissive: 0xffd98a, emissiveIntensity: 2.4 }));
+    lamp.position.set(sx * (HALF + .55), 1.18, sz * (HALF + .55)); scene.add(lamp);
+  });
+}
+
+/* ============================================================
+   Stato del gioco
+   ============================================================ */
+let state = 'ready';            // ready | playing | paused | gameover
+let positions = [];             // celle del serpente, testa per prima
+let prevPositions = [];
+let dir = { x: 1, z: 0 };
+let nextDir = { x: 1, z: 0 };
+let growPending = 0;
+let score = 0, best = 0, crystalsEaten = 0, interval = START_INTERVAL;
+let acc = 0, interp = 1, deathReason = '';
+let craterGroup = null, craterCells = new Set();
+let crystal = null, crystalCell = null, crystalBig = false;
+let muted = false;
+
+try { best = parseInt(localStorage.getItem('snake-luna-best') || '0', 10) || 0; } catch (_) {}
+
+/* ---------- Audio procedurale (WebAudio) ---------- */
+let audioCtx = null;
+function beep(freq, dur = .09, type = 'sine', gain = .12, when = 0) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain, audioCtx.currentTime + when);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + when + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(audioCtx.currentTime + when); o.stop(audioCtx.currentTime + when + dur);
+  } catch (_) {}
+}
+const sfxEat = () => { beep(660, .08, 'sine', .14); beep(990, .1, 'sine', .12, .07); };
+const sfxBig = () => { [523, 659, 784, 1047].forEach((f, i) => beep(f, .11, 'triangle', .13, i * .07)); };
+const sfxDie = () => { beep(320, .35, 'sawtooth', .14); beep(160, .5, 'sawtooth', .12, .18); };
+
+/* ============================================================
+   Serpente 3D: testa + segmenti (pool riciclato)
+   ============================================================ */
+const headGroup = new THREE.Group();
+{
+  const headMat = new THREE.MeshStandardMaterial({
+    color: 0x2ee6c8, roughness: .3, metalness: .1,
+    emissive: 0x14b89a, emissiveIntensity: .45 });
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.42, 20, 14), headMat);
+  head.scale.set(1, .85, 1.15); head.castShadow = true; headGroup.add(head);
+  const snout = new THREE.Mesh(new THREE.SphereGeometry(.18, 12, 10), headMat);
+  snout.position.set(0, -.06, .38); headGroup.add(snout);
+  [-1, 1].forEach(s => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.075, 10, 8),
+      new THREE.MeshStandardMaterial({ color: 0x060a12, roughness: .15 }));
+    eye.position.set(s * .22, .18, .3); headGroup.add(eye);
+  });
+}
+scene.add(headGroup);
+const bodyPool = []; // segmenti corpo (senza la testa)
+const segGeo = new THREE.SphereGeometry(.34, 16, 12);
+const colA = new THREE.Color(0x2ee6c8), colB = new THREE.Color(0x7b5cff), tmpCol = new THREE.Color();
+function refreshPool() {
+  while (bodyPool.length < positions.length - 1) {
+    const m = new THREE.Mesh(segGeo, new THREE.MeshStandardMaterial({ roughness: .35, metalness: .1 }));
+    m.castShadow = true; scene.add(m); bodyPool.push(m);
+  }
+  while (bodyPool.length > positions.length - 1) scene.remove(bodyPool.pop());
+  bodyPool.forEach((m, i) => {
+    tmpCol.lerpColors(colA, colB, (i + 1) / Math.max(1, positions.length));
+    m.material.color.copy(tmpCol);
+    m.material.emissive.copy(tmpCol); m.material.emissiveIntensity = .18;
+  });
+}
+
+/* ============================================================
+   Cristallo
+   ============================================================ */
+const crystalGeo = new THREE.OctahedronGeometry(.42, 0);
+const crystalRingGeo = new THREE.TorusGeometry(.62, .035, 8, 28);
+let crystalMat, crystalGlow;
+function spawnCrystal() {
+  const free = [];
+  for (let x = 0; x < GRID; x++) for (let z = 0; z < GRID; z++) {
+    if (craterCells.has(keyOf(x, z))) continue;
+    if (positions.some(p => p.x === x && p.z === z)) continue;
+    free.push({ x, z });
+  }
+  crystalCell = pick(free);
+  crystalBig = Math.random() < .15;
+  if (!crystal) {
+    crystal = new THREE.Group();
+    crystalMat = new THREE.MeshStandardMaterial({
+      color: 0xff7ec8, roughness: .15, metalness: .2,
+      emissive: 0xff4fb0, emissiveIntensity: .9 });
+    const gem = new THREE.Mesh(crystalGeo, crystalMat); gem.castShadow = true; crystal.add(gem);
+    const ring = new THREE.Mesh(crystalRingGeo, new THREE.MeshBasicMaterial({
+      color: 0xffa8d8, transparent: true, opacity: .75 }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = -.42; crystal.add(ring);
+    crystalGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTex, color: 0xff9ad8, transparent: true, opacity: .7, depthWrite: false }));
+    crystalGlow.scale.set(2.2, 2.2, 1); crystal.add(crystalGlow);
+    scene.add(crystal);
+  }
+  crystalMat.color.set(crystalBig ? 0xffd166 : 0xff7ec8);
+  crystalMat.emissive.set(crystalBig ? 0xffb52e : 0xff4fb0);
+  crystal.scale.setScalar(crystalBig ? 1.55 : 1);
+  crystal.position.set(cellToWorld(crystalCell.x), .6, cellToWorld(crystalCell.z));
+}
+
+/* ============================================================
+   Particelle (raccolta e morte)
+   ============================================================ */
+const particles = [];
+const partGeo = new THREE.SphereGeometry(.07, 8, 6);
+const partMats = {};
+function burst(worldPos, color, n = 14, power = 2.4) {
+  if (!partMats[color]) partMats[color] = new THREE.MeshBasicMaterial({ color });
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(partGeo, partMats[color]);
+    m.position.copy(worldPos);
+    scene.add(m);
+    particles.push({
+      mesh: m,
+      vel: new THREE.Vector3(rand(-1, 1), rand(.4, 1.4), rand(-1, 1)).normalize().multiplyScalar(power),
+      life: rand(.6, 1.1)
+    });
+  }
+}
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.life -= dt;
+    p.vel.y += .7 * dt; // gravità lunare leggera: fluttuano verso l'alto
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.mesh.scale.setScalar(Math.max(.01, p.life));
+    if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); }
+  }
+}
+
+/* ============================================================
+   Logica: reset, passo, collisione, HUD
+   ============================================================ */
+function buildCraters() {
+  if (craterGroup) scene.remove(craterGroup);
+  craterGroup = new THREE.Group(); craterCells = new Set();
+  const placed = [];
+  let guard = 0;
+  while (placed.length < CRATER_COUNT && guard++ < 400) {
+    const x = Math.floor(rand(0, GRID)), z = Math.floor(rand(0, GRID));
+    if (Math.abs(x - HALF) + Math.abs(z - HALF) < 4) continue; // spazio di partenza libero
+    if (placed.some(p => Math.abs(p.x - x) + Math.abs(p.z - z) < 3)) continue;
+    placed.push({ x, z }); craterCells.add(keyOf(x, z));
+    const c = craterMesh(1); c.position.set(cellToWorld(x), .02, cellToWorld(z));
+    craterGroup.add(c);
+  }
+  scene.add(craterGroup);
+}
+
+function resetGame() {
+  positions = [{ x: HALF, z: HALF }, { x: HALF - 1, z: HALF },
+               { x: HALF - 2, z: HALF }, { x: HALF - 3, z: HALF }];
+  prevPositions = positions.map(p => ({ ...p }));
+  dir = { x: 1, z: 0 }; nextDir = { x: 1, z: 0 };
+  growPending = 0; score = 0; crystalsEaten = 0; interval = START_INTERVAL;
+  acc = 0; interp = 1;
+  buildCraters();
+  spawnCrystal();
+  refreshPool();
+  updateHUD();
+}
+
+function updateHUD() {
+  $('#score').textContent = score;
+  $('#best').textContent = best;
+  $('#length').textContent = positions.length;
+  $('#speed').textContent = (START_INTERVAL / interval).toFixed(1).replace('.', ',') + '×';
+}
+
+function step() {
+  prevPositions = positions.map(p => ({ ...p }));
+  dir = nextDir;
+  const head = positions[0];
+  const nx = head.x + dir.x, nz = head.z + dir.z;
+  const ate = crystalCell && nx === crystalCell.x && nz === crystalCell.z;
+
+  // Collisioni: bordo, crateri, sé stesso (la coda che si muove non conta, salvo crescita)
+  const bodyCheck = (ate || growPending > 0) ? positions : positions.slice(0, -1);
+  if (nx < 0 || nx >= GRID || nz < 0 || nz >= GRID) return gameOver('Hai sfiorato il bordo del campo: la missione finisce.');
+  if (craterCells.has(keyOf(nx, nz))) return gameOver('Hai colpito un cratere. La polvere lunare vince ancora.');
+  if (bodyCheck.some(p => p.x === nx && p.z === nz)) return gameOver('Il serpente si è morso la coda.');
+
+  positions.unshift({ x: nx, z: nz });
+
+  if (ate) {
+    crystalsEaten++;
+    const val = crystalBig ? 50 : 10;
+    score += val;
+    growPending += crystalBig ? 2 : 1;
+    interval = Math.max(MIN_INTERVAL, START_INTERVAL - crystalsEaten * SPEED_STEP);
+    const hp = new THREE.Vector3(cellToWorld(nx), .6, cellToWorld(nz));
+    burst(hp, crystalBig ? 0xffd166 : 0xff7ec8, crystalBig ? 22 : 13, 2.6);
+    crystalBig ? sfxBig() : sfxEat();
+    spawnCrystal();
+  }
+  if (growPending > 0) growPending--; else positions.pop();
+
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('snake-luna-best', String(best)); } catch (_) {}
+  }
+  refreshPool();
+  updateHUD();
+}
+
+function gameOver(reason) {
+  state = 'gameover'; interp = 1; deathReason = reason;
+  const hp = new THREE.Vector3(cellToWorld(positions[0].x), .6, cellToWorld(positions[0].z));
+  burst(hp, 0x5ee6d8, 26, 3.2);
+  sfxDie();
+  $('#overTitle').textContent = pick([
+    'La polvere si è fermata…', 'Segnale perso in orbita', 'Il serpente riposa tra i crateri'
+  ]);
+  $('#overReason').textContent = deathReason;
+  $('#finalScore').textContent = score;
+  $('#finalBest').textContent = best;
+  $('#finalLength').textContent = positions.length;
+  $('#overOverlay').classList.remove('hidden');
+}
+
+function startGame() {
+  resetGame();
+  state = 'playing';
+  $('#startOverlay').classList.add('hidden');
+  $('#overOverlay').classList.add('hidden');
+  $('#pauseOverlay').classList.add('hidden');
+}
+function togglePause() {
+  if (state === 'playing') {
+    state = 'paused';
+    $('#pauseOverlay').classList.remove('hidden');
+  } else if (state === 'paused') {
+    state = 'playing';
+    $('#pauseOverlay').classList.add('hidden');
+  }
+}
+
+/* ============================================================
+   Input: tastiera, touch, D-pad, trascinamento camera
+   ============================================================ */
+const DIRS = {
+  up: { x: 0, z: -1 }, down: { x: 0, z: 1 },
+  left: { x: -1, z: 0 }, right: { x: 1, z: 0 }
+};
+function setDirection(d) {
+  if (!d) return;
+  if (d.x === -dir.x && d.z === -dir.z) return; // niente retromarcia
+  nextDir = d;
+  if (state === 'ready') startGame();
+}
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  const map = { arrowup: DIRS.up, w: DIRS.up, arrowdown: DIRS.down, s: DIRS.down,
+                arrowleft: DIRS.left, a: DIRS.left, arrowright: DIRS.right, d: DIRS.right };
+  if (map[k]) { e.preventDefault(); setDirection(map[k]); }
+  else if (k === 'r') { e.preventDefault(); startGame(); }           // riavvio immediato
+  else if (k === 'p') togglePause();
+  else if (k === 'm') muted = !muted;
+  else if ((e.key === ' ' || e.key === 'Enter')) {
+    e.preventDefault();
+    if (state === 'ready' || state === 'gameover') startGame();
+    else if (state === 'paused') togglePause();
+  }
+});
+
+let touchStart = null;
+renderer.domElement.addEventListener('touchstart', e => {
+  touchStart = e.touches[0] ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+renderer.domElement.addEventListener('touchend', e => {
+  if (!touchStart) return;
+  const t = e.changedTouches[0], dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+  touchStart = null;
+  if (Math.hypot(dx, dy) < 28) return;
+  setDirection(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? DIRS.right : DIRS.left)
+                                            : (dy > 0 ? DIRS.down : DIRS.up));
+}, { passive: true });
+
+document.querySelectorAll('.dpad button').forEach(b =>
+  b.addEventListener('pointerdown', e => { e.preventDefault(); setDirection(DIRS[b.dataset.dir]); }));
+
+// Orbita con trascinamento e zoom con rotella
+let dragging = false, lastPointer = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  dragging = true; lastPointer = { x: e.clientX, y: e.clientY };
+});
+addEventListener('pointerup', () => { dragging = false; });
+addEventListener('pointermove', e => {
+  if (!dragging || !lastPointer) return;
+  orbit.theta -= (e.clientX - lastPointer.x) * .006;
+  orbit.phi = clampN(orbit.phi - (e.clientY - lastPointer.y) * .005, .45, 1.25);
+  lastPointer = { x: e.clientX, y: e.clientY };
+});
+addEventListener('wheel', e => {
+  if (e.target === renderer.domElement) orbit.radius = clampN(orbit.radius + e.deltaY * .02, 12, 28);
+}, { passive: true });
+
+$('#startBtn').addEventListener('click', startGame);
+$('#againBtn').addEventListener('click', startGame);
+addEventListener('blur', () => { if (state === 'playing') togglePause(); });
+
+/* ============================================================
+   Rendering del serpente (interpolazione fluida)
+   ============================================================ */
+const ease = t => t * t * (3 - 2 * t);
+function renderSnake() {
+  const t = state === 'playing' ? ease(interp) : 1;
+  positions.forEach((pos, i) => {
+    const from = prevPositions[Math.min(i, prevPositions.length - 1)] || pos;
+    const wx = cellToWorld(from.x) + (cellToWorld(pos.x) - cellToWorld(from.x)) * t;
+    const wz = cellToWorld(from.z) + (cellToWorld(pos.z) - cellToWorld(from.z)) * t;
+    if (i === 0) {
+      headGroup.position.set(wx, .45, wz);
+      headGroup.lookAt(wx + dir.x, .45, wz + dir.z); // +Z verso la direzione
+    } else {
+      const m = bodyPool[i - 1];
+      if (!m) return;
+      const shrink = 1 - (i / positions.length) * .25;
+      m.position.set(wx, .38 * shrink, wz);
+      m.scale.setScalar(shrink);
+    }
+  });
+}
+
+/* ============================================================
+   Loop principale
+   ============================================================ */
+const clock = new THREE.Clock();
+let firstFrame = true;
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), .05);
+  const t = clock.elapsedTime;
+
+  if (state === 'playing') {
+    acc += dt * 1000;
+    let guard = 0;
+    while (acc >= interval && state === 'playing' && guard++ < 4) {
+      step(); acc -= interval;
+    }
+    interp = clampN(acc / interval, 0, 1);
+  } else if (state !== 'paused') {
+    interp = 1;
+  }
+
+  renderSnake();
+  updateParticles(dt);
+
+  // Cristallo: rotazione, galleggiamento, anello pulsante
+  if (crystal) {
+    crystal.rotation.y += dt * 1.9;
+    crystal.position.y = .6 + Math.sin(t * 2.1) * .12;
+    crystal.scale.setScalar((crystalBig ? 1.55 : 1) * (1 + Math.sin(t * 3) * .05));
+  }
+  earth.rotation.y += dt * .03;
+  earthGlow.material.opacity = .85 + Math.sin(t * .6) * .07;
+
+  // Bandiera che sventola
+  const flag = scene.getObjectByName('flag');
+  if (flag) flag.rotation.y = Math.sin(t * 1.4) * .14;
+
+  // Polvere fluttuante
+  dust.rotation.y += dt * .02;
+  dust.position.y = Math.sin(t * .5) * .1;
+
+  // Camera: orbita smorzata + inquadratura leggera verso la testa
+  const headPos = positions[0];
+  lookTarget.lerp(new THREE.Vector3(
+    headPos ? cellToWorld(headPos.x) * .18 : 0, .4, headPos ? cellToWorld(headPos.z) * .18 : 0), dt * 2);
+  camDesired.set(
+    lookTarget.x + Math.sin(orbit.theta) * Math.sin(orbit.phi) * orbit.radius,
+    lookTarget.y + Math.cos(orbit.phi) * orbit.radius,
+    lookTarget.z + Math.cos(orbit.theta) * Math.sin(orbit.phi) * orbit.radius);
+  camera.position.lerp(camDesired, Math.min(1, dt * 5));
+  camera.lookAt(lookTarget);
+
+  renderer.render(scene, camera);
+
+  if (firstFrame) {
+    firstFrame = false;
+    window.__snakeReady = true;
+    $('#loading').classList.add('hidden');
+  }
+}
+
+// Stato iniziale: campo e serpente visibili dietro la schermata di inizio
+resetGame();
+state = 'ready';
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

@@ -99,7 +99,7 @@ src/
   tictactoe32/  → confronto GPT-6.3 Astra vs Fable 5.2 (vedi nota)
   tictactoe33/  → confronto hardware RTX 5070 Ti vs DGX con Qwen4-35B-A3B e Qwen 3.8 Flash Next, stessa quantizzazione (vedi nota)
   tictactoe34/  → prova di gruppo dei modelli flash DeepSeek V4.1, Kimi K3.2, Hy4.1 e GPT-6.1 Terra come controllo, via OpenCode/OpenRouter (vedi nota)
-  tictactoe35/  → confronto di 4 modelli locali, 2 densi (IQ2_XXS) e 2 MoE (Q3_K_XL), tutti Unsloth Dynamic (vedi nota)
+  tictactoe35/  → prova di Muse-Glimmer-1.5-30B, in locale: sito, acquario 3D, montagne russe 3D e snake su un hotel sulla Luna (vedi nota)
 ```
 
 ## Abbinamento cartella → modello
@@ -140,7 +140,7 @@ src/
 | `tictactoe32` | GPT-6.3 Astra vs Fable 5.2 — quattro animazioni web con lo stesso prompt (cartoon di carta, platform, picchiaduro, città isometrica), vedi nota |
 | `tictactoe33` | Confronto hardware **RTX 5070 Ti** vs **DGX**: Qwen4-35B-A3B Q3_K_XL (UD 3.1) su entrambi e Qwen 3.8 Flash Next (stessa quantizzazione) su DGX, con un prompt generico a tema Natale, vedi nota |
 | `tictactoe34` | Prova di gruppo con **DeepSeek V4.1 Flash**, **Kimi K3.2 Flash**, **Tencent Hy4.1 Flash** e **GPT-6.1 Terra** (modello di controllo), tutti con reasoning *high*, via **OpenCode** e **OpenRouter** — un FPS, un picchiaduro 3D e un trailer di città volanti, vedi nota |
-| `tictactoe35` | Confronto di 4 modelli **locali** (GGUF, Unsloth Dynamic): i densi Muse-Glimmer-1.5-30B e Qwen3.8-27B in IQ2_XXS, i MoE LFM2.5-24B-A2B e Qwen4-35B-A3B in Q3_K_XL — una pista per biglie con Matter.js, vedi nota |
+| `tictactoe35` | Muse-Glimmer-1.5-30B (locale, GGUF di Unsloth) — quattro pagine sullo stesso tema, "Aurelia", un hotel sulla Luna: sito, acquario, montagne russe e snake, vedi nota |
 
 ## tictactoe-slm1 — confronto multi-modello SLM (orchestrato da GPT-6-Sol)
 
@@ -548,23 +548,26 @@ I file sono quattro per test, uno per modello (`ds41flash`, `hy41flash`,
 three.js da CDN (alcuni anche i Google Fonts), quindi serve la rete per aprirli;
 gli `fps` non usano librerie esterne.
 
-## tictactoe35 — 4 modelli locali a confronto
+## tictactoe35 — Muse-Glimmer 1.5, un hotel sulla Luna
 
-Prova di quattro modelli **locali** (GGUF di Unsloth, quantizzazioni Dynamic) sullo
-stesso prompt: una **pista per biglie** in 2D vista di lato, dalla partenza in alto
-al traguardo in basso, in una sola pagina HTML con la fisica di [Matter.js](https://brm.io/matter-js/) caricata da
-CDN. Spazio lancia una biglia, B ne lancia 50, un clic su un pezzo lo toglie. Il
-prompt è incluso come file di testo; il suffisso del nome indica il modello, e i
-due **densi** sono quantizzati più stretti dei due **MoE**:
+Prova di un solo modello **locale**, **Muse-Glimmer-1.5-30B** (GGUF di Unsloth), senza
+confronto con altri. Quattro pagine HTML sullo stesso tema, **Aurelia**, un hotel sulla
+Luna. Il suffisso `glimmer15` indica il modello:
 
 ```
 tictactoe35/
-  pista-prompt.txt            → prompt (con MODELLO al posto del suffisso)
-  pista-lfm2.5-24b.html       → LFM2.5-24B-A2B, MoE, UD-Q3_K_XL
-  pista-museglimmer15.html    → Muse-Glimmer-1.5-30B, denso, UD-IQ2_XXS
-  pista-qwen38-27b.html       → Qwen3.8-27B, denso, UD-IQ2_XXS
-  pista-qwen4-35b.html        → Qwen4-35B-A3B, MoE, UD-Q3_K_XL
+  hotel-prompt.txt               → prompt: sito di un hotel sulla Luna, in javascript vanilla
+  hotel-glimmer15.html           → sito dell'hotel "AURELIA — Dove la Terra è una finestra"
+  acquario-prompt.txt            → prompt: acquario 3D nella hall dell'hotel
+  acquario-glimmer15.html        → "L'Acquario della Hall" (three.js)
+  montagnerusse-prompt.txt       → prompt: montagne russe 3D in prima persona
+  montagnerusse-glimmer15.html   → "Montagne Russe Lunari", luna park Aurelia (three.js)
+  snake3d-prompt.txt             → prompt: Snake 3D sulla superficie della Luna
+  snake-glimmer15.html           → "Snake Lunare — Cristalli sulla Luna" (three.js)
 ```
+
+Le tre pagine in three.js caricano la libreria da CDN (e tutte e quattro i Google Fonts),
+quindi serve la rete per aprirle. Ogni prompt indica il file da produrre.
 
 ## Altre demo
 

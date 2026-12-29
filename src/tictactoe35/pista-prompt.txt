@@ -1,1 +1,0 @@
-Sviluppa una pista per biglie in 2D vista di lato, dalla partenza in alto al traguardo in basso. Spazio lancia una biglia, B ne lancia 50, un clic su un pezzo lo toglie. Usa matter.js (da cdn), tutto nel file pista-MODELLO.html. Non leggere gli altri file della folder.
